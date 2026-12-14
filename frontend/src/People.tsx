@@ -72,6 +72,7 @@ function Connect({ user, kind }: { user: Person; kind: string }) {
   };
   return (
     <>
+      {kind === "friends" && <Link to={"/messages/" + user.id}>Message</Link>}
       {choices[kind]?.map((action) => (
         <button
           key={action}

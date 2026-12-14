@@ -143,6 +143,21 @@ class Preferences(Base):
     email = flag(False)
 
 
+class Message(Base):
+    __tablename__ = "messages"
+    id = key()
+    source = ref()
+    target = ref()
+    body = C(String(2000), nullable=False)
+    read_at = C(DateTime(timezone=True))
+    __table_args__ = (
+        Check("source <> target"),
+        Check("length(trim(body)) > 0"),
+        Index("ix_message_pair", "source", "target", "created_at", "id"),
+        Index("ix_message_inbox", "target", "source", "read_at"),
+    )
+
+
 class Edge:
     source = ref(pk=True)
     target = ref(pk=True)

@@ -23,6 +23,7 @@ from .models import (
     User,
 )
 from .providers import send
+from .realtime import changed
 from .security import DB, Me, fail
 
 router = APIRouter()
@@ -324,6 +325,8 @@ def connect(
         if action == "unfollow":
             remove(Follow)
     db.commit()
+    if action in ("accept", "remove", "block"):
+        tasks.add_task(changed, me.id, uid)
 
 
 @router.get("/notifications")

@@ -454,6 +454,13 @@ export function Legal({ privacy }: { privacy: boolean }) {
               in interactions. Public posts are visible to signed-in members.
             </p>
             <p>
+              OpenMessage stores your messages and read receipts on the server.
+              Only the two participants can open a chat in the app while they
+              are friends. Blocking or unfriending hides the history. It becomes
+              available again if you become friends again. Messages do not use
+              end-to-end encryption.
+            </p>
+            <p>
               We use essential cookies. Configured email and storage providers
               process messages and uploads. You can change audiences, block
               people and delete your account in Settings. Security records and

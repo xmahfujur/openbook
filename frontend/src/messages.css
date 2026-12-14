@@ -1,0 +1,276 @@
+.messageLink {
+  position: relative;
+}
+.messageCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 800;
+  border-radius: 20px;
+  background: var(--blue);
+  color: white;
+  padding: 0 5px;
+}
+.messageLink .messageCount {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  background: #d72957;
+  box-shadow: 0 0 0 2px white;
+}
+.columns.messaging {
+  padding-bottom: 20px;
+}
+.messaging .center {
+  grid-column: 2/-1;
+}
+.panel.messenger {
+  height: calc(100dvh - 124px);
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(240px, 32%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+  padding: 0;
+}
+.inbox,
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+}
+.inbox {
+  border-right: 1px solid #e4eaf4;
+}
+.inboxTop {
+  padding: 19px 16px 12px;
+}
+.inboxTop h3 {
+  margin: 0 0 14px 4px;
+}
+.inbox nav,
+.chatLog {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+}
+.inbox nav {
+  padding: 0 9px 10px;
+}
+.inbox nav p,
+.chatStatus,
+.chat > [role="alert"] {
+  padding: 16px;
+}
+.thread {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  color: #162a4b;
+  font-size: 14px;
+}
+.thread:hover {
+  text-decoration: none;
+  background: #f3f6fb;
+}
+.thread.current {
+  background: #e8f0ff;
+}
+.threadText,
+.threadText small {
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.threadText small,
+.threadMeta,
+.chatDate,
+.bubble small {
+  color: #62738f;
+}
+.thread.unseen small {
+  font-weight: 800;
+  color: #12284a;
+}
+.threadMeta {
+  display: grid;
+  justify-items: end;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  margin-left: auto;
+  gap: 5px;
+}
+.chatIntro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 100%;
+  gap: 6px;
+  padding: 24px;
+}
+.chatIntro svg.lucide,
+.chatIntro .avatar {
+  width: 70px;
+  height: 70px;
+  margin-bottom: 10px;
+  font-size: 22px;
+}
+.chatIntro svg.lucide {
+  background: #eaf2ff;
+  border-radius: 24px;
+  padding: 18px;
+  color: var(--blue);
+}
+.chatHead {
+  padding: 14px 20px;
+  border-bottom: 1px solid #e4eaf4;
+}
+.chatHead > small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.chatBack {
+  display: none;
+}
+.chatLog {
+  background: #f8faff;
+  padding: 14px 20px;
+  overflow-anchor: none;
+}
+.chatDate {
+  font-size: 12px;
+  text-align: center;
+  padding: 10px 0 16px;
+  font-weight: 600;
+}
+.bubble {
+  width: fit-content;
+  max-width: 80%;
+  margin-bottom: 9px;
+}
+.bubble > div {
+  background: white;
+  padding: 10px 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  border-radius: 18px 18px 18px 4px;
+  box-shadow: 0 1px 4px #173b7812;
+}
+.bubble.mine {
+  margin-left: auto;
+}
+.mine > div {
+  background: var(--blue);
+  color: white;
+  border-radius: 18px 18px 4px 18px;
+}
+.bubble small {
+  display: block;
+  padding: 0 4px;
+  font-size: 11px;
+}
+.mine small {
+  text-align: right;
+}
+.chatForm {
+  display: flex;
+  align-items: center;
+  padding: 14px;
+  gap: 12px;
+  border-top: 1px solid #e4eaf4;
+}
+.chatForm textarea {
+  background: #f4f7fc;
+  border: 1px solid #e4eaf4;
+  border-radius: 18px;
+  padding: 10px 15px;
+  resize: none;
+  display: block;
+  min-width: 0;
+  line-height: 1.4;
+}
+.chatForm button.accent {
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  padding: 0;
+}
+.chatForm button:disabled {
+  cursor: default;
+}
+.chat button.older,
+.chat button.latestMessage {
+  margin: 0 auto 12px;
+  background: white;
+  border: 1px solid #e3eaf4;
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 6px 16px;
+  min-height: 34px;
+}
+.chat button.latestMessage {
+  position: absolute;
+  bottom: 102px;
+  align-self: center;
+  box-shadow: 0 3px 12px #14376415;
+}
+@media (max-width: 830px) {
+  .columns.messaging {
+    padding: 0;
+    max-width: none;
+  }
+  .panel.messenger {
+    height: calc(100dvh - 67px);
+    border: 0;
+    border-radius: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inChat .inbox,
+  .messenger > .chatIntro {
+    display: none;
+  }
+  .chatBack {
+    display: inline-flex;
+    padding: 8px;
+  }
+  .chatHead,
+  .chatForm {
+    padding: 10px;
+  }
+  .chatForm textarea {
+    font-size: 16px;
+  }
+  .chatLog {
+    padding: 12px;
+  }
+}
+@media (max-width: 445px) {
+  .bar .row a:has(.avatar) {
+    display: none;
+  }
+  .bar .row {
+    gap: 1px;
+  }
+}
+@media (max-width: 370px) {
+  .bar .row a[aria-label="Friends"] {
+    display: none;
+  }
+  .bar a:not(.brand),
+  .bar button {
+    padding: 4px;
+  }
+}

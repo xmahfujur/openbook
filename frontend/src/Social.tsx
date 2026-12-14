@@ -21,6 +21,7 @@ import {
   Search,
   Menu,
   PanelsTopLeft,
+  MessageCircle,
 } from "lucide-react";
 import { Brand } from "./Auth";
 import {
@@ -36,6 +37,7 @@ import { SettingsPage, logout } from "./Settings";
 import { Feed } from "./Feed";
 import { Admin } from "./Admin";
 import "./social.css";
+import { OpenMessage, useMessages } from "./OpenMessage";
 
 function Single() {
   return <Feed item={useParams().id} />;
@@ -90,6 +92,8 @@ export function Social() {
   const [menu, set] = useState(false);
   const location = useLocation();
   useSocialUpdates(!!me, location.key);
+  const messaging = location.pathname.split("/")[1] === "messages";
+  const { unread, live } = useMessages(me?.person.id);
   if (!me)
     return (
       <div className="p-10">
@@ -117,6 +121,20 @@ export function Social() {
               <NavLink aria-label="Friends" to="/friends/friends">
                 <Users />
               </NavLink>
+              <NavLink
+                className="messageLink"
+                aria-label={
+                  unread ? "OpenMessage, " + unread + " unread" : "OpenMessage"
+                }
+                to="/messages"
+              >
+                <MessageCircle />
+                {unread > 0 && (
+                  <span className="messageCount">
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
+              </NavLink>
               <NavLink aria-label="Notifications" to="/notifications">
                 <Bell />
               </NavLink>
@@ -133,7 +151,7 @@ export function Social() {
             </div>
           </div>
         </header>
-        <main className="columns">
+        <main className={messaging ? "columns messaging" : "columns"}>
           <aside
             className={"side " + (menu ? "open" : "")}
             onClick={() => set(false)}
@@ -151,6 +169,10 @@ export function Social() {
               <NavLink to="/friends/friends">
                 <Users />
                 Friends
+              </NavLink>
+              <NavLink to="/messages">
+                <MessageCircle />
+                OpenMessage
               </NavLink>
               <NavLink to="/friends/received">
                 <PanelsTopLeft />
@@ -188,6 +210,10 @@ export function Social() {
               <Route path="post/:id" element={<Single />} />
               <Route path="friends/:tab?" element={<People />} />
               <Route path="notifications" element={<Notifications />} />
+              <Route
+                path="messages/:id?"
+                element={<OpenMessage live={live} />}
+              />
               <Route path="u/:name" element={<ProfilePage />} />
               <Route path="settings/:part?" element={<SettingsPage />} />
               {me.role === "admin" && (
@@ -196,10 +222,12 @@ export function Social() {
               <Route path="*" element={<Navigate to="/feed" replace />} />
             </Routes>
           </div>
-          <aside className="right">
-            <People small kind="discover" />
-            <Notifications small />
-          </aside>
+          {!messaging && (
+            <aside className="right">
+              <People small kind="discover" />
+              <Notifications small />
+            </aside>
+          )}
         </main>
       </div>
     </AccountContext.Provider>

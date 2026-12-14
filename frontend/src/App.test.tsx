@@ -24,6 +24,7 @@ function mount(
     vi.fn(async () => undefined),
   );
   const person = { id: "1", username: "ana", name: "Ana Park", avatar: null };
+  vi.stubGlobal("WebSocket", undefined);
   vi.stubGlobal("fetch", async (url: string) => {
     const route = new URL(url).pathname.replace("/api/v1", "");
     if (route === "/me")
@@ -35,6 +36,7 @@ function mount(
     if (route === "/profile/ana")
       return Response.json({ person, restricted: true });
     if (route === "/feed") return Response.json(feed());
+    if (route === "/messages/unread") return Response.json(0);
     if (route === "/auth/bootstrap") return Response.json({ csrf: "test" });
     if (route === "/auth/verify")
       return Response.json({ message: "Email verified." });
@@ -106,6 +108,7 @@ it("switches signed-in pages without reloading the document", async () => {
   for (const [link, title] of [
     ["Home", "Your feed"],
     ["Friends", "People"],
+    ["OpenMessage", "OpenMessage"],
     ["Notifications", "Notifications"],
     ["Home", "Your feed"],
   ]) {

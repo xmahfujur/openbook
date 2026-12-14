@@ -73,16 +73,20 @@ def guard(req: Request):
         fail("Session changed or cookies blocked. Refresh and try again.", 403)
 
 
-def current(req: Request, db: DB):
-    row = db.execute(
+def session_user(db, cookie_value):
+    return db.execute(
         select(User, LoginSession)
         .join(LoginSession)
         .where(
-            LoginSession.digest == digest(req.cookies.get(COOKIE, "")),
+            LoginSession.digest == digest(cookie_value),
             LoginSession.expires > now(),
             User.status == "active",
         )
     ).first()
+
+
+def current(req: Request, db: DB):
+    row = session_user(db, req.cookies.get(COOKIE, ""))
     if not row:
         fail("Sign in to continue.", 401)
     req.state.sid = row[1].id
