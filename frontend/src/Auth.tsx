@@ -1,4 +1,9 @@
-import { useState, type FormEvent, type InputHTMLAttributes } from "react";
+import {
+  useEffect,
+  useState,
+  type FormEvent,
+  type InputHTMLAttributes,
+} from "react";
 import {
   ArrowRight,
   Eye,
@@ -176,10 +181,21 @@ export function Auth() {
   const [result, done] = useState<Delivery>();
   const signup = path === "register",
     login = path === "login";
+  const token = new URLSearchParams(route.hash.slice(1)).get("token");
   const { data: config } = useQuery({
     queryKey: ["config"],
     queryFn: () => api<Config>("/auth/bootstrap"),
   });
+  useEffect(() => {
+    if (path !== "verify" || !token || result || busy) return;
+    wait(true);
+    setError("");
+    api<{ message: string }>("/auth/verify", "POST", { token })
+      .then((response) => done({ message: response.message }))
+      .catch((error) => setError((error as Error).message))
+      .finally(() => wait(false));
+  }, [path, token]);
+
   if (route.pathname === "/" && config?.session)
     return <Navigate to="/feed" replace />;
   const age = config?.minAge ?? 13;
@@ -205,7 +221,6 @@ export function Auth() {
       string,
       string
     >;
-    const token = new URLSearchParams(route.hash.slice(1)).get("token");
     const payload = signup
       ? {
           ...values,
