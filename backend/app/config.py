@@ -1,0 +1,81 @@
+import os
+from typing import Literal
+from urllib.parse import urlsplit
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore", hide_input_in_errors=True)
+    app_env: Literal["production", "development", "test"] = "production"
+    database_url: str
+    session_secret: str = Field(min_length=32)
+    frontend_origin: str
+    min_age: int = Field(default=13, ge=13, le=100)
+    email_provider_api_key: str = ""
+    email_from: str = ""
+    email_provider_url: str = "https://api.resend.com/emails"
+    media_storage_endpoint: str = ""
+    media_storage_bucket: str = ""
+    media_storage_access_key: str = ""
+    media_storage_secret_key: str = ""
+    media_storage_region: str = "auto"
+    cross_site: bool = False
+    admin_email: str = ""
+    sms_provider: str = ""
+
+    @model_validator(mode="after")
+    def validate_urls(self):
+        u = urlsplit(self.frontend_origin)
+        if (
+            not u.hostname
+            or u.path
+            or u.query
+            or u.fragment
+            or u.username
+            or u.scheme not in ("https", "http")
+        ):
+            raise ValueError(
+                "FRONTEND_ORIGIN must be an exact origin without trailing slash"
+            )
+        if self.production and u.scheme != "https":
+            raise ValueError("Use HTTPS in production")
+        if not self.production and os.getenv("RENDER"):
+            raise ValueError("Render requires production settings")
+        if not self.production and u.hostname not in ("localhost", "127.0.0.1"):
+            raise ValueError("Development is loopback only")
+        if not self.email_provider_url.startswith("https://") or (
+            self.media_storage_endpoint
+            and not self.media_storage_endpoint.startswith("https://")
+        ):
+            raise ValueError("Provider endpoints must use HTTPS")
+        return self
+
+    @property
+    def production(self):
+        return self.app_env == "production"
+
+    @property
+    def media(self):
+        return all(
+            (
+                self.media_storage_endpoint,
+                self.media_storage_bucket,
+                self.media_storage_access_key,
+                self.media_storage_secret_key,
+            )
+        )
+
+    @property
+    def mail(self):
+        return bool(self.email_provider_api_key and self.email_from)
+
+
+def load_settings() -> Settings:
+    # An explicit production launch must never inherit local preview settings.
+    deployment = os.environ.get("APP_ENV") == "production"
+    return Settings(_env_file=".env.neon" if deployment else ".env")
+
+
+settings = load_settings()

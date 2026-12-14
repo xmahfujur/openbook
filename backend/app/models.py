@@ -1,0 +1,289 @@
+from uuid import uuid4
+
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Index,
+    String,
+    Text,
+    Uuid,
+    func,
+    literal_column,
+)
+from sqlalchemy import CheckConstraint as Check
+from sqlalchemy import Column as C
+from sqlalchemy import ForeignKey as FK
+from sqlalchemy import UniqueConstraint as Unique
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase
+
+
+class Base(DeclarativeBase):
+    created_at = C(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = C(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
+def key():
+    return C(Uuid, primary_key=True, default=uuid4)
+
+
+def ref(table="users", pk=False, optional=False):
+    return C(
+        Uuid,
+        FK(table + ".id", ondelete="SET NULL" if optional else "CASCADE"),
+        primary_key=pk,
+        nullable=optional,
+    )
+
+
+def value(default):
+    return C(String(32), default=default, nullable=False)
+
+
+def flag(default=True):
+    return C(Boolean, default=default, nullable=False)
+
+
+def choices(column, values="public friends private"):
+    return Check(column + " IN (" + ",".join(repr(v) for v in values.split()) + ")")
+
+
+class User(Base):
+    __tablename__ = "users"
+    id = key()
+    username = C(String(30), unique=True, nullable=False)
+    status = value("pending")
+    role = value("member")
+    __table_args__ = (
+        choices("status", "pending active suspended deactivated"),
+        choices("role", "member admin"),
+        Check("username ~ '^[a-z0-9_]{3,30}$'"),
+    )
+
+
+class Profile(Base):
+    __tablename__ = "user_profiles"
+    user_id = ref(pk=True)
+    first_name = C(String(50), nullable=False)
+    last_name = C(String(50), nullable=False)
+    birthday = C(Date, nullable=False)
+    gender = C(String(40))
+    mobile = C(String(16))
+    bio = C(String(300), default="")
+    location = C(String(100), default="")
+    website = C(String(500), default="")
+    avatar = ref("media_assets", optional=True)
+    cover = ref("media_assets", optional=True)
+
+
+class Identity(Base):
+    __tablename__ = "auth_identities"
+    user_id = ref(pk=True)
+    email = C(String(254), nullable=False, unique=True)
+    verified = flag(False)
+    __table_args__ = (Check("email = lower(email)"),)
+
+
+class Credential(Base):
+    __tablename__ = "user_credentials"
+    user_id = ref(pk=True)
+    password_hash = C(Text, nullable=False)
+
+
+class Token:
+    id = key()
+    digest = C(String(64), nullable=False, unique=True)
+    user_id = ref()
+    expires = C(DateTime(timezone=True), nullable=False, index=True)
+
+
+class LoginSession(Token, Base):
+    __tablename__ = "user_sessions"
+    device = C(String(180), nullable=False)
+    __table_args__ = (Index(None, "user_id"),)
+
+
+class Verification(Token, Base):
+    __tablename__ = "email_verification_tokens"
+    email = C(String(254), nullable=False)
+    __table_args__ = (Unique("user_id"),)
+
+
+class Reset(Token, Base):
+    __tablename__ = "password_reset_tokens"
+    __table_args__ = (Unique("user_id"),)
+
+
+class Privacy(Base):
+    __tablename__ = "user_privacy_settings"
+    user_id = ref(pk=True)
+    audience = value("friends")
+    requests = value("public")
+    friends = value("friends")
+    discoverable = flag()
+    visibility = value("public")
+    __table_args__ = (
+        choices("audience"),
+        choices("requests", "public private"),
+        choices("friends"),
+        choices("visibility"),
+    )
+
+
+class Preferences(Base):
+    __tablename__ = "user_notification_preferences"
+    user_id = ref(pk=True)
+    in_app = flag()
+    email = flag(False)
+
+
+class Edge:
+    source = ref(pk=True)
+    target = ref(pk=True)
+
+
+class Invitation(Edge, Base):
+    __tablename__ = "friend_requests"
+    __table_args__ = (
+        Check("source <> target"),
+        Index(
+            "ix_pending_pair",
+            func.least(literal_column("source"), literal_column("target")),
+            func.greatest(literal_column("source"), literal_column("target")),
+            unique=True,
+        ),
+        Index(None, "target"),
+    )
+
+
+class Friendship(Edge, Base):
+    __tablename__ = "friendships"
+    __table_args__ = (Check("source < target"), Index(None, "target"))
+
+
+class Follow(Edge, Base):
+    __tablename__ = "user_follows"
+    __table_args__ = (Check("source <> target"), Index(None, "target"))
+
+
+class Block(Edge, Base):
+    __tablename__ = "user_blocks"
+    __table_args__ = (Check("source <> target"), Index(None, "target"))
+
+
+class Post(Base):
+    __tablename__ = "posts"
+    id = key()
+    author = ref()
+    body = C(String(5000), nullable=False)
+    audience = value("friends")
+    original = ref("posts")
+    original.nullable = True
+    deleted_at = C(DateTime(timezone=True))
+    __table_args__ = (
+        choices("audience"),
+        Index("ix_timeline", "created_at", "id"),
+        Index("ix_author_posts", "author", "created_at", "id"),
+        Index(None, "original"),
+        Check("original IS NULL OR original <> id"),
+    )
+
+
+class Asset(Base):
+    __tablename__ = "media_assets"
+    id = key()
+    owner = ref()
+    object_key = C(String(120), unique=True, nullable=False)
+    __table_args__ = (Index(None, "owner"),)
+
+
+class Attachment(Base):
+    __tablename__ = "post_media"
+    post_id = ref("posts", pk=True)
+    asset_id = ref("media_assets", pk=True)
+    position = C(String(1), nullable=False)
+    __table_args__ = (Unique("post_id", "position"), Unique("asset_id"))
+
+
+class Comment(Base):
+    __tablename__ = "comments"
+    id = key()
+    author = ref()
+    post_id = ref("posts")
+    parent = ref("comments")
+    parent.nullable = True
+    body = C(String(1500), nullable=False)
+    __table_args__ = (
+        Index("ix_discussion", "post_id", "created_at"),
+        Index(None, "parent"),
+        Check("length(trim(body))>0"),
+    )
+
+
+class Reaction(Base):
+    __tablename__ = "reactions"
+    post_id = ref("posts", pk=True)
+    user_id = ref(pk=True)
+    kind = value("like")
+    __table_args__ = (choices("kind", "like love laugh wow sad"),)
+
+
+class Saved(Base):
+    __tablename__ = "saved_posts"
+    user_id = ref(pk=True)
+    post_id = ref("posts", pk=True)
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id = key()
+    user_id = ref()
+    actor = ref()
+    kind = C(String(32), nullable=False)
+    post_id = ref("posts")
+    post_id.nullable = True
+    read = flag(False)
+    __table_args__ = (Index("ix_inbox", "user_id", "created_at"),)
+
+
+class Report(Base):
+    __tablename__ = "reports"
+    id = key()
+    reporter = ref()
+    subject = ref()
+    post_id = ref("posts")
+    post_id.nullable = True
+    reason = C(String(500), nullable=False)
+    resolved = flag(False)
+
+
+class Moderation(Base):
+    __tablename__ = "moderation_actions"
+    id = key()
+    admin = ref(optional=True)
+    subject = ref(optional=True)
+    action = C(String(40), nullable=False)
+    post_id = ref("posts", optional=True)
+
+
+class Audit(Base):
+    __tablename__ = "audit_logs"
+    id = key()
+    actor = ref(optional=True)
+    event = C(String(64), nullable=False)
+    fingerprint = C(String(64))
+    __table_args__ = (Index("ix_attempt", "fingerprint", "event", "created_at"),)
+
+
+class Event(Base):
+    __tablename__ = "outbox_events"
+    id = key()
+    kind = C(String(64), nullable=False)
+    payload = C(JSONB, nullable=False)
+    processed = flag(False)

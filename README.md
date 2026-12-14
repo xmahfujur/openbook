@@ -1,0 +1,96 @@
+# OpenBook
+
+[![OpenBook checks](https://github.com/xmahfujur/openbook/actions/workflows/checks.yml/badge.svg)](https://github.com/xmahfujur/openbook/actions/workflows/checks.yml)
+
+OpenBook is a React and FastAPI social network backed by PostgreSQL. Open [registration](http://localhost:5173/register) after starting the development servers. The local UI supports an email preview without external credentials. Live verification requires a configured email provider.
+
+- [Deployment guide](docs/DEPLOY.md) covers Neon, GitHub, Render, mail, storage and smoke tests.
+- [Implementation plan](PLAN.md) and [verification record](docs/VERIFICATION.md) describe the phases and tests.
+- [Generated SQL](docs/schema.sql) shows the PostgreSQL baseline. Alembic migrations are authoritative. Run migrations once per database. Do not apply both the SQL and the migration.
+- [Local API explorer](http://localhost:8000/docs) and [health check](http://localhost:8000/health).
+
+## Run locally with Docker Compose
+
+Start in the OpenBook directory. Use Docker with Compose v2. Keep local development on loopback. Do not expose its test email previews to other people.
+
+1. Copy `.env.example` to `.env` in this directory. Use two independently generated random hex values for `SESSION_SECRET` and `POSTGRES_PASSWORD`. Generate each with `python -c "import secrets; print(secrets.token_hex(32))"`. Leave DATABASE_URL blank for Compose. It constructs the internal URL. Leave the optional provider fields empty for text-only development.
+2. Run `docker compose up --build`. PostgreSQL 17 stores its data in the pgdata volume. The API waits for the database and applies Alembic. Open [OpenBook](http://localhost:5173). Use localhost consistently throughout.
+3. Use **Create new account**, enter a unique username and email, complete the second step and accept the terms. Choose **Open local email preview**, then **Verify email**. Sign in using the username or email. A second browser profile can register a second account for testing friends and privacy.
+4. Stop with `docker compose down`. Rebuild after changes. The database volume survives this command.
+
+## Native setup
+
+Use Python 3.12, Node 22.12+ and PostgreSQL 17. Create an empty UTF-8 database owned by the app role and another disposable database whose name ends in `_test`. Use real connection strings from your PostgreSQL administrator or the Neon Connect dialog.
+
+In `backend`, copy the root `.env.example` to `backend/.env` **only if it does not exist**. Set DATABASE_URL and a random SESSION_SECRET. Use APP_ENV=development, FRONTEND_ORIGIN=http://localhost:5173 and CROSS_SITE=false. Configure MIN_AGE for the audience you serve. Local defaults use 13. Provider fields are optional. The API reads environment variables before this file.
+
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+alembic upgrade head
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+On macOS or Linux, use `python3.12 -m venv .venv` then `source .venv/bin/activate`. A uv-created environment can use `uv pip install -r requirements-dev.txt` instead of pip.
+
+In a second terminal from the OpenBook directory:
+
+```powershell
+cd frontend
+npm ci
+npm run dev -- --port 5173 --strictPort
+```
+
+Only the public API origin belongs in `frontend/.env`. The default is http://localhost:8000. Never put secrets in VITE variables. Do not share production databases with development.
+
+## Production database
+
+For Neon, create a private `backend/.env.neon` with the pooled Neon DATABASE_URL and a separate SESSION_SECRET. This file is excluded from Git, the Docker context and the source ZIP. Default local development still uses `backend/.env`. Never copy a production URL into that development file or run pytest against the production branch.
+
+From `backend` with the virtual environment active, run `alembic -x target=neon current` to inspect the deployed version or `alembic -x target=neon check` to compare the schema to the models. These commands use the direct endpoint automatically. For initial setup and subsequent upgrades, use `alembic -x target=neon upgrade head` after reviewing migration changes.
+
+For a production launch set APP_ENV=production in the process environment. The backend then reads the private .env.neon file if present, with environment variables taking precedence. Set FRONTEND_ORIGIN to the actual HTTPS frontend origin. Configure EMAIL_FROM and EMAIL_PROVIDER_API_KEY for real signups. On Render set all secrets in the web service environment as described in the [deployment guide](docs/DEPLOY.md). Only the public API origin is needed by Vite.
+
+## Tests
+
+Backend tests **truncate data** in the named disposable Postgres database. The test harness requires APP_ENV=test and an explicit DATABASE_URL ending in a database name with the suffix `_test`. Never use production credentials for tests. In a separate backend terminal with the environment active, override DATABASE_URL using your test database URL. Use PowerShell 7 for the masked connection string prompt below.
+
+```powershell
+$env:APP_ENV='test'
+$env:DATABASE_URL=Read-Host 'Disposable PostgreSQL test URL' -MaskInput
+python -c "from app.db import engine; assert engine.url.database.endswith('_test'), 'Test database required'"
+if ($LASTEXITCODE -ne 0) { throw 'Check the database name.' }
+alembic upgrade head
+alembic check
+python -m pytest -q
+```
+
+Ensure SESSION_SECRET and FRONTEND_ORIGIN are also set. Close the test shell afterwards. Run `npm test`, `npm run typecheck` and `npm run build` in frontend. Vite writes to `frontend/dist`. The GitHub workflow runs these checks for a repository rooted at OpenBook.
+
+## How the application works
+
+| Module | Responsibility |
+| --- | --- |
+| backend/app/models.py, db.py, migrations | 24 tables, UUIDs, constraints, PostgreSQL sessions and migrations |
+| auth.py, security.py, providers.py | Validation, Argon2id, HMAC token digests, rate limits, email and cookies |
+| access.py, community.py | Profile privacy, blocking, relationships and notification preferences |
+| posts.py, feed.py | Posts, discussions, reports and batched cursor-based feed reads |
+| media.py, cache.py, cleanup.py | Private S3 object handling, authorized reads, bounded byte cache and deletion retries |
+| admin.py | Verified-account promotion and role-protected moderation |
+| frontend/src | React Router screens, fetch client, TanStack Query, Tailwind and Lucide |
+
+The API lives under `/api/v1`. Fetch `GET /api/v1/auth/bootstrap` with credentials before writing. Include the returned csrf value in X-CSRF-Token, send credentials and use the configured Origin. Cookies are HttpOnly. The browser holds no session token in local storage. Login rotates the session. The default lifetime is 12 hours, with a persistent 30-day option. Password changes and recovery invalidate other sessions and outstanding links. Verification expires in 24 hours and password recovery in 30 minutes. Links carry secrets in fragments. Keep request bodies and provider payloads out of logs.
+
+Registration requires 3–30 lowercase ASCII letters, numbers or underscores for usernames. Passwords use 12–128 characters with upper and lowercase, a number and a symbol. Phone numbers use an international plus prefix. Phone and gender are optional and private. Phone verification is not enabled. A future provider can supply the SmsProvider protocol and configure SMS_PROVIDER as module:factory. No code is simulated.
+
+**Visibility.** Public means all signed-in members who are not blocked. Profiles keep a minimal identity card visible to support existing interactions. Search discoverability controls username search and suggestions. Profile visibility controls biography, location, website, cover and profile details. Friends list visibility is separate. Default audience affects new posts. Shared posts require permission to see both the share and its original. Users can change existing post audiences individually. Blocking removes friendship, follows and pending requests in both directions.
+
+**Feeds.** Home shows personal posts and eligible posts from friends and followed users. Discover shows eligible public posts. Saved and profile feeds reuse the same authorization predicates. Queries fetch 10 rows plus one for pagination, then load users, originals, reactions, media and counts in batches. A future precomputed candidate list can replace query selection while retaining authorization. A post creation event is committed with each post. No ranking service or event worker is required.
+
+**Administration.** Register and verify the administrator normally. Set ADMIN_EMAIL temporarily in a trusted backend terminal connected to the intended database. Run `python -m app.admin`, unset the variable and sign in again. There is no role field in registration. Administrators can suspend active members, restore suspended accounts, review reports, remove reported posts, and inspect recent moderation and audit entries. Suspension revokes sessions. Self-deactivation is reversible at login. Permanent account deletion requires the current password and explicit UI confirmation.
+
+**Operations.** Media uses a private bucket. The backend validates JPEG, PNG and WebP files, limits each to 5 MiB and 16 megapixels, re-encodes as WebP and checks read authorization before accessing cached or remote bytes. Up to six images may be added per post. Without storage, use text. Account deletion commits object keys for cleanup, then attempts removal. Run `python -m app.cleanup` from a configured backend environment to retry up to 50 outstanding deletions per run. Monitor pending events and storage use. Soft-deleted post data and abandoned uploads need a retention and cleanup policy. Audit entries and transactional events also need retention limits as volume grows.
+
+Email notifications and recovery email use best-effort in-process delivery. There is no durable retry worker. The user can request a replacement verification or reset link. Notification reads are database-backed. Groups, trending topics, direct messaging, real-time sockets and video are future features with no inactive controls in the UI. Review local age requirements, terms, privacy wording, moderation processes, backups and operational security before opening a public service.

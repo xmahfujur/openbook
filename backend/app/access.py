@@ -1,0 +1,59 @@
+from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy.orm import aliased
+
+from .models import Block, Friendship, Post, User
+
+
+def pair(edge, a, b):
+    return or_(
+        and_(edge.source == a, edge.target == b),
+        and_(edge.source == b, edge.target == a),
+    )
+
+
+def blocked(a, b):
+    return exists(
+        select(1).select_from(Block).where(pair(Block, a, b)).correlate_except(Block)
+    )
+
+
+def friends(a, b):
+    return exists(
+        select(1)
+        .select_from(Friendship)
+        .where(pair(Friendship, a, b))
+        .correlate_except(Friendship)
+    )
+
+
+def active(uid):
+    u = aliased(User)
+    return exists(select(1).select_from(u).where(u.id == uid, u.status == "active"))
+
+
+def allowed(me, uid, level):
+    return or_(uid == me, level == "public", and_(level == "friends", friends(me, uid)))
+
+
+def visible(me, p=Post, check_original=True):
+    rule = and_(
+        active(p.author), ~blocked(me, p.author), allowed(me, p.author, p.audience)
+    )
+    if check_original:
+        original = aliased(Post)
+        rule = and_(
+            rule,
+            or_(
+                p.original.is_(None),
+                exists(
+                    select(1)
+                    .select_from(original)
+                    .where(original.id == p.original, visible(me, original, False))
+                ),
+            ),
+        )
+    return and_(p.deleted_at.is_(None), rule)
+
+
+def count(db, table, *criteria):
+    return db.scalar(select(func.count()).select_from(table).where(*criteria))

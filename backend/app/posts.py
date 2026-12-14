@@ -1,0 +1,236 @@
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, BackgroundTasks
+from pydantic import Field
+from sqlalchemy import select
+
+from .access import blocked, visible
+from .auth import Input
+from .community import notify, person
+from .feed import Page, discussion, timeline
+from .models import (
+    Asset,
+    Attachment,
+    Comment,
+    Event,
+    Post,
+    Profile,
+    Reaction,
+    Report,
+    Saved,
+    User,
+)
+from .security import DB, Me, fail, now
+
+router = APIRouter()
+
+
+class EditPost(Input):
+    body: str = Field(max_length=5000)
+    audience: Literal["public", "friends", "private"]
+
+
+class Publish(EditPost):
+    images: list[UUID] = Field(default_factory=list, max_length=6)
+    original: UUID | None = None
+
+
+class Reply(Input):
+    body: str = Field(min_length=1, max_length=1500)
+    parent: UUID | None = None
+
+
+def readable(db, me, pid):
+    post = db.scalar(
+        select(Post).where(Post.id == pid, visible(me.id)).with_for_update()
+    )
+    if not post:
+        fail()
+    return post
+
+
+@router.get("/feed")
+def feed(
+    db: DB,
+    me: Me,
+    kind: Literal["home", "public", "saved"] = "home",
+    author: UUID | None = None,
+    cursor: str | None = None,
+    item: UUID | None = None,
+) -> Page:
+    return timeline(db, me.id, kind, author, cursor, item)
+
+
+@router.post("/posts", status_code=201)
+def create(data: Publish, db: DB, me: Me):
+    if not (data.body.strip() or data.images or data.original):
+        fail("Write a post or add an image.", 422)
+    if data.original:
+        source = readable(db, me, data.original)
+        if source.original:
+            fail("Share the original post.", 400)
+    if data.images:
+        assets = db.scalars(
+            select(Asset.id)
+            .where(Asset.id.in_(data.images), Asset.owner == me.id)
+            .with_for_update()
+        ).all()
+        if len(assets) != len(data.images) or db.scalar(
+            select(Attachment.asset_id).where(Attachment.asset_id.in_(assets))
+        ):
+            fail("Invalid or previously attached image.", 400)
+    post = Post(
+        author=me.id,
+        body=data.body.strip(),
+        audience=data.audience,
+        original=data.original,
+    )
+    db.add(post)
+    db.flush()
+    for i, aid in enumerate(data.images):
+        db.add(Attachment(post_id=post.id, asset_id=aid, position=str(i)))
+    db.add(Event(kind="post.created", payload={"post": str(post.id)}))
+    db.commit()
+    return {"id": post.id}
+
+
+@router.patch("/posts/{pid}")
+def edit(pid: UUID, data: EditPost, db: DB, me: Me):
+    p = readable(db, me, pid)
+    if me.id != p.author:
+        fail()
+    if (
+        not data.body.strip()
+        and not p.original
+        and not db.scalar(select(Attachment.asset_id).where(Attachment.post_id == pid))
+    ):
+        fail("Post cannot be empty.", 422)
+    p.body = data.body.strip()
+    p.audience = data.audience
+    db.commit()
+
+
+@router.delete("/posts/{pid}")
+def remove(pid: UUID, db: DB, me: Me):
+    p = db.get(Post, pid)
+    if not p or me.id != p.author:
+        fail()
+    p.deleted_at = now()
+    db.commit()
+
+
+@router.post("/posts/{pid}/save")
+def save(pid: UUID, db: DB, me: Me):
+    readable(db, me, pid)
+    row = db.get(Saved, (me.id, pid))
+    if row:
+        db.delete(row)
+    else:
+        db.add(Saved(user_id=me.id, post_id=pid))
+    db.commit()
+
+
+@router.put("/posts/{pid}/reaction/{kind}")
+def react(
+    pid: UUID,
+    kind: Literal["like", "love", "wow", "laugh", "sad", "none"],
+    db: DB,
+    me: Me,
+    tasks: BackgroundTasks,
+):
+    p = readable(db, me, pid)
+    row = db.get(Reaction, (pid, me.id))
+    if kind == "none":
+        if row:
+            db.delete(row)
+    elif row:
+        row.kind = kind
+    else:
+        db.add(Reaction(user_id=me.id, post_id=pid, kind=kind))
+        notify(db, tasks, p.author, me.id, "reacted to your post", pid)
+    db.commit()
+
+
+@router.get("/posts/{pid}/comments")
+def comments(pid: UUID, db: DB, me: Me, offset: int = 0):
+    if not db.scalar(select(Post.id).where(Post.id == pid, visible(me.id))):
+        fail()
+    stmt = (
+        select(Comment, User, Profile)
+        .join(User, User.id == Comment.author)
+        .join(Profile, Profile.user_id == User.id)
+        .where(Comment.post_id == pid, discussion(me.id))
+        .order_by(Comment.created_at.desc(), Comment.id.desc())
+        .offset(max(0, offset))
+        .limit(30)
+    )
+    return [
+        dict(
+            id=c.id,
+            author=person(u, p),
+            body=c.body,
+            parent=c.parent,
+            created_at=c.created_at,
+        )
+        for c, u, p in db.execute(stmt)
+    ]
+
+
+@router.post("/posts/{pid}/comments")
+def comment(pid: UUID, data: Reply, db: DB, me: Me, tasks: BackgroundTasks):
+    p = readable(db, me, pid)
+    if not data.body.strip():
+        fail("Comment cannot be empty.", 422)
+    if data.parent:
+        parent = db.scalar(
+            select(Comment).where(
+                Comment.id == data.parent, Comment.post_id == pid, discussion(me.id)
+            )
+        )
+        if not parent:
+            fail()
+        notify(db, tasks, parent.author, me.id, "replied to your comment", pid)
+    else:
+        notify(db, tasks, p.author, me.id, "commented on your post", pid)
+    row = Comment(author=me.id, post_id=pid, parent=data.parent, body=data.body.strip())
+    db.add(row)
+    db.commit()
+    return {"id": row.id}
+
+
+@router.delete("/comments/{cid}")
+def delete_comment(cid: UUID, db: DB, me: Me):
+    row = db.get(Comment, cid)
+    if not row or row.author != me.id:
+        fail()
+    db.delete(row)
+    db.commit()
+
+
+class Flag(Input):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+@router.post("/reports/{kind}/{uid}")
+def report(kind: Literal["user", "post"], uid: UUID, data: Flag, db: DB, me: Me):
+    subject = (
+        readable(db, me, uid).author
+        if kind == "post"
+        else db.scalar(
+            select(User.id).where(
+                User.id == uid, User.status == "active", ~blocked(me.id, uid)
+            )
+        )
+    )
+    if not subject or me.id == subject:
+        fail()
+    db.add(
+        Report(
+            reporter=me.id,
+            subject=subject,
+            post_id=uid if kind == "post" else None,
+            reason=data.reason,
+        )
+    )
+    db.commit()

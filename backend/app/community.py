@@ -1,0 +1,361 @@
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, BackgroundTasks
+from pydantic import BaseModel, Field, HttpUrl, TypeAdapter, field_validator
+from sqlalchemy import delete, or_, select, update
+
+from .access import allowed, blocked, count, friends, pair, visible
+from .auth import Input, Names, save_unique
+from .config import settings
+from .models import (
+    Asset,
+    Block,
+    Follow,
+    Friendship,
+    Identity,
+    Invitation,
+    Notification,
+    Post,
+    Preferences,
+    Privacy,
+    Profile,
+    User,
+)
+from .providers import send
+from .security import DB, Me, fail
+
+router = APIRouter()
+
+
+class Person(BaseModel):
+    id: UUID
+    username: str
+    name: str
+    avatar: UUID | None
+
+
+def person(u, p):
+    return Person(
+        id=u.id,
+        username=u.username,
+        name=f"{p.first_name} {p.last_name}",
+        avatar=p.avatar,
+    )
+
+
+def people(db, ids):
+    return {
+        u.id: person(u, p)
+        for u, p in db.execute(
+            select(User, Profile).join(Profile).where(User.id.in_(ids))
+        )
+    }
+
+
+def notify(db, tasks, uid, actor, kind, post_id=None):
+    if uid == actor:
+        return
+    prefs = db.get(Preferences, uid)
+    if prefs.in_app:
+        db.add(Notification(user_id=uid, actor=actor, kind=kind, post_id=post_id))
+    if prefs.email and settings.mail:
+        tasks.add_task(
+            send,
+            db.get(Identity, uid).email,
+            "New activity on OpenBook",
+            "Review new activity at " + settings.frontend_origin + "/notifications",
+        )
+
+
+def find(db, me, username):
+    other = db.scalar(
+        select(User).where(
+            User.status == "active", User.username == username, ~blocked(me.id, User.id)
+        )
+    )
+    if not other:
+        fail()
+    return other
+
+
+def values(row, keys):
+    return {k: getattr(row, k) for k in keys.split()}
+
+
+class Rules(Input):
+    audience: Literal["public", "friends", "private"]
+    visibility: Literal["public", "friends", "private"]
+    requests: Literal["public", "private"]
+    friends: Literal["public", "friends", "private"]
+    discoverable: bool
+    in_app: bool
+    email: bool
+
+
+@router.get("/me")
+def account(db: DB, me: Me):
+    p = db.get(Profile, me.id)
+    return dict(
+        person=person(me, p),
+        role=me.role,
+        status=me.status,
+        email=db.get(Identity, me.id).email,
+        details=values(
+            p, "first_name last_name bio location website birthday avatar cover"
+        ),
+        privacy=values(
+            db.get(Privacy, me.id), "audience visibility friends requests discoverable"
+        )
+        | values(db.get(Preferences, me.id), "in_app email"),
+        media=settings.media,
+        mail=settings.mail,
+    )
+
+
+@router.put("/settings")
+def settings_update(data: Rules, db: DB, me: Me):
+    if data.email and not settings.mail:
+        fail("Email provider unavailable.", 503)
+    for key, value in data.model_dump().items():
+        setattr(
+            db.get(Preferences if key in ("email", "in_app") else Privacy, me.id),
+            key,
+            value,
+        )
+    db.commit()
+
+
+class Edit(Names):
+    bio: str = Field("", max_length=300)
+    location: str = Field("", max_length=100)
+    website: str = Field("", max_length=500)
+    avatar: UUID | None = None
+    cover: UUID | None = None
+
+    @field_validator("website")
+    @classmethod
+    def web(cls, v):
+        if v:
+            TypeAdapter(HttpUrl).validate_python(v)
+        return v
+
+
+@router.put("/profile")
+def edit(data: Edit, db: DB, me: Me):
+    p = db.get(Profile, me.id)
+    for aid in [data.avatar, data.cover]:
+        if aid and not db.scalar(
+            select(Asset.id).where(Asset.owner == me.id, Asset.id == aid)
+        ):
+            fail()
+    me.username = data.username
+    for k, v in data.model_dump(exclude={"username"}).items():
+        setattr(p, k, v)
+    save_unique(db)
+
+
+@router.get("/profile/{username}")
+def profile(username: str, db: DB, me: Me):
+    other = find(db, me, username)
+    uid = other.id
+    p = db.get(Profile, uid)
+    rules = db.get(Privacy, uid)
+    friend = bool(db.get(Friendship, tuple(sorted([me.id, uid]))))
+
+    def can(level):
+        return uid == me.id or level == "public" or level == "friends" and friend
+
+    relation = (
+        "friends"
+        if friend
+        else "received"
+        if db.get(Invitation, (uid, me.id))
+        else "sent"
+        if db.get(Invitation, (me.id, uid))
+        else "none"
+    )
+    result = dict(
+        person=person(other, p),
+        relation=relation,
+        following=bool(db.get(Follow, (me.id, uid))),
+        canRequest=can(rules.requests),
+        showFriends=can(rules.friends),
+        restricted=not can(rules.visibility),
+    )
+    if can(rules.visibility):
+        result.update(
+            values(p, "bio location website cover"),
+            joined=other.created_at,
+            followers=count(db, Follow, Follow.target == uid),
+            posts=count(db, Post, Post.author == uid, visible(me.id)),
+        )
+    if can(rules.friends):
+        result["friends"] = count(
+            db, Friendship, or_(Friendship.source == uid, Friendship.target == uid)
+        )
+    return result
+
+
+@router.get("/people/{kind}")
+def directory(
+    kind: Literal["discover", "friends", "received", "sent", "blocked", "following"],
+    db: DB,
+    me: Me,
+    q: str = "",
+    username: str = "",
+    offset: int = 0,
+) -> list[Person]:
+    stmt = select(User, Profile).join(Profile).where(User.status == "active")
+    if kind == "blocked":
+        stmt = stmt.join(Block, Block.target == User.id).where(Block.source == me.id)
+    else:
+        stmt = stmt.where(~blocked(me.id, User.id))
+        if kind == "friends":
+            other = find(db, me, username) if username else me
+            if not db.scalar(
+                select(allowed(me.id, other.id, Privacy.friends)).where(
+                    Privacy.user_id == other.id
+                )
+            ):
+                fail()
+            stmt = stmt.where(friends(other.id, User.id))
+        elif kind == "discover":
+            stmt = stmt.join(Privacy).where(User.id != me.id, Privacy.discoverable)
+            if q:
+                stmt = stmt.where(User.username.contains(q.lower(), autoescape=True))
+            else:
+                stmt = stmt.where(
+                    ~friends(me.id, User.id),
+                    ~select(Invitation)
+                    .where(pair(Invitation, me.id, User.id))
+                    .exists(),
+                )
+        else:
+            edge = Follow if kind == "following" else Invitation
+            stmt = stmt.join(
+                edge,
+                edge.source == User.id
+                if kind == "received"
+                else edge.target == User.id,
+            ).where((edge.target if kind == "received" else edge.source) == me.id)
+    return [
+        person(u, p)
+        for u, p in db.execute(
+            stmt.order_by(User.username).offset(max(0, offset)).limit(40)
+        )
+    ]
+
+
+@router.post("/connections/{uid}/{action}")
+def connect(
+    uid: UUID,
+    action: Literal[
+        "request",
+        "cancel",
+        "accept",
+        "reject",
+        "remove",
+        "follow",
+        "unfollow",
+        "block",
+        "unblock",
+    ],
+    db: DB,
+    me: Me,
+    tasks: BackgroundTasks,
+):
+    if me.id == uid:
+        fail("Choose another member.", 400)
+    ids = sorted([me.id, uid])
+    users = db.scalars(
+        select(User).where(User.id.in_(ids)).order_by(User.id).with_for_update()
+    ).all()
+    if len(users) != 2:
+        fail()
+
+    def remove(edge, reverse=False):
+        row = db.get(edge, (uid, me.id) if reverse else (me.id, uid))
+        if not row:
+            fail()
+        db.delete(row)
+
+    if action == "unblock":
+        remove(Block)
+    elif action == "block":
+        if not db.get(Block, (me.id, uid)):
+            db.add(Block(source=me.id, target=uid))
+        for edge in (Follow, Invitation, Friendship):
+            db.execute(delete(edge).where(pair(edge, me.id, uid)))
+        db.execute(
+            delete(Notification).where(
+                Notification.actor.in_(ids), Notification.user_id.in_(ids)
+            )
+        )
+    else:
+        if db.scalar(select(blocked(me.id, uid))) or any(
+            u.status != "active" for u in users
+        ):
+            fail()
+        friend = db.get(Friendship, tuple(ids))
+        if action == "request":
+            if db.get(Privacy, uid).requests != "public":
+                fail("Requests disabled.", 403)
+            if friend or db.scalar(
+                select(Invitation).where(pair(Invitation, me.id, uid))
+            ):
+                fail("Already connected or pending.", 409)
+            db.add(Invitation(source=me.id, target=uid))
+            notify(db, tasks, uid, me.id, "sent you a friend request")
+        if action == "cancel":
+            remove(Invitation)
+        if action in ("reject", "accept"):
+            remove(Invitation, True)
+            if action == "accept":
+                db.add(Friendship(source=ids[0], target=ids[1]))
+                notify(db, tasks, uid, me.id, "accepted your friend request")
+        if action == "remove":
+            if not friend:
+                fail()
+            db.delete(friend)
+        if action == "follow" and not db.get(Follow, (me.id, uid)):
+            db.add(Follow(source=me.id, target=uid))
+            notify(db, tasks, uid, me.id, "followed you")
+        if action == "unfollow":
+            remove(Follow)
+    db.commit()
+
+
+@router.get("/notifications")
+def notifications(db: DB, me: Me, offset: int = 0):
+    stmt = (
+        select(Notification, User, Profile)
+        .join(User, User.id == Notification.actor)
+        .join(Profile, Profile.user_id == User.id)
+        .where(
+            Notification.user_id == me.id,
+            User.status == "active",
+            ~blocked(me.id, User.id),
+            or_(
+                Notification.post_id.is_(None),
+                Notification.post_id.in_(select(Post.id).where(visible(me.id))),
+            ),
+        )
+    )
+    return [
+        dict(actor=person(u, p), **values(n, "id kind post_id read created_at"))
+        for n, u, p in db.execute(
+            stmt.order_by(Notification.created_at.desc())
+            .offset(max(offset, 0))
+            .limit(40)
+        )
+    ]
+
+
+@router.post("/notifications/read")
+def read(db: DB, me: Me, item: UUID | None = None):
+    stmt = update(Notification).where(Notification.user_id == me.id)
+    if item:
+        stmt = stmt.where(Notification.id == item)
+    db.execute(stmt.values(read=True))
+    db.commit()

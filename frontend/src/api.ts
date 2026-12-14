@@ -1,0 +1,56 @@
+import { QueryClient } from "@tanstack/react-query";
+export const cache = new QueryClient({
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+});
+export const base =
+  (import.meta.env.VITE_API_ORIGIN || "http://localhost:8000") + "/api/v1";
+export interface Config {
+  csrf: string;
+  minAge: number;
+  media: boolean;
+  mail: boolean;
+  session: boolean;
+}
+export class Failure extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (method !== "GET")
+    headers["X-CSRF-Token"] = (await api<Config>("/auth/bootstrap")).csrf;
+  const upload = body instanceof FormData;
+  if (body && !upload) headers["Content-Type"] = "application/json";
+  let response: Response;
+  try {
+    response = await fetch(base + path, {
+      credentials: "include",
+      headers,
+      method,
+      body: upload ? body : JSON.stringify(body),
+      signal: AbortSignal.timeout(95000),
+    });
+  } catch {
+    throw new Error(
+      "Cannot reach OpenBook. The server may be starting. Try again in a minute.",
+    );
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/auth/login"))
+      location.assign("/login");
+    throw new Failure(
+      data?.detail || "Unable to complete this request. Please retry.",
+      response.status,
+    );
+  }
+  return data;
+}

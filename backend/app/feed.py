@@ -1,0 +1,157 @@
+"""Cursor selection and bounded, batched hydration of the read model."""
+
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel
+from sqlalchemy import func, or_, select, tuple_
+
+from .access import active, blocked, friends, visible
+from .community import Person, people
+from .models import Attachment, Comment, Follow, Post, Reaction, Saved
+from .security import fail
+
+
+class Story(BaseModel):
+    id: UUID
+    author: Person
+    created_at: datetime
+    audience: str
+    body: str
+    images: list[UUID]
+    counts: dict[str, int]
+    reaction: str | None
+    saved: bool
+    comments: int
+    original: "Story|None" = None
+
+
+class Page(BaseModel):
+    items: list[Story]
+    cursor: str | None
+
+
+def discussion(me):
+    return active(Comment.author) & ~blocked(me, Comment.author)
+
+
+def timeline(db, me, kind, author, cursor, item):
+    stmt = select(Post).where(visible(me))
+    if item:
+        stmt = stmt.where(Post.id == item)
+    elif author:
+        stmt = stmt.where(Post.author == author)
+    elif kind == "home":
+        stmt = stmt.where(
+            or_(
+                Post.author == me,
+                friends(me, Post.author),
+                Post.author.in_(select(Follow.target).where(Follow.source == me)),
+            )
+        )
+    elif kind == "saved":
+        stmt = stmt.where(Post.id.in_(select(Saved.post_id).where(Saved.user_id == me)))
+    else:
+        stmt = stmt.where(Post.audience == "public")
+    if cursor:
+        try:
+            stamp, uid = cursor.split("|")
+            stamp = datetime.fromisoformat(stamp)
+            if not stamp.tzinfo:
+                raise ValueError
+            stmt = stmt.where(
+                tuple_(Post.created_at, Post.id) < tuple_(stamp, UUID(uid))
+            )
+        except ValueError:
+            fail("Invalid cursor.", 400)
+    rows = db.scalars(
+        stmt.order_by(Post.created_at.desc(), Post.id.desc()).limit(11)
+    ).all()
+    if item and not rows:
+        fail()
+    cursor = None
+    if len(rows) > 10:
+        rows = rows[:10]
+        cursor = rows[-1].created_at.isoformat() + "|" + str(rows[-1].id)
+    if not rows:
+        return Page(items=[], cursor=None)
+    refs = {r.original for r in rows if r.original}
+    originals = (
+        {
+            r.id: r
+            for r in db.scalars(select(Post).where(Post.id.in_(refs), visible(me)))
+        }
+        if refs
+        else {}
+    )
+    posts = rows + list(originals.values())
+    ids = {r.id for r in posts}
+    users = people(db, {r.author for r in posts})
+    images = {pid: [] for pid in ids}
+    counts = {pid: {} for pid in ids}
+    mine = {}
+    for pid, aid in db.execute(
+        select(Attachment.post_id, Attachment.asset_id)
+        .where(Attachment.post_id.in_(ids))
+        .order_by(Attachment.position)
+    ):
+        images[pid].append(aid)
+    for pid, kind, n, reacted in db.execute(
+        select(
+            Reaction.post_id,
+            Reaction.kind,
+            func.count(),
+            func.bool_or(Reaction.user_id == me),
+        )
+        .where(
+            Reaction.post_id.in_(ids),
+            active(Reaction.user_id),
+            ~blocked(me, Reaction.user_id),
+        )
+        .group_by(Reaction.post_id, Reaction.kind)
+    ):
+        counts[pid][kind] = n
+        if reacted:
+            mine[pid] = kind
+    comments = dict(
+        db.execute(
+            select(Comment.post_id, func.count())
+            .where(Comment.post_id.in_(ids), discussion(me))
+            .group_by(Comment.post_id)
+        ).all()
+    )
+    saved = set(
+        db.scalars(
+            select(Saved.post_id).where(Saved.user_id == me, Saved.post_id.in_(ids))
+        )
+    )
+
+    def story(r):
+        pid = r.id
+        return Story(
+            id=pid,
+            author=users[r.author],
+            created_at=r.created_at,
+            audience=r.audience,
+            body=r.body,
+            images=images[pid],
+            counts=counts[pid],
+            reaction=mine.get(pid),
+            saved=pid in saved,
+            comments=comments.get(pid, 0),
+            original=story(originals[r.original]) if r.original else None,
+        )
+
+    return Page(
+        items=[
+            story(r)
+            for r in rows
+            if r.author in users
+            and (
+                not r.original
+                or r.original in originals
+                and originals[r.original].author in users
+            )
+        ],
+        cursor=cursor,
+    )
