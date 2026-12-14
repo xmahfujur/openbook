@@ -1,6 +1,7 @@
 fastapi>=0.120,<1
 uvicorn>=0.35,<1
 websockets>=14,<17
+pywebpush>=2.5,<3
 SQLAlchemy>=2.0.43,<2.1
 psycopg[binary]>=3.2,<4
 alembic>=1.16,<2

@@ -109,6 +109,13 @@ class LoginSession(Token, Base):
     __table_args__ = (Index(None, "user_id"),)
 
 
+class PushDevice(Base):
+    __tablename__ = "push_devices"
+    session_id = ref("user_sessions", pk=True)
+    endpoint = C(String(2048), unique=True, nullable=False)
+    keys = C(JSONB, nullable=False)
+
+
 class Verification(Token, Base):
     __tablename__ = "email_verification_tokens"
     email = C(String(254), nullable=False)

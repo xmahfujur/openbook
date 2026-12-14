@@ -37,6 +37,7 @@ import { SettingsPage, logout } from "./Settings";
 import { Feed } from "./Feed";
 import { Admin } from "./Admin";
 import "./social.css";
+import { DeviceAlerts } from "./DeviceAlerts";
 import { OpenMessage, useMessages } from "./OpenMessage";
 
 function Single() {
@@ -94,6 +95,19 @@ export function Social() {
   useSocialUpdates(!!me, location.key);
   const messaging = location.pathname.split("/")[1] === "messages";
   const { unread, live } = useMessages(me?.person.id);
+  const { data: activity } = useData<number>("/notifications/unread", !!me);
+  const alerts = Number(activity) || 0;
+  useEffect(() => {
+    const count = alerts + Number(unread);
+    document.title = count ? "(" + count + ") OpenBook" : "OpenBook";
+    if (navigator.setAppBadge)
+      void (
+        count ? navigator.setAppBadge(count) : navigator.clearAppBadge()
+      ).catch(() => {});
+    return () => {
+      document.title = "OpenBook";
+    };
+  }, [alerts, unread]);
   if (!me)
     return (
       <div className="p-10">
@@ -135,8 +149,21 @@ export function Social() {
                   </span>
                 )}
               </NavLink>
-              <NavLink aria-label="Notifications" to="/notifications">
+              <NavLink
+                className="messageLink"
+                aria-label={
+                  alerts
+                    ? "Notifications, " + alerts + " unread"
+                    : "Notifications"
+                }
+                to="/notifications"
+              >
                 <Bell />
+                {alerts > 0 && (
+                  <span className="messageCount">
+                    {alerts > 99 ? "99+" : alerts}
+                  </span>
+                )}
               </NavLink>
               <Link to={"/u/" + me.person.username}>
                 <Avatar user={me.person} />
@@ -209,7 +236,15 @@ export function Social() {
               <Route path="discover" element={<Feed kind="public" />} />
               <Route path="post/:id" element={<Single />} />
               <Route path="friends/:tab?" element={<People />} />
-              <Route path="notifications" element={<Notifications />} />
+              <Route
+                path="notifications"
+                element={
+                  <>
+                    <DeviceAlerts />
+                    <Notifications />
+                  </>
+                }
+              />
               <Route
                 path="messages/:id?"
                 element={<OpenMessage live={live} />}

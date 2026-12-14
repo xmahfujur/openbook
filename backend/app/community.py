@@ -23,6 +23,7 @@ from .models import (
     User,
 )
 from .providers import send
+from .push import deliver
 from .realtime import changed
 from .security import DB, Me, fail
 
@@ -60,6 +61,8 @@ def notify(db, tasks, uid, actor, kind, post_id=None):
     prefs = db.get(Preferences, uid)
     if prefs.in_app:
         db.add(Notification(user_id=uid, actor=actor, kind=kind, post_id=post_id))
+        tasks.add_task(changed, uid)
+        tasks.add_task(deliver, uid, "activity")
     if prefs.email and settings.mail:
         tasks.add_task(
             send,
@@ -344,9 +347,8 @@ def connect(
         tasks.add_task(changed, me.id, uid)
 
 
-@router.get("/notifications")
-def notifications(db: DB, me: Me, offset: int = 0):
-    stmt = (
+def inbox(me):
+    return (
         select(Notification, User, Profile)
         .join(User, User.id == Notification.actor)
         .join(Profile, Profile.user_id == User.id)
@@ -360,6 +362,16 @@ def notifications(db: DB, me: Me, offset: int = 0):
             ),
         )
     )
+
+
+@router.get("/notifications/unread")
+def unread(db: DB, me: Me) -> int:
+    return count(db, inbox(me).where(~Notification.read).subquery())
+
+
+@router.get("/notifications")
+def notifications(db: DB, me: Me, offset: int = 0):
+    stmt = inbox(me)
     return [
         dict(actor=person(u, p), **values(n, "id kind post_id read created_at"))
         for n, u, p in db.execute(
@@ -371,9 +383,10 @@ def notifications(db: DB, me: Me, offset: int = 0):
 
 
 @router.post("/notifications/read")
-def read(db: DB, me: Me, item: UUID | None = None):
+def read(db: DB, me: Me, tasks: BackgroundTasks, item: UUID | None = None):
     stmt = update(Notification).where(Notification.user_id == me.id)
     if item:
         stmt = stmt.where(Notification.id == item)
     db.execute(stmt.values(read=True))
     db.commit()
+    tasks.add_task(changed, me.id)

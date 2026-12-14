@@ -1,4 +1,5 @@
 import { ProfilePhotos } from "./Photos";
+import { DeviceAlerts } from "./DeviceAlerts";
 import { useState, type FormEvent } from "react";
 import { NavLink, useParams } from "react-router-dom";
 import { api, cache } from "./api";
@@ -51,6 +52,7 @@ function Sessions() {
 export async function logout() {
   try {
     await api("/auth/logout", "POST");
+    if (navigator.clearAppBadge) void navigator.clearAppBadge().catch(() => {});
     cache.clear();
     location.assign("/login");
   } catch (e) {
@@ -216,6 +218,7 @@ export function SettingsPage() {
           {!me.media && <p>{storageNote}</p>}
         </Form>
       )}
+      {part === "privacy" && <DeviceAlerts />}
       {part === "privacy" && (
         <Form title="Privacy and notifications" action="settings">
           <Audience

@@ -5,6 +5,8 @@ import "@fontsource-variable/plus-jakarta-sans/index.css";
 import "./style.css";
 import { App } from "./App";
 import { cache } from "./api";
+import { setupApp } from "./DeviceAlerts";
+setupApp();
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
     <QueryClientProvider client={cache}>

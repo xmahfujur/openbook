@@ -43,6 +43,7 @@ it("opens a conversation, receives live replies without losing a draft and hides
   };
   const items = [message];
   let removed = false;
+  let activity = 0;
   let fail = true;
   let signal!: () => void;
   class Socket {
@@ -60,6 +61,7 @@ it("opens a conversation, receives live replies without losing a draft and hides
       (m) => m.source === friend.id && !m.read_at,
     ).length;
     if (route === "/me") return Response.json({ person });
+    if (route === "/notifications/unread") return Response.json(activity);
     if (route === "/auth/bootstrap") return Response.json({ csrf: "test" });
     if (route === "/messages/unread")
       return Response.json(removed ? 0 : unread);
@@ -95,6 +97,9 @@ it("opens a conversation, receives live replies without losing a draft and hides
     </MemoryRouter>,
   );
   await screen.findByLabelText("OpenMessage, 1 unread");
+  activity = 2;
+  await act(async () => signal());
+  await screen.findByLabelText("Notifications, 2 unread");
   await user.click(await screen.findByText("Ben Lee"));
   const log = within(await screen.findByRole("log"));
   expect(log.getByText("Hello")).toBeTruthy();

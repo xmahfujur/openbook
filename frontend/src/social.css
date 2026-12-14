@@ -1,3 +1,31 @@
+.deviceAlerts {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.deviceAlerts p {
+  font-size: 14px;
+}
+.deviceAlerts button {
+  min-height: 44px;
+}
+@media (max-width: 550px) {
+  .social input,
+  .social textarea,
+  .social select {
+    font-size: 16px;
+  }
+  .social .bar .messageLink .messageCount {
+    right: -1px;
+    top: -4px;
+  }
+  .social .bar .row {
+    gap: 3px;
+  }
+  .social .chatForm {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
 .social {
   background: #f4f7fc;
   min-height: 100vh;

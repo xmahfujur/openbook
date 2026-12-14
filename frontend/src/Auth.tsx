@@ -467,6 +467,11 @@ export function Legal({ privacy }: { privacy: boolean }) {
               does not automatically remove the hosted copy.
             </p>
             <p>
+              When you enable device alerts, we store your browser’s push
+              subscription for your signed-in session and send generic alerts
+              via its push provider. You can turn them off in Notifications.
+            </p>
+            <p>
               We use essential cookies. Configured email and storage providers
               process messages and uploads. You can change audiences, block
               people and delete your account in Settings. Security records and

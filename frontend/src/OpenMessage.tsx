@@ -56,7 +56,15 @@ export function useMessages(account?: string) {
     let retry = 0,
       delay = 1000,
       stopped = false;
-    const update = () => refresh(client, account);
+    const update = () => {
+      refresh(client, account);
+      void client.invalidateQueries({
+        predicate: ({ queryKey: [key] }) =>
+          typeof key === "string" &&
+          (key.startsWith("/notifications") ||
+            key.startsWith("/people/received")),
+      });
+    };
     function reconnect() {
       if (stopped) return;
       setLive(false);

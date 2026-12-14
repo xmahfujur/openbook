@@ -1,0 +1,39 @@
+{
+  "id": "/",
+  "name": "OpenBook",
+  "short_name": "OpenBook",
+  "description": "Share posts and chat with friends on OpenBook.",
+  "start_url": "/feed",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#205ff2",
+  "background_color": "#f4f7fc",
+  "icons": [
+    {
+      "src": "/app192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/app512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/mask512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "OpenMessage",
+      "url": "/messages"
+    },
+    {
+      "name": "Notifications",
+      "url": "/notifications"
+    }
+  ]
+}

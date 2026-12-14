@@ -10,6 +10,7 @@ from .auth import Input
 from .community import Person, person
 from .models import Asset, Message, Profile, User
 from .realtime import changed
+from .push import deliver
 from .security import DB, Me, fail, limit, now
 
 router = APIRouter(prefix="/messages")
@@ -186,6 +187,7 @@ def send(
     db.add(message)
     db.commit()
     tasks.add_task(changed, me.id, uid)
+    tasks.add_task(deliver, uid, "message")
     return message
 
 
