@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks
 from pydantic import Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from .access import blocked, visible
 from .auth import Input
@@ -29,6 +29,7 @@ router = APIRouter()
 class EditPost(Input):
     body: str = Field(max_length=5000)
     audience: Literal["public", "friends", "private"]
+    images: list[UUID] | None = Field(None, max_length=6)
 
 
 class Publish(EditPost):
@@ -38,6 +39,7 @@ class Publish(EditPost):
 
 class Reply(Input):
     body: str = Field(min_length=1, max_length=1500)
+    image: UUID | None = None
     parent: UUID | None = None
 
 
@@ -58,8 +60,25 @@ def feed(
     author: UUID | None = None,
     cursor: str | None = None,
     item: UUID | None = None,
+    photos: bool = False,
 ) -> Page:
-    return timeline(db, me.id, kind, author, cursor, item)
+    return timeline(db, me.id, kind, author, cursor, item, photos)
+
+
+def validate_images(db, owner, ids, pid=None):
+    if not ids:
+        return
+    assets = db.scalars(
+        select(Asset.id)
+        .where(Asset.id.in_(ids), Asset.owner == owner)
+        .order_by(Asset.id)
+        .with_for_update()
+    ).all()
+    used = select(Attachment.asset_id).where(Attachment.asset_id.in_(assets))
+    if pid:
+        used = used.where(Attachment.post_id != pid)
+    if len(assets) != len(ids) or db.scalar(used):
+        fail("Invalid or previously attached image.", 400)
 
 
 @router.post("/posts", status_code=201)
@@ -70,16 +89,7 @@ def create(data: Publish, db: DB, me: Me):
         source = readable(db, me, data.original)
         if source.original:
             fail("Share the original post.", 400)
-    if data.images:
-        assets = db.scalars(
-            select(Asset.id)
-            .where(Asset.id.in_(data.images), Asset.owner == me.id)
-            .with_for_update()
-        ).all()
-        if len(assets) != len(data.images) or db.scalar(
-            select(Attachment.asset_id).where(Attachment.asset_id.in_(assets))
-        ):
-            fail("Invalid or previously attached image.", 400)
+    validate_images(db, me.id, data.images)
     post = Post(
         author=me.id,
         body=data.body.strip(),
@@ -100,6 +110,11 @@ def edit(pid: UUID, data: EditPost, db: DB, me: Me):
     p = readable(db, me, pid)
     if me.id != p.author:
         fail()
+    if data.images is not None:
+        validate_images(db, me.id, data.images, pid)
+        db.execute(delete(Attachment).where(Attachment.post_id == pid))
+        for i, aid in enumerate(data.images):
+            db.add(Attachment(post_id=pid, asset_id=aid, position=str(i)))
     if (
         not data.body.strip()
         and not p.original
@@ -170,6 +185,7 @@ def comments(pid: UUID, db: DB, me: Me, offset: int = 0):
             id=c.id,
             author=person(u, p),
             body=c.body,
+            image=c.image,
             parent=c.parent,
             created_at=c.created_at,
         )
@@ -182,6 +198,10 @@ def comment(pid: UUID, data: Reply, db: DB, me: Me, tasks: BackgroundTasks):
     p = readable(db, me, pid)
     if not data.body.strip():
         fail("Comment cannot be empty.", 422)
+    if data.image and not db.scalar(
+        select(Asset.id).where(Asset.id == data.image, Asset.owner == me.id)
+    ):
+        fail()
     if data.parent:
         parent = db.scalar(
             select(Comment).where(
@@ -193,7 +213,13 @@ def comment(pid: UUID, data: Reply, db: DB, me: Me, tasks: BackgroundTasks):
         notify(db, tasks, parent.author, me.id, "replied to your comment", pid)
     else:
         notify(db, tasks, p.author, me.id, "commented on your post", pid)
-    row = Comment(author=me.id, post_id=pid, parent=data.parent, body=data.body.strip())
+    row = Comment(
+        author=me.id,
+        post_id=pid,
+        parent=data.parent,
+        body=data.body.strip(),
+        image=data.image,
+    )
     db.add(row)
     db.commit()
     return {"id": row.id}

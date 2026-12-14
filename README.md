@@ -77,7 +77,7 @@ Ensure SESSION_SECRET and FRONTEND_ORIGIN are also set. Close the test shell aft
 | auth.py, security.py, providers.py | Validation, Argon2id, HMAC token digests, rate limits, email and cookies |
 | access.py, community.py | Profile privacy, blocking, relationships and notification preferences |
 | posts.py, feed.py | Posts, discussions, reports and batched cursor-based feed reads |
-| media.py, cache.py, cleanup.py | Private S3 object handling, authorized reads, bounded byte cache and deletion retries |
+| media.py, cache.py, cleanup.py | ImgBB and private S3 object handling, authorized reads, bounded byte cache and deletion retries |
 | admin.py | Verified-account promotion and role-protected moderation |
 | frontend/src | React Router screens, fetch client, TanStack Query, Tailwind and Lucide |
 
@@ -91,9 +91,11 @@ Registration requires 3–30 lowercase ASCII letters, numbers or underscores for
 
 **Administration.** Register and verify the administrator normally. Set ADMIN_EMAIL temporarily in a trusted backend terminal connected to the intended database. Run `python -m app.admin`, unset the variable and sign in again. There is no role field in registration. Administrators can suspend active members, restore suspended accounts, review reports, remove reported posts, and inspect recent moderation and audit entries. Suspension revokes sessions. Self-deactivation is reversible at login. Permanent account deletion requires the current password and explicit UI confirmation.
 
-**Operations.** Media uses a private bucket. The backend validates JPEG, PNG and WebP files, limits each to 5 MiB and 16 megapixels, re-encodes as WebP and checks read authorization before accessing cached or remote bytes. Up to six images may be added per post. Without storage, use text. Account deletion commits object keys for cleanup, then attempts removal. Run `python -m app.cleanup` from a configured backend environment to retry up to 50 outstanding deletions per run. Monitor pending events and storage use. Soft-deleted post data and abandoned uploads need a retention and cleanup policy. Audit entries and transactional events also need retention limits as volume grows.
+**Photos** are available on profiles, covers, posts, comments and OpenMessage. Set `IMGBB_API_KEY` in the backend environment only. Users can crop, rotate and zoom locally. The browser accepts JPEG, PNG and WebP up to 20 MiB and 50 megapixels, downsizes large inputs, and sends at most 5 MiB per photo. The API validates resolution, strips metadata, re-encodes as WebP and enforces visibility before accessing cached or remote bytes. Posts support up to six photos. The profile Photos tab shows only visible posts.
 
-**OpenMessage** supports one-to-one text chat between active friends. Open `/messages` or choose Message on a friend's profile. Messages and read receipts are stored in PostgreSQL without end-to-end encryption. Removing or blocking a friend hides history for both parties until they become friends again. Run `alembic upgrade head` before deploying the API.
+**Storage and removal**. ImgBB files are accessible to anyone who obtains their direct URLs. OpenBook keeps the URLs server-side and returns asset IDs to browsers. Removing a photo in the app does not automatically delete the hosted copy. Review the private removal links and pending account removal events as described in [deployment instructions](docs/DEPLOY.md). Existing private S3 assets continue to use their bucket. Run `python -m app.cleanup` to retry up to 50 S3 deletions. Plan retention for abandoned uploads, deleted posts, audit records and transactional events.
+
+**OpenMessage** supports one-to-one text and photo chat between active friends. Open `/messages` or choose Message on a friend's profile. Messages and read receipts are stored in PostgreSQL without end-to-end encryption. Removing or blocking a friend hides history for both parties until they become friends again. Run `alembic upgrade head` before deploying the API.
 
 The signed-in client listens on `/api/v1/messages/ws` for a change signal. Message contents go through the session-protected HTTP API, with CSRF checks on writes. The client catches up after reconnecting and checks every ten seconds while visible if sockets are unavailable. Allow the API's secure WebSocket origin in any custom content security policy. Use one Uvicorn worker on one instance for live delivery. Multiple workers would require a shared change broadcaster.
 

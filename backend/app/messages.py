@@ -8,7 +8,7 @@ from sqlalchemy import func, select, true, tuple_, update
 from .access import blocked, friends, pair
 from .auth import Input
 from .community import Person, person
-from .models import Message, Profile, User
+from .models import Asset, Message, Profile, User
 from .realtime import changed
 from .security import DB, Me, fail, limit, now
 
@@ -17,6 +17,7 @@ PAGE = 40
 
 
 class Draft(Input):
+    image: UUID | None = None
     body: str = Field(min_length=1, max_length=2000)
 
     @field_validator("body")
@@ -29,6 +30,7 @@ class Draft(Input):
 
 class Item(BaseModel):
     id: UUID
+    image: UUID | None
     source: UUID
     body: str
     created_at: datetime
@@ -174,7 +176,13 @@ def send(
 ) -> Item:
     limit(db, req, "message", str(me.id), 450)
     contact(db, me.id, uid, writing=True)
-    message = Message(source=me.id, target=uid, body=draft.body, created_at=now())
+    if draft.image and not db.scalar(
+        select(Asset.id).where(Asset.id == draft.image, Asset.owner == me.id)
+    ):
+        fail()
+    message = Message(
+        source=me.id, target=uid, body=draft.body, image=draft.image, created_at=now()
+    )
     db.add(message)
     db.commit()
     tasks.add_task(changed, me.id, uid)

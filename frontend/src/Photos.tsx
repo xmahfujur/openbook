@@ -1,0 +1,666 @@
+import { useState, useRef, useEffect, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import {
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Crop,
+  ImagePlus,
+  RotateCw,
+  X,
+  Trash2,
+} from "lucide-react";
+import { api, cache } from "./api";
+import { Avatar, formats, media, useMe, type Person } from "./common";
+import {
+  checkFiles,
+  decode,
+  draw,
+  geometry,
+  hostingNote,
+  initial,
+  renderPhoto,
+  sendPhoto,
+  type Mode,
+  type Photo,
+} from "./photoTools";
+import "./photos.css";
+
+function Dialog({
+  title,
+  children,
+  close,
+  move,
+}: {
+  title: string;
+  children: ReactNode;
+  close: () => void;
+  move?: (step: number) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return createPortal(
+    <dialog
+      aria-label={title}
+      className="photoDialog"
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.target === ref.current) close();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") move?.(-1);
+        if (e.key === "ArrowRight") move?.(1);
+      }}
+    >
+      <div className="photoTop">
+        <strong>{title}</strong>
+        <button type="button" aria-label="Close" onClick={close}>
+          <X />
+        </button>
+      </div>
+      <div className="photoInner">{children}</div>
+    </dialog>,
+    document.body,
+  );
+}
+
+function Editor({
+  photo,
+  mode,
+  save,
+  close,
+}: {
+  photo: Photo;
+  mode: Mode;
+  save: (file: File) => Promise<void> | void;
+  close: () => void;
+}) {
+  const title =
+    mode === "avatar"
+      ? "Profile picture"
+      : mode === "cover"
+        ? "Cover photo"
+        : "Edit photo";
+  const start = {
+    ...initial,
+    ratio: mode === "avatar" ? 1 : mode === "cover" ? 3 : 0,
+  };
+  const [t, set] = useState(start);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [image, load] = useState<HTMLImageElement>();
+  const [error, report] = useState("");
+  const [busy, setBusy] = useState(false);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+  } | null>(null);
+  const me = useMe();
+  useEffect(() => {
+    let stop = false;
+    void decode(photo).then(
+      (img) => {
+        if (!stop) load(img);
+      },
+      (e) => {
+        if (!stop) report(e.message);
+      },
+    );
+    return () => {
+      stop = true;
+    };
+  }, [photo]);
+  useEffect(() => {
+    if (image && canvas.current) {
+      try {
+        draw(canvas.current, image, t, 900);
+      } catch (e) {
+        report((e as Error).message);
+      }
+    }
+  }, [image, t]);
+  function change(values: Partial<typeof t>) {
+    if (!image || busy) return;
+    const next = { ...t, ...values };
+    const { x, y } = geometry(image.naturalWidth, image.naturalHeight, next);
+    set({ ...next, x, y });
+  }
+  async function apply() {
+    if (!image || busy) return;
+    setBusy(true);
+    report("");
+    try {
+      const file = await renderPhoto(image, t, mode);
+      await save(file);
+      close();
+    } catch (e) {
+      report((e as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog
+      title={title}
+      close={() => {
+        if (!busy) close();
+      }}
+    >
+      <div className="photoWorkspace">
+        {!image && !error && <span>Preparing photo…</span>}
+        {image && (
+          <canvas
+            ref={canvas}
+            tabIndex={0}
+            className={mode === "avatar" ? "roundCrop" : ""}
+            aria-label="Crop preview. Drag or use arrow keys to move the photo."
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = {
+                x: e.clientX,
+                y: e.clientY,
+                left: t.x,
+                top: t.y,
+              };
+            }}
+            onLostPointerCapture={() => {
+              drag.current = null;
+            }}
+            onPointerMove={(e) => {
+              const d = drag.current;
+              if (!d || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const box = e.currentTarget.getBoundingClientRect();
+              change({
+                x: d.left + (e.clientX - d.x) / box.width,
+                y: d.top + (e.clientY - d.y) / box.height,
+              });
+            }}
+            onKeyDown={(e) => {
+              if (e.key.startsWith("Arrow")) {
+                e.preventDefault();
+                change({
+                  x:
+                    t.x +
+                    (e.key === "ArrowRight"
+                      ? 0.03
+                      : e.key === "ArrowLeft"
+                        ? -0.03
+                        : 0),
+                  y:
+                    t.y +
+                    (e.key === "ArrowDown"
+                      ? 0.03
+                      : e.key === "ArrowUp"
+                        ? -0.03
+                        : 0),
+                });
+              }
+            }}
+          />
+        )}
+      </div>
+      <div className="photoTools">
+        <p>Drag to position the photo. Use the slider to zoom.</p>
+        <label>
+          Zoom{" "}
+          <input
+            type="range"
+            min="1"
+            max="4"
+            step="0.01"
+            value={t.zoom}
+            onChange={(e) => change({ zoom: Number(e.target.value) })}
+          />
+          {Math.round(t.zoom * 100)}%
+        </label>
+        <div className="photoBar">
+          {mode === "photo" && (
+            <select
+              aria-label="Crop shape"
+              value={t.ratio}
+              onChange={(e) =>
+                change({ ratio: Number(e.target.value), x: 0, y: 0, zoom: 1 })
+              }
+            >
+              <option value={0}>Original</option>
+              <option value={1}>Square</option>
+              <option value={0.8}>Portrait</option>
+              <option value={16 / 9}>Wide</option>
+            </select>
+          )}
+          <button
+            type="button"
+            onClick={() => change({ turn: (t.turn + 1) % 4, x: 0, y: 0 })}
+          >
+            <RotateCw />
+            Rotate
+          </button>
+          <button type="button" onClick={() => change(start)}>
+            Reset
+          </button>
+        </div>
+        {mode !== "photo" && me.imgbb && <p>{hostingNote}</p>}
+        {mode === "avatar" && (
+          <p>
+            The full square photo is visible to members who can see your profile
+            picture.
+          </p>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <div className="photoBar">
+          <button type="button" disabled={busy} onClick={close}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="photoApply"
+            disabled={!image || busy}
+            onClick={apply}
+          >
+            {busy ? "Saving…" : mode === "photo" ? "Apply crop" : "Save photo"}
+          </button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+export function Viewer({
+  ids,
+  index = 0,
+  close,
+  usePhoto,
+}: {
+  ids: string[];
+  index?: number;
+  close: () => void;
+  usePhoto?: (photo: string, mode: "avatar" | "cover") => void;
+}) {
+  const [at, set] = useState(index);
+  const move = (step: number) =>
+    set((i) => (i + step + ids.length) % ids.length);
+  return (
+    <Dialog
+      title={
+        ids.length > 1 ? "Photo " + (at + 1) + " of " + ids.length : "Photo"
+      }
+      close={close}
+      move={move}
+    >
+      <div className="photoStage">
+        <img
+          src={media(ids[at])}
+          crossOrigin="use-credentials"
+          alt={"Photo " + (at + 1)}
+        />
+        {ids.length > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="Previous photo"
+              onClick={() => move(-1)}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              type="button"
+              aria-label="Next photo"
+              onClick={() => move(1)}
+            >
+              <ChevronRight />
+            </button>
+          </>
+        )}
+      </div>
+      {usePhoto && (
+        <div className="photoBar photoReuse">
+          <button type="button" onClick={() => usePhoto(ids[at], "avatar")}>
+            Use as profile picture
+          </button>
+          <button type="button" onClick={() => usePhoto(ids[at], "cover")}>
+            Use as cover
+          </button>
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+async function update(mode: "avatar" | "cover", image: string | null) {
+  await api("/profile/photos/" + mode, "PUT", { image });
+  await cache.invalidateQueries();
+}
+
+export function Gallery({
+  ids,
+  alt,
+  own = false,
+}: {
+  ids: string[];
+  alt: string;
+  own?: boolean;
+}) {
+  const [at, set] = useState<number>();
+  const [chosen, choose] = useState<{
+    photo: string;
+    mode: "avatar" | "cover";
+  }>();
+  const me = useMe();
+  return (
+    <div className={"photos " + (ids.length > 1 ? "many" : "")}>
+      {ids.map((id, i) => (
+        <button
+          type="button"
+          key={id}
+          onClick={() => set(i)}
+          aria-label={"View photo " + (i + 1)}
+        >
+          <img
+            crossOrigin="use-credentials"
+            loading="lazy"
+            src={media(id)}
+            alt={alt}
+          />
+        </button>
+      ))}
+      {at !== undefined && ids[at] && (
+        <Viewer
+          ids={ids}
+          index={at}
+          close={() => set(undefined)}
+          usePhoto={
+            own && me.media
+              ? (photo, mode) => {
+                  set(undefined);
+                  choose({ photo, mode });
+                }
+              : undefined
+          }
+        />
+      )}
+      {chosen && (
+        <Editor
+          mode={chosen.mode}
+          photo={chosen.photo}
+          close={() => choose(undefined)}
+          save={async (file) => update(chosen.mode, await sendPhoto(file))}
+        />
+      )}
+    </div>
+  );
+}
+
+function Preview({ photo }: { photo: Photo }) {
+  const [url, set] = useState("");
+  useEffect(() => {
+    if (typeof photo === "string") return;
+    const src = URL.createObjectURL(photo);
+    set(src);
+    return () => URL.revokeObjectURL(src);
+  }, [photo]);
+  return (
+    <img
+      alt="Photo preview"
+      crossOrigin={typeof photo === "string" ? "use-credentials" : undefined}
+      src={typeof photo === "string" ? media(photo) : url || undefined}
+    />
+  );
+}
+
+export function usePhotos(existing: string[] = [], max = 1) {
+  const [photos, set] = useState<Photo[]>(existing);
+  const [at, edit] = useState<number>();
+  const [error, report] = useState("");
+  const me = useMe();
+  function add(files: File[]) {
+    report("");
+    if (!files.length) return;
+    if (photos.length + files.length > max) {
+      report("Select up to " + max + " photos.");
+      return;
+    }
+    try {
+      checkFiles(files);
+      set([...photos, ...files]);
+    } catch (e) {
+      report((e as Error).message);
+    }
+  }
+  function swap(i: number, other: number) {
+    const next = photos.slice();
+    [next[i], next[other]] = [next[other], next[i]];
+    set(next);
+  }
+  return {
+    photos,
+    clear: () => {
+      set([]);
+      report("");
+    },
+    async upload(progress?: (n: number) => void) {
+      const ids = [];
+      for (const photo of photos) {
+        progress?.(ids.length + 1);
+        ids.push(await sendPhoto(photo));
+      }
+      return ids;
+    },
+    pick: (busy: boolean) =>
+      me.media &&
+      photos.length < max && (
+        <label className="pick photoPick">
+          <ImagePlus />
+          {max > 1 ? "Photo" : null}
+          <input
+            type="file"
+            aria-label="Add photo"
+            multiple={max > 1}
+            disabled={busy}
+            accept={formats}
+            onChange={(e) => {
+              add(Array.from(e.target.files || []));
+              e.target.value = "";
+            }}
+          />
+        </label>
+      ),
+    tray: (busy: boolean) => (
+      <>
+        {error && <p role="alert">{error}</p>}
+        {photos.length > 0 && (
+          <div className="photoTray">
+            <div className="photoStrip">
+              {photos.map((photo, i) => (
+                <div className="tile" key={i}>
+                  <Preview photo={photo} />
+                  <div>
+                    {i > 0 && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={"Move photo " + (i + 1) + " left"}
+                        onClick={() => swap(i, i - 1)}
+                      >
+                        <ChevronLeft />
+                      </button>
+                    )}
+                    {me.media && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={"Crop photo " + (i + 1)}
+                        onClick={() => edit(i)}
+                      >
+                        <Crop />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={"Remove photo " + (i + 1)}
+                      onClick={() => {
+                        set(photos.filter((_, j) => j !== i));
+                        report("");
+                      }}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {me.imgbb && photos.some((p) => typeof p !== "string") && (
+              <small>{hostingNote}</small>
+            )}
+          </div>
+        )}
+        {at !== undefined && photos[at] && (
+          <Editor
+            mode="photo"
+            photo={photos[at]}
+            close={() => edit(undefined)}
+            save={(file) =>
+              set(photos.map((old, i) => (at === i ? file : old)))
+            }
+          />
+        )}
+      </>
+    ),
+  };
+}
+
+export function ProfilePhotos({
+  person,
+  cover,
+}: {
+  person: Person;
+  cover: string | null;
+}) {
+  const me = useMe();
+  const mine = person.id === me.person.id;
+  const [view, show] = useState<string>();
+  const [edit, open] = useState<{ mode: "avatar" | "cover"; photo: Photo }>();
+  const [error, report] = useState("");
+  const [busy, wait] = useState(false);
+  function actions(mode: "avatar" | "cover", id: string | null) {
+    if (!mine) return null;
+    const name = mode === "avatar" ? "profile picture" : "cover photo";
+    return (
+      <div className={"changePhoto " + mode + "Actions"}>
+        {me.media && (
+          <label className="pick">
+            <Camera />
+            {mode === "cover" && (id ? "Change cover" : "Add cover")}
+            <input
+              type="file"
+              accept={formats}
+              aria-label={"Upload " + name}
+              disabled={busy}
+              onChange={(e) => {
+                const photo = e.target.files?.[0];
+                e.target.value = "";
+                if (!photo) return;
+                report("");
+                try {
+                  checkFiles([photo]);
+                  open({ mode, photo });
+                } catch (e) {
+                  report((e as Error).message);
+                }
+              }}
+            />
+          </label>
+        )}
+        {id && me.media && (
+          <button
+            type="button"
+            title={"Crop " + name}
+            aria-label={"Crop " + name}
+            disabled={busy}
+            onClick={() => open({ mode, photo: id })}
+          >
+            <Crop />
+          </button>
+        )}
+        {id && (
+          <button
+            type="button"
+            title={"Remove " + name}
+            aria-label={"Remove " + name}
+            disabled={busy}
+            onClick={async () => {
+              if (!confirm("Remove your " + name + " from OpenBook?")) return;
+              wait(true);
+              report("");
+              try {
+                await update(mode, null);
+              } catch (e) {
+                report((e as Error).message);
+              } finally {
+                wait(false);
+              }
+            }}
+          >
+            <Trash2 />
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="profilePhotos">
+      <div className="coverWrap">
+        {cover ? (
+          <button
+            type="button"
+            className="openCover"
+            onClick={() => show(cover)}
+          >
+            <img
+              className="cover"
+              crossOrigin="use-credentials"
+              src={media(cover)}
+              alt="View cover photo"
+            />
+          </button>
+        ) : (
+          <div className="cover" />
+        )}
+        {actions("cover", cover)}
+      </div>
+      <div className="avatarWrap">
+        {person.avatar ? (
+          <button
+            type="button"
+            aria-label="View profile picture"
+            onClick={() => show(person.avatar!)}
+          >
+            <Avatar user={person} />
+          </button>
+        ) : (
+          <Avatar user={person} />
+        )}
+        {actions("avatar", person.avatar)}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {view && <Viewer ids={[view]} close={() => show(undefined)} />}
+      {edit && (
+        <Editor
+          mode={edit.mode}
+          photo={edit.photo}
+          close={() => open(undefined)}
+          save={async (file) => update(edit.mode, await sendPhoto(file))}
+        />
+      )}
+    </div>
+  );
+}

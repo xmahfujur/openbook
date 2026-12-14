@@ -435,10 +435,14 @@ def close(
     if action == "deactivate":
         me.status = "deactivated"
     else:
-        for key in db.scalars(select(Asset.object_key).where(Asset.owner == me.id)):
-            db.add(Event(kind="storage.delete", payload={"key": key}))
+        for asset in db.scalars(select(Asset).where(Asset.owner == me.id)):
+            if asset.provider_url:
+                # ImgBB returns a manual removal page, not a deletion API.
+                db.add(Event(kind="imgbb.remove", payload={"url": asset.delete_url}))
+            else:
+                db.add(Event(kind="storage.delete", payload={"key": asset.object_key}))
         db.delete(me)
-        if settings.media:
+        if settings.bucket_configured:
             tasks.add_task(clean)
     db.commit()
     cookie(res, COOKIE, "", 0)

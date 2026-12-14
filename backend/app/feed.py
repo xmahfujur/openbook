@@ -35,8 +35,12 @@ def discussion(me):
     return active(Comment.author) & ~blocked(me, Comment.author)
 
 
-def timeline(db, me, kind, author, cursor, item):
+def timeline(db, me, kind, author, cursor, item, photos=False):
     stmt = select(Post).where(visible(me))
+    if photos:
+        stmt = stmt.where(
+            select(Attachment.post_id).where(Attachment.post_id == Post.id).exists()
+        )
     if item:
         stmt = stmt.where(Post.id == item)
     elif author:

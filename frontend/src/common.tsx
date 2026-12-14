@@ -26,6 +26,7 @@ export type Account = {
   email: string;
   privacy: Privacy;
   media: boolean;
+  imgbb?: boolean;
   mail: boolean;
   details: {
     first_name: string;

@@ -110,6 +110,7 @@ def account(db: DB, me: Me):
         )
         | values(db.get(Preferences, me.id), "in_app email"),
         media=settings.media,
+        imgbb=bool(settings.imgbb_api_key),
         mail=settings.mail,
     )
 
@@ -151,9 +152,23 @@ def edit(data: Edit, db: DB, me: Me):
         ):
             fail()
     me.username = data.username
-    for k, v in data.model_dump(exclude={"username"}).items():
+    for k, v in data.model_dump(exclude={"username"}, exclude_unset=True).items():
         setattr(p, k, v)
     save_unique(db)
+
+
+class Photo(Input):
+    image: UUID | None
+
+
+@router.put("/profile/photos/{kind}")
+def profile_photo(kind: Literal["avatar", "cover"], data: Photo, db: DB, me: Me):
+    if data.image and not db.scalar(
+        select(Asset.id).where(Asset.owner == me.id, Asset.id == data.image)
+    ):
+        fail()
+    setattr(db.get(Profile, me.id), kind, data.image)
+    db.commit()
 
 
 @router.get("/profile/{username}")

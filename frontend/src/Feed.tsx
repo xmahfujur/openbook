@@ -12,6 +12,7 @@ import {
   LockKeyhole,
   Users,
 } from "lucide-react";
+import { Gallery, usePhotos } from "./Photos";
 import { api, cache } from "./api";
 import { Notice } from "./Auth";
 import {
@@ -22,9 +23,6 @@ import {
   By,
   Audience,
   when,
-  media,
-  formats,
-  upload,
   Report,
   State,
   storageNote,
@@ -44,6 +42,7 @@ type Post = {
   original: Post | null;
 };
 type Reply = {
+  image: string | null;
   id: string;
   author: Person;
   body: string;
@@ -71,29 +70,25 @@ function Composer({
   const me = useMe();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [files, select] = useState<File[]>([]);
+    [progress, setProgress] = useState(0);
+  const photos = usePhotos(edit?.images, 6);
   async function post(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget,
       data = new FormData(form);
     const body = String(data.get("body")).trim(),
       audience = data.get("audience");
-    if (
-      !body &&
-      !files.length &&
-      !share &&
-      !edit?.images.length &&
-      !edit?.original
-    ) {
+    if (!body && !photos.photos.length && !share && !edit?.original) {
       setError("Write something or attach an image.");
       return;
     }
     setBusy(true);
     setError("");
     try {
-      const images = [];
-      for (const file of files) images.push(await upload(file));
-      if (edit) await api("/posts/" + edit.id, "PATCH", { body, audience });
+      const images = await photos.upload(setProgress);
+      setProgress(0);
+      if (edit)
+        await api("/posts/" + edit.id, "PATCH", { body, audience, images });
       else
         await api("/posts", "POST", {
           body,
@@ -102,13 +97,14 @@ function Composer({
           original: share?.id,
         });
       form.reset();
-      select([]);
+      photos.clear();
       await cache.invalidateQueries();
       close?.();
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setProgress(0);
     }
   }
   return (
@@ -118,6 +114,7 @@ function Composer({
         <Avatar user={me.person} />
         <textarea
           name="body"
+          readOnly={busy}
           rows={2}
           placeholder={
             share
@@ -128,42 +125,28 @@ function Composer({
           maxLength={5000}
         />
       </div>
-      {files.length > 0 && <p>{files.map((f) => f.name).join(", ")}</p>}
+      {photos.tray(busy)}
+      {progress > 0 && (
+        <p role="status">
+          Preparing photo {progress} of {photos.photos.length}…
+        </p>
+      )}
       <Notice text={error} />
       <div className="row wrap">
-        {!edit &&
-          (me.media ? (
-            <label className="pick">
-              <ImagePlus /> Photo
-              <input
-                type="file"
-                accept={formats}
-                multiple
-                onChange={(e) => {
-                  const chosen = Array.from(e.target.files || []);
-                  if (chosen.length > 6) {
-                    setError("Select up to six images.");
-                    e.target.value = "";
-                    select([]);
-                  } else {
-                    select(chosen);
-                    setError("");
-                  }
-                }}
-              />
-            </label>
-          ) : (
-            <button type="button" onClick={() => setError(storageNote)}>
-              <ImagePlus /> Photo
-            </button>
-          ))}
+        {me.media ? (
+          photos.pick(busy)
+        ) : (
+          <button type="button" onClick={() => setError(storageNote)}>
+            <ImagePlus /> Photo
+          </button>
+        )}
         <Audience
           name="audience"
           value={edit?.audience || me.privacy.audience}
           label="Audience"
         />
         {close && (
-          <button type="button" onClick={close}>
+          <button type="button" disabled={busy} onClick={close}>
             Cancel
           </button>
         )}
@@ -180,6 +163,9 @@ function Comments({ post }: { post: Post }) {
   const me = useMe();
   const path = "/posts/" + post.id + "/comments";
   const [reply, set] = useState<Reply>();
+  const photos = usePhotos();
+  const [uploading, wait] = useState(false),
+    [errorText, report] = useState("");
   const { run, pending, notice } = useAction();
   const { data, error, hasNextPage, fetchNextPage } = useInfiniteQuery({
     queryKey: [path],
@@ -196,29 +182,46 @@ function Comments({ post }: { post: Post }) {
           Replying to {reply.author.name} ×
         </button>
       )}
+      {photos.tray(uploading || pending)}
+      <Notice text={errorText} />
       <form
         className="row"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          if (uploading || pending) return;
           const form = e.currentTarget;
-          run(
-            path,
-            "POST",
-            { body: new FormData(form).get("body"), parent: reply?.id },
-            () => {
-              form.reset();
-              set(undefined);
-            },
-          );
+          const body = String(new FormData(form).get("body")).trim();
+          if (!body && !photos.photos.length) return;
+          wait(true);
+          report("");
+          try {
+            const [image] = await photos.upload();
+            run(
+              path,
+              "POST",
+              { body: body || "📷 Photo", image, parent: reply?.id },
+              () => {
+                form.reset();
+                set(undefined);
+                photos.clear();
+              },
+            );
+          } catch (e) {
+            report((e as Error).message);
+          } finally {
+            wait(false);
+          }
         }}
       >
         <input
           name="body"
-          required
+          required={!photos.photos.length}
+          readOnly={uploading || pending}
           placeholder="Write a comment…"
           maxLength={1500}
         />
-        <button aria-label="Send comment" disabled={pending}>
+        {photos.pick(uploading || pending)}
+        <button aria-label="Send comment" disabled={pending || uploading}>
           <Send />
         </button>
       </form>
@@ -234,7 +237,8 @@ function Comments({ post }: { post: Post }) {
                 "an earlier comment"}
             </small>
           )}
-          <p>{r.body}</p>
+          {r.image && <Gallery ids={[r.image]} alt="Comment photo" />}
+          {(!r.image || r.body !== "📷 Photo") && <p>{r.body}</p>}
           <button onClick={() => set(r)}>Reply</button>
           {me.person.id === r.author.id && (
             <button
@@ -272,17 +276,7 @@ function Content({ post: p }: { post: Post }) {
       </div>
       {p.body && <p className="bodyText">{p.body}</p>}
       {p.images.length > 0 && (
-        <div className={"photos " + (p.images.length > 1 ? "many" : "")}>
-          {p.images.map((id) => (
-            <img
-              key={id}
-              crossOrigin="use-credentials"
-              loading="lazy"
-              src={media(id)}
-              alt={"Image posted by " + p.author.name}
-            />
-          ))}
-        </div>
+        <Gallery ids={p.images} alt={"Image posted by " + p.author.name} />
       )}
       {p.original && (
         <div className="original">
@@ -398,15 +392,19 @@ export function Feed({
   kind = "home",
   author,
   item,
+  photosOnly = false,
 }: {
   kind?: string;
   author?: string;
   item?: string;
+  photosOnly?: boolean;
 }) {
+  const mine = useMe().person.id === author;
   const path =
     "/feed?kind=" +
     kind +
     (author ? "&author=" + author : "") +
+    (photosOnly ? "&photos=true" : "") +
     (item ? "&item=" + item : "");
   const { data, error, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useInfiniteQuery({
@@ -421,7 +419,7 @@ export function Feed({
   const home = !author && !item && kind === "home";
   return (
     <>
-      {home && (
+      {(home || (mine && !photosOnly)) && (
         <div className="panel">
           <Composer />
         </div>
@@ -442,7 +440,13 @@ export function Feed({
         <State error={error} />
       ) : data.pages[0].items.length === 0 ? (
         <div className="panel empty">
-          <h4>{home ? "Your feed starts here" : "No posts yet"}</h4>
+          <h4>
+            {home
+              ? "Your feed starts here"
+              : photosOnly
+                ? "No photos yet"
+                : "No posts yet"}
+          </h4>
           {home && (
             <p>
               Share your first update or{" "}
@@ -450,6 +454,17 @@ export function Feed({
             </p>
           )}
         </div>
+      ) : photosOnly ? (
+        <section className="panel profileGallery">
+          <h4>Photos from posts</h4>
+          <Gallery
+            ids={data.pages.flatMap((page) =>
+              page.items.flatMap((post) => post.images),
+            )}
+            alt="Posted photo"
+            own={mine}
+          />
+        </section>
       ) : (
         data.pages.map((page) =>
           page.items.map((p) => <Card key={p.id} post={p} />),

@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     media_storage_access_key: str = ""
     media_storage_secret_key: str = ""
     media_storage_region: str = "auto"
+    imgbb_api_key: str = Field(default="", repr=False)
     cross_site: bool = False
     admin_email: str = ""
     sms_provider: str = ""
@@ -58,6 +59,10 @@ class Settings(BaseSettings):
 
     @property
     def media(self):
+        return bool(self.imgbb_api_key) or self.bucket_configured
+
+    @property
+    def bucket_configured(self):
         return all(
             (
                 self.media_storage_endpoint,

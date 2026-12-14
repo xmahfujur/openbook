@@ -149,12 +149,14 @@ class Message(Base):
     source = ref()
     target = ref()
     body = C(String(2000), nullable=False)
+    image = ref("media_assets", optional=True)
     read_at = C(DateTime(timezone=True))
     __table_args__ = (
         Check("source <> target"),
         Check("length(trim(body)) > 0"),
         Index("ix_message_pair", "source", "target", "created_at", "id"),
         Index("ix_message_inbox", "target", "source", "read_at"),
+        Index("ix_message_image", "image", postgresql_where=image.is_not(None)),
     )
 
 
@@ -215,6 +217,8 @@ class Asset(Base):
     id = key()
     owner = ref()
     object_key = C(String(120), unique=True, nullable=False)
+    provider_url = C(Text)
+    delete_url = C(Text)
     __table_args__ = (Index(None, "owner"),)
 
 
@@ -234,8 +238,10 @@ class Comment(Base):
     parent = ref("comments")
     parent.nullable = True
     body = C(String(1500), nullable=False)
+    image = ref("media_assets", optional=True)
     __table_args__ = (
         Index("ix_discussion", "post_id", "created_at"),
+        Index("ix_comment_image", "image", postgresql_where=image.is_not(None)),
         Index(None, "parent"),
         Check("length(trim(body))>0"),
     )

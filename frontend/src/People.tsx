@@ -10,15 +10,14 @@ import { MapPin, CalendarDays, Link2 } from "lucide-react";
 import {
   useMe,
   State,
-  media,
   By,
   Report,
-  Avatar,
   when,
   useAction,
   useData,
   type Person,
 } from "./common";
+import { ProfilePhotos } from "./Photos";
 import { Feed } from "./Feed";
 
 type Profile = {
@@ -199,6 +198,7 @@ export function People({
 }
 
 export function ProfilePage() {
+  const [photos, setPhotos] = useState(false);
   const { name } = useParams(),
     me = useMe(),
     [list, set] = useState(false);
@@ -208,17 +208,7 @@ export function ProfilePage() {
   return (
     <>
       <section className="panel profile">
-        {p.cover ? (
-          <img
-            crossOrigin="use-credentials"
-            className="cover"
-            src={media(p.cover)}
-            alt="Profile cover"
-          />
-        ) : (
-          <div className="cover" />
-        )}
-        <Avatar user={p.person} />
+        <ProfilePhotos person={p.person} cover={p.cover} />
         <h3>{p.person.name}</h3>
         <p>@{name}</p>
         {p.restricted ? (
@@ -278,7 +268,23 @@ export function ProfilePage() {
         </div>
       </section>
       {list && p.showFriends && <People owner={name} kind="friends" />}
-      <Feed author={p.person.id} />
+      <div className="row panel photoTabs">
+        <button
+          aria-pressed={!photos}
+          className={!photos ? "selected" : ""}
+          onClick={() => setPhotos(false)}
+        >
+          Posts
+        </button>
+        <button
+          aria-pressed={photos}
+          className={photos ? "selected" : ""}
+          onClick={() => setPhotos(true)}
+        >
+          Photos
+        </button>
+      </div>
+      <Feed author={p.person.id} photosOnly={photos} />
     </>
   );
 }

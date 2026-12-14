@@ -23,11 +23,13 @@ class MemoryCache:
                 return self.entries[key]
 
     def put(self, key, value):
-        if len(value) > 256 * 1024:
-            return
         with self.lock:
             self.entries[key] = value
-            if len(self.entries) > 24:
+            self.entries.move_to_end(key)
+            while (
+                len(self.entries) > 64
+                or sum(map(len, self.entries.values())) > 12 * 1024**2
+            ):
                 self.entries.popitem(last=False)
 
     def discard(self, key):

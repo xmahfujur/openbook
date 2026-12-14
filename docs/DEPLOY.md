@@ -69,7 +69,11 @@ Unconfigured production mail leaves new accounts pending and reports service una
 
 ## 6. Enable optional image storage
 
-Create a private S3-compatible bucket. Disable public access. Create bucket-scoped credentials allowing object read, write and delete in the uploads/ prefix. Add MEDIA_STORAGE_ENDPOINT (HTTPS service endpoint), MEDIA_STORAGE_BUCKET, MEDIA_STORAGE_ACCESS_KEY, MEDIA_STORAGE_SECRET_KEY and, if required, MEDIA_STORAGE_REGION. The default region is auto. Redeploy the API. No browser credentials or bucket CORS rules are needed because the backend streams authorized images. Configure retention for abandoned files and monitor bandwidth. If storage is omitted, publishing text works and the Photo action explains the missing configuration.
+Set `IMGBB_API_KEY` on the Render API service and apply the latest Alembic revision before deploying. Never put it in Vite settings. Use [ImgBB's API page](https://api.imgbb.com/) to manage the key. New uploads use ImgBB when configured. The frontend needs `blob:` in its image policy for local previews. Test by changing a profile picture and opening it from another permitted account.
+
+ImgBB direct links can be viewed outside OpenBook. Keep provider URLs and removal links private. Removing images in OpenBook changes app visibility only. For provider removal, an authorized operator can use the private `media_assets.delete_url` confirmation page for that asset. Account deletion puts these links into pending `imgbb.remove` events in `outbox_events` for manual removal. Only mark events processed after confirming removal. The S3 cleanup command does not process ImgBB events.
+
+For private storage leave the ImgBB key unset and create a private S3-compatible bucket. Disable public access. Create bucket-scoped credentials allowing object read, write and delete in the uploads/ prefix. Add MEDIA_STORAGE_ENDPOINT (HTTPS service endpoint), MEDIA_STORAGE_BUCKET, MEDIA_STORAGE_ACCESS_KEY, MEDIA_STORAGE_SECRET_KEY and, if required, MEDIA_STORAGE_REGION. The default region is auto. Redeploy the API. No browser credentials or bucket CORS rules are needed because the backend streams authorized images. Configure retention for abandoned files and monitor bandwidth. If storage is omitted, publishing text works and the Photo action explains the missing configuration.
 
 ## 7. Verify the deployed service
 

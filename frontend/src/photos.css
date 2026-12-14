@@ -1,0 +1,342 @@
+.photoReuse {
+  padding: 12px;
+}
+.panel.photoTabs {
+  padding: 6px;
+}
+.profileGallery .photos {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.profileGallery .photos.photos button:nth-child(n) {
+  aspect-ratio: 1;
+  grid-column: auto;
+}
+.profileGallery .photos img {
+  object-fit: cover;
+}
+.profilePhotos {
+  margin: 6px 0 14px;
+}
+.coverWrap,
+.avatarWrap {
+  position: relative;
+}
+.profilePhotos .cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/1;
+  height: auto;
+}
+.social button.openCover,
+.social .avatarWrap > button,
+.social .photos button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+.avatarWrap {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  margin: -44px 0 0 12px;
+  width: fit-content;
+}
+.avatarWrap .avatar {
+  width: 104px;
+  height: 104px;
+  border: 4px solid white;
+  font-size: 25px;
+}
+.social .avatarWrap > button {
+  border-radius: 50%;
+  width: 104px;
+}
+.changePhoto {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.changePhoto.coverActions {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+.changePhoto.avatarActions {
+  margin-left: -26px;
+  z-index: 1;
+  margin-bottom: 2px;
+}
+.changePhoto .pick,
+.social .changePhoto button {
+  background: white;
+  color: #18345e;
+  box-shadow: 0 2px 8px #10284828;
+  min-height: 36px;
+  padding: 8px;
+  border: 1px solid #edf0fa;
+}
+.avatarActions .pick,
+.social .avatarActions button {
+  border-radius: 50%;
+}
+.avatarActions .pick {
+  background: var(--blue);
+  color: white;
+}
+.changePhoto .pick:hover,
+.photoPick:hover {
+  box-shadow: 0 0 0 3px #84b3fc5e;
+}
+.photoPick {
+  flex: none;
+  color: var(--blue);
+}
+.photoTray {
+  padding: 10px 0;
+  min-width: 0;
+}
+.social .photoTray small {
+  color: var(--muted);
+  display: block;
+  line-height: 1.55;
+}
+.photoStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.tile {
+  width: calc((100% - 14px) / 3);
+  max-width: 165px;
+  min-width: 100px;
+  position: relative;
+}
+.tile img {
+  width: 100%;
+  aspect-ratio: 1.16;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #e3eaf4;
+}
+.tile > div {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: flex;
+  gap: 2px;
+}
+.social .tile button {
+  background: white;
+  min-height: 28px;
+  width: 28px;
+  padding: 4px;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #0c142b44;
+}
+.tile svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.social .photos button {
+  background: #edf2f9;
+}
+.social .photos.many button {
+  aspect-ratio: 1.28;
+}
+.photos.many button:first-child:nth-last-child(odd) {
+  grid-column: 1/-1;
+  aspect-ratio: 2;
+}
+.photos:not(.many) img {
+  object-fit: contain;
+}
+.reply .photos {
+  width: min(280px, 100%);
+  margin: 8px 0;
+}
+.bubble .photos {
+  margin: 0 0 4px;
+  width: min(230px, 48vw);
+}
+.bubble .photos img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.chat .photoTray {
+  padding: 8px 14px;
+  max-height: 30dvh;
+  overflow: auto;
+}
+.chat .tile {
+  width: 100px;
+}
+.photoDialog {
+  margin: auto;
+  width: min(550px, 94vw);
+  border: 0;
+  border-radius: 20px;
+  color: #162c50;
+  background: white;
+  max-height: 94dvh;
+  overflow: auto;
+  box-shadow: 0 18px 76px #0c20414a;
+}
+.photoDialog:has(.photoStage) {
+  width: min(1100px, 96vw);
+}
+.photoDialog::backdrop {
+  background: #07142bbe;
+  backdrop-filter: blur(5px);
+}
+body:has(.photoDialog[open]) {
+  overflow: hidden;
+}
+.photoTop,
+.photoBar,
+.photoTools label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.photoTop {
+  padding: 12px 18px;
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+.photoDialog button,
+.photoDialog select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  width: auto;
+  font-weight: 700;
+  padding: 9px 13px;
+  gap: 6px;
+  min-height: 38px;
+  background: #edf2f9;
+  border: 0;
+  color: #233954;
+  border-radius: 12px;
+}
+.photoDialog button:hover {
+  filter: brightness(0.96);
+}
+.photoTop button {
+  padding: 8px;
+  border-radius: 50%;
+}
+.photoWorkspace,
+.photoStage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: #101c31;
+  color: white;
+  min-height: 145px;
+}
+.photoStage img {
+  max-width: 100%;
+  max-height: 79dvh;
+  object-fit: contain;
+}
+.photoStage button {
+  position: absolute;
+  left: 12px;
+  border-radius: 50%;
+  padding: 10px;
+}
+.photoStage button:last-child {
+  left: auto;
+  right: 12px;
+}
+.photoWorkspace {
+  padding: 14px;
+  min-height: 190px;
+}
+.photoWorkspace canvas {
+  touch-action: none;
+  cursor: move;
+  max-width: 100%;
+  max-height: 40dvh;
+  border: 1px solid #ffffffc9;
+}
+.photoWorkspace .roundCrop {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #ffffff44;
+}
+.photoTools {
+  padding: 16px 20px;
+  display: grid;
+  gap: 13px;
+  font-size: 14px;
+}
+.photoTools label {
+  font-weight: 700;
+}
+.photoTools input {
+  flex: 1;
+  accent-color: var(--blue);
+  min-width: 0;
+  width: auto;
+}
+.photoTools p,
+.photoTray small {
+  font-size: 12px;
+}
+.photoTools [role="alert"],
+.social p[role="alert"] {
+  color: #b31f3d;
+}
+.photoBar {
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: 6px;
+}
+.photoBar:last-child {
+  justify-content: end;
+  border-top: 1px solid #edf0f6;
+  padding-top: 13px;
+}
+.photoDialog .photoApply {
+  background: var(--blue);
+  color: white;
+  padding-inline: 20px;
+}
+@media (max-width: 540px) {
+  .coverActions .pick {
+    font-size: 0;
+    gap: 0;
+  }
+  .changePhoto.coverActions {
+    bottom: 6px;
+    right: 6px;
+  }
+  .avatarWrap {
+    margin: -30px 0 0 4px;
+  }
+  .avatarWrap .avatar {
+    height: 82px;
+    width: 82px;
+  }
+  .social .avatarWrap > button {
+    width: 82px;
+  }
+  .photoTools {
+    padding: 12px;
+  }
+  .photoDialog button,
+  .photoDialog select {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .tile {
+    width: calc((100% - 7px) / 2);
+  }
+}

@@ -4,15 +4,16 @@ from uuid import UUID, uuid4
 
 import boto3
 from botocore.config import Config
-from fastapi import APIRouter, Response, UploadFile
+from fastapi import APIRouter, Request, Response, UploadFile
 from PIL import Image, ImageOps
 from sqlalchemy import and_, or_, select
 
-from .access import active, allowed, blocked, visible
+from . import imgbb
+from .access import active, allowed, blocked, friends, visible
 from .cache import images
 from .config import settings
-from .models import Asset, Attachment, Post, Privacy, Profile, Report
-from .security import DB, Me, fail
+from .models import Asset, Attachment, Comment, Message, Post, Privacy, Profile, Report
+from .security import DB, Me, fail, limit
 
 router = APIRouter()
 MAX_BYTES = 5 * 1024**2
@@ -20,7 +21,7 @@ MAX_BYTES = 5 * 1024**2
 
 @lru_cache
 def storage():
-    if not settings.media:
+    if not settings.bucket_configured:
         fail("Media storage is not configured. Text posts are available.", 503)
     return boto3.client(
         "s3",
@@ -45,28 +46,42 @@ def sanitize(raw):
             if im.width * im.height > 16000000:
                 fail("Maximum image resolution is 16 megapixels.", 413)
             im.thumbnail((2048, 2048))
-            cleaned = ImageOps.exif_transpose(im).convert("RGB")
+            cleaned = ImageOps.exif_transpose(im).convert(
+                "RGBA" if im.has_transparency_data else "RGB"
+            )
             data = BytesIO()
             cleaned.save(data, "WEBP", quality=85)
+            if data.tell() > MAX_BYTES:
+                fail("Choose a smaller image.", 413)
             return data.getvalue()
     except (OSError, ValueError, Image.DecompressionBombError):
         fail("Choose a valid JPEG, PNG or WebP image.", 422)
 
 
 @router.post("/media")
-def upload(file: UploadFile, db: DB, me: Me):
-    client = storage()
+def upload(file: UploadFile, req: Request, db: DB, me: Me):
+    client = None if settings.imgbb_api_key else storage()
+    limit(db, req, "upload", str(me.id), 90)
     data = sanitize(file.file.read(MAX_BYTES + 1))
-    key = "uploads/" + uuid4().hex + ".webp"
-    client.put_object(
-        Bucket=settings.media_storage_bucket,
-        Key=key,
-        Body=data,
-        ContentType="image/webp",
-    )
-    row = Asset(owner=me.id, object_key=key)
+    name = uuid4().hex + ".webp"
+    if client is None:
+        url, delete = imgbb.store(name, data)
+        row = Asset(
+            owner=me.id, object_key="imgbb/" + name, provider_url=url, delete_url=delete
+        )
+    else:
+        key = "uploads/" + name
+        client.put_object(
+            Bucket=settings.media_storage_bucket,
+            Key=key,
+            Body=data,
+            ContentType="image/webp",
+        )
+        row = Asset(owner=me.id, object_key=key)
     db.add(row)
     db.commit()
+    if row.provider_url:
+        images.put(row.object_key, data)
     return {"id": row.id}
 
 
@@ -97,7 +112,29 @@ def download(aid: UUID, db: DB, me: Me):
             .join(Post)
             .where(Attachment.asset_id == aid, visible(me.id))
         )
-        if not db.scalar(profile) and not db.scalar(post):
+        comment = (
+            select(Comment.id)
+            .join(Post, Post.id == Comment.post_id)
+            .where(
+                Comment.image == aid,
+                active(Comment.author),
+                ~blocked(me.id, Comment.author),
+                visible(me.id),
+            )
+        )
+        chat = select(Message.id).where(
+            Message.image == aid,
+            Message.target == me.id,
+            Message.source == asset.owner,
+            active(asset.owner),
+            friends(me.id, asset.owner),
+            ~blocked(me.id, asset.owner),
+        )
+        if not db.scalar(
+            select(
+                or_(profile.exists(), post.exists(), comment.exists(), chat.exists())
+            )
+        ):
             reported = (
                 select(Report.id)
                 .join(Attachment, Attachment.post_id == Report.post_id)
@@ -105,15 +142,19 @@ def download(aid: UUID, db: DB, me: Me):
             )
             if me.role != "admin" or not db.scalar(reported):
                 fail()
-    cached = images.get(asset.object_key)
+    key, url = asset.object_key, asset.provider_url
+    db.close()
+    cached = images.get(key)
     if cached is not None:
         return Response(cached, media_type="image/webp")
-    stream = storage().get_object(
-        Bucket=settings.media_storage_bucket, Key=asset.object_key
-    )["Body"]
+    if url:
+        data = imgbb.fetch(url, MAX_BYTES)
+        images.put(key, data)
+        return Response(data, media_type="image/webp")
+    stream = storage().get_object(Bucket=settings.media_storage_bucket, Key=key)["Body"]
     try:
         data = stream.read()
-        images.put(asset.object_key, data)
+        images.put(key, data)
         return Response(data, media_type="image/webp")
     finally:
         stream.close()

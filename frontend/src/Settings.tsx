@@ -1,3 +1,4 @@
+import { ProfilePhotos } from "./Photos";
 import { useState, type FormEvent } from "react";
 import { NavLink, useParams } from "react-router-dom";
 import { api, cache } from "./api";
@@ -7,8 +8,6 @@ import {
   Audience,
   when,
   useData,
-  upload,
-  formats,
   storageNote,
   State,
   useAction,
@@ -70,7 +69,6 @@ function Form({
   const [busy, setBusy] = useState(false),
     [error, set] = useState(""),
     [result, show] = useState<Delivery>();
-  const me = useMe();
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -80,15 +78,6 @@ function Form({
     try {
       if (action === "profile") {
         const values = Object.fromEntries(data) as Record<string, unknown>;
-        for (const key of ["avatar", "cover"] as const) {
-          const file = data.get(key) as File | null;
-          values[key] = file?.size
-            ? await upload(file)
-            : data.has("clear" + key)
-              ? null
-              : me.details[key];
-          delete values["clear" + key];
-        }
         await api("/profile", "PUT", values);
       } else if (action === "settings") {
         const values = Object.fromEntries(data) as Record<string, unknown>;
@@ -177,6 +166,12 @@ export function SettingsPage() {
         </nav>
       </div>
       {part === "general" && (
+        <section className="panel">
+          <h4>Profile and cover photos</h4>
+          <ProfilePhotos person={me.person} cover={d.cover} />
+        </section>
+      )}
+      {part === "general" && (
         <Form title="Edit profile" action="profile">
           <div className="pair">
             <Field
@@ -218,24 +213,7 @@ export function SettingsPage() {
             maxLength={500}
           />
           <p>Birthday (private) · {d.birthday}</p>
-          {me.media ? (
-            (["avatar", "cover"] as const).map((k) => (
-              <div key={k}>
-                <label>
-                  {k === "avatar" ? "Profile photo" : "Cover photo"}
-                  <input type="file" name={k} accept={formats} />
-                </label>
-                {d[k] && (
-                  <label>
-                    <input type="checkbox" name={"clear" + k} />
-                    Remove current image
-                  </label>
-                )}
-              </div>
-            ))
-          ) : (
-            <p>{storageNote}</p>
-          )}
+          {!me.media && <p>{storageNote}</p>}
         </Form>
       )}
       {part === "privacy" && (

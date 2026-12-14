@@ -26,6 +26,8 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      - key: IMGBB_API_KEY
+        sync: false
   - type: web
     name: openbook
     runtime: static
@@ -54,4 +56,4 @@ services:
         value: DENY
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https: wss:; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https: wss:; img-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"

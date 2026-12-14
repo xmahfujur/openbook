@@ -461,6 +461,12 @@ export function Legal({ privacy }: { privacy: boolean }) {
               end-to-end encryption.
             </p>
             <p>
+              ImgBB hosts uploaded photos, including photos in conversations.
+              OpenBook checks access in the app. Anyone with a direct ImgBB
+              link can view a photo. Removing a photo or deleting your account
+              does not automatically remove the hosted copy.
+            </p>
+            <p>
               We use essential cookies. Configured email and storage providers
               process messages and uploads. You can change audiences, block
               people and delete your account in Settings. Security records and

@@ -11,6 +11,7 @@ import { Link, NavLink, useParams } from "react-router-dom";
 import { api, base, Failure } from "./api";
 import { Avatar, By, State, type Person, useMe, when } from "./common";
 import "./messages.css";
+import { Gallery, usePhotos } from "./Photos";
 
 type Conversation = {
   friend: Person;
@@ -21,6 +22,7 @@ type Conversation = {
 };
 type Message = {
   id: string;
+  image: string | null;
   source: string;
   body: string;
   created_at: string;
@@ -208,6 +210,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
   const valid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
   const client = useQueryClient();
   const [draft, setDraft] = useState("");
+  const photos = usePhotos();
   const [bottom, setBottom] = useState(true);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -234,9 +237,14 @@ function Chat({ id, live }: { id: string; live: boolean }) {
     !valid ||
     (error instanceof Failure && [403, 404, 422].includes(error.status));
   const send = useMutation({
-    mutationFn: (body: string) => api<Message>(path, "POST", { body }),
+    mutationFn: async (body: string) =>
+      api<Message>(path, "POST", {
+        body: body || "📷 Photo",
+        image: (await photos.upload())[0],
+      }),
     onSuccess: () => {
       setDraft("");
+      photos.clear();
       stick.current = true;
       setBottom(true);
       input.current?.focus();
@@ -306,7 +314,8 @@ function Chat({ id, live }: { id: string; live: boolean }) {
       </div>
     );
   function submit() {
-    if (draft.trim() && !send.isPending) send.mutate(draft.trim());
+    if ((draft.trim() || photos.photos.length) && !send.isPending)
+      send.mutate(draft.trim());
   }
   return (
     <div className="chat">
@@ -353,7 +362,10 @@ function Chat({ id, live }: { id: string; live: boolean }) {
                 <div className="chatDate">{day(m.created_at)}</div>
               )}
               <div className={mine ? "bubble mine" : "bubble"}>
-                <div>{m.body}</div>
+                <div>
+                  {m.image && <Gallery ids={[m.image]} alt="Chat photo" />}
+                  {m.image && m.body === "📷 Photo" ? null : m.body}
+                </div>
                 <small>
                   <time title={when(m.created_at)}>{clock(m.created_at)}</time>
                   {mine &&
@@ -391,6 +403,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
         </button>
       )}
       {send.error && <p role="alert">{send.error.message}</p>}
+      {photos.tray(send.isPending)}
       <form
         className="chatForm"
         onSubmit={(e) => {
@@ -398,6 +411,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
           submit();
         }}
       >
+        {photos.pick(send.isPending)}
         <textarea
           aria-label="Message"
           placeholder="Write a message…"
@@ -422,7 +436,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
           type="submit"
           className="accent"
           aria-label="Send message"
-          disabled={!draft.trim() || send.isPending}
+          disabled={(!draft.trim() && !photos.photos.length) || send.isPending}
         >
           <Send />
         </button>
