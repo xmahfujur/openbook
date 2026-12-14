@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Routes,
   Route,
@@ -39,10 +40,56 @@ import "./social.css";
 function Single() {
   return <Feed item={useParams().id} />;
 }
+
+function useSocialUpdates(signedIn: boolean, locationKey: string) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!signedIn) return;
+    let lastActivity = Date.now();
+    function refresh() {
+      if (
+        document.hidden ||
+        !navigator.onLine ||
+        Date.now() - lastActivity > 120_000
+      )
+        return;
+      // Only refresh mounted social views. Keep drafts, page position and
+      // any current pagination or mutation-driven requests intact.
+      void client.refetchQueries(
+        {
+          type: "active",
+          fetchStatus: "idle",
+          predicate: ({ queryKey: [path], state }) =>
+            typeof path === "string" &&
+            /^\/(feed\?|notifications\?|people\/|profile\/|posts\/)/.test(
+              path,
+            ) &&
+            Date.now() - state.dataUpdatedAt > 5_000,
+        },
+        { cancelRefetch: false },
+      );
+    }
+    function active() {
+      const idle = Date.now() - lastActivity > 120_000;
+      lastActivity = Date.now();
+      if (idle) refresh();
+    }
+    const events = ["pointerdown", "keydown", "scroll", "visibilitychange"];
+    events.forEach((event) => document.addEventListener(event, active));
+    refresh();
+    const timer = window.setInterval(refresh, 30_000);
+    return () => {
+      window.clearInterval(timer);
+      events.forEach((event) => document.removeEventListener(event, active));
+    };
+  }, [client, signedIn, locationKey]);
+}
+
 export function Social() {
   const { data: me, error } = useData<Account>("/me");
   const [menu, set] = useState(false);
   const location = useLocation();
+  useSocialUpdates(!!me, location.key);
   if (!me)
     return (
       <div className="p-10">

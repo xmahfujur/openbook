@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 export const cache = new QueryClient({
-  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: true } },
 });
 export const base =
   (import.meta.env.VITE_API_ORIGIN || "http://localhost:8000") + "/api/v1";
