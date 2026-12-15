@@ -30,8 +30,8 @@ self.addEventListener("push", (event) => {
           : chat
             ? "You have a new message."
             : "You have new activity on OpenBook.",
-      icon: "/app192.png",
-      badge: "/badge96.png",
+      icon: "/app192.png?v=2",
+      badge: "/badge96.png?v=2",
       tag: path,
       renotify: true,
       data: { path },

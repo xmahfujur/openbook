@@ -26,7 +26,7 @@ import { TopicPicker } from "./TopicPicker";
 export function Brand() {
   return (
     <Link className="brand" to="/">
-      <img width="41" src="/mark.svg" alt="" />
+      <img width="41" src="/mark.svg?v=2" alt="" />
       OpenBook
     </Link>
   );

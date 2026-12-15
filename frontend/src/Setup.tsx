@@ -11,7 +11,7 @@ export function InterestPrompt({ done }: { done: () => void }) {
     <main className="social setupPage">
       <div className="panel setupPanel">
         <div className="setupBrand">
-          <img src="/mark.svg" alt="" />
+          <img src="/mark.svg?v=2" alt="" />
           OpenBook
         </div>
         <Interests onDone={done} />
@@ -60,7 +60,7 @@ export function ProfileSetup() {
     <main className="social setupPage">
       <section className="panel setupPanel">
         <div className="setupBrand">
-          <img src="/mark.svg" alt="" />
+          <img src="/mark.svg?v=2" alt="" />
           OpenBook
         </div>
         {me.media && (
