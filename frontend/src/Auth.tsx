@@ -467,6 +467,11 @@ export function Legal({ privacy }: { privacy: boolean }) {
               does not automatically remove the hosted copy.
             </p>
             <p>
+              Stories are available for 24 hours. When you view or like a story,
+              the author can see your name and reaction. Early deletion removes
+              access in OpenBook. The hosted photo can remain until it expires.
+            </p>
+            <p>
               For you uses your selected topics, feedback and recent reactions,
               comments, saves and shares to rank posts. Choose Latest to browse
               by time. Use Interests to reset learning without removing those

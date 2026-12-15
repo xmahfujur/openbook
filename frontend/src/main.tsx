@@ -6,6 +6,9 @@ import "./style.css";
 import { App } from "./App";
 import { cache } from "./api";
 import { setupApp } from "./DeviceAlerts";
+import "./mobile.css";
+import "./stories.css";
+import "./theme.css";
 setupApp();
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>

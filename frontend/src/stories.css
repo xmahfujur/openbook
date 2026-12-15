@@ -1,0 +1,500 @@
+.storyRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  padding: 16px;
+  background: var(--paper);
+  border-radius: 18px;
+  border: 1px solid var(--edge);
+  min-width: 0;
+}
+.storyBubble {
+  position: relative;
+  flex: none;
+}
+.social .storyBubble > button:first-child,
+.social .findStories {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  width: 78px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.social .storyBubble > button:first-child:hover {
+  background: none;
+}
+.storyBubble > button:first-child > span:last-child {
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.storyRing {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+}
+.storyRing.seen {
+  background: var(--line);
+}
+.storyRing.fresh {
+  background: linear-gradient(
+    140deg,
+    #00bdfa 3%,
+    #225fff 38%,
+    #913bf7 67%,
+    #ff5785 95%
+  );
+}
+.storyRing .avatar {
+  width: 68px;
+  height: 68px;
+  border: 3px solid var(--paper);
+  font-size: 20px;
+}
+.social .storyBubble .addMoment {
+  position: absolute;
+  right: -3px;
+  bottom: 17px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+}
+.social .addMoment svg.lucide {
+  color: white;
+  background: #205ff2;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  stroke-width: 3;
+  padding: 2px;
+}
+.social .findStories svg.lucide {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--blue);
+  padding: 19px;
+  margin: 4px;
+}
+.storyLoading {
+  color: var(--muted);
+  font-size: 13px;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.createSheet,
+.storyViewer {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: var(--paper);
+  max-height: 94dvh;
+  width: min(95vw, 520px);
+  max-width: none;
+  border-radius: 22px;
+  overscroll-behavior: contain;
+}
+.createSheet::backdrop,
+.storyViewer::backdrop {
+  background: #050912b8;
+  backdrop-filter: blur(6px);
+}
+.sheetBody {
+  padding: 16px 20px 22px;
+}
+.sheetTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+.social .sheetTitle h3 {
+  font-size: 20px;
+}
+.social .sheetTitle button {
+  background: var(--soft);
+  border-radius: 50%;
+  padding: 10px;
+}
+.social .createOptions button {
+  width: 100%;
+  justify-content: start;
+  gap: 15px;
+  font-size: 17px;
+  color: var(--ink);
+  text-align: left;
+  padding: 14px 0;
+}
+.createOptions button > svg.lucide {
+  width: 49px;
+  height: 49px;
+  padding: 12px;
+  background: var(--tint);
+  border-radius: 15px;
+  color: var(--blue);
+}
+.createOptions button:first-child svg.lucide {
+  color: white;
+  background: linear-gradient(145deg, #0ca0fc, #6341fc 68%, #f14eaa);
+}
+.createOptions button + button {
+  border-top: 1px solid var(--edge);
+}
+.createOptions small {
+  font-size: 13px;
+}
+.tone.ocean {
+  --tone: linear-gradient(145deg, #07859a, #1d55d2 56%, #4822b9);
+}
+.tone.sunset {
+  --tone: linear-gradient(145deg, #ed8832, #ce345b 56%, #812058);
+}
+.tone.forest {
+  --tone: linear-gradient(145deg, #36aa7c, #00715d 55%, #12444f);
+}
+.tone.midnight {
+  --tone: linear-gradient(145deg, #334361, #111622);
+}
+.tone.berry {
+  --tone: linear-gradient(145deg, #da50a4, #9921af 55%, #44118d);
+}
+.storyPreview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--tone);
+  border-radius: 18px;
+  overflow: hidden;
+  height: clamp(180px, 38dvh, 340px);
+  margin-bottom: 12px;
+}
+.storyPreview img,
+.storyPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.storyForm .storyPreview textarea {
+  width: 95%;
+  text-align: center;
+  position: relative;
+  resize: none;
+  font-size: 21px;
+  font-weight: 750;
+  background: transparent;
+  color: white;
+  outline: none;
+  box-shadow: none;
+  border: 0;
+  margin: 0;
+  line-height: 1.4;
+  text-shadow: 0 2px 6px #0005;
+}
+.storyForm .storyPreview textarea::placeholder {
+  color: #fffe;
+}
+.storyForm .pictured textarea {
+  align-self: end;
+  background: #0009;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.storyForm .swatches {
+  margin-left: auto;
+  gap: 6px;
+}
+.social .swatches button,
+.social .swatches button:not(.accent):hover {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+  background: var(--tone);
+  border: 2px solid var(--paper);
+}
+.social .swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--blue);
+}
+.storyForm > .row.spread {
+  margin: 12px 0;
+  align-items: end;
+}
+.storyForm select {
+  min-height: 42px;
+  margin-top: 4px;
+}
+.storyForm p {
+  font-size: 13px;
+}
+.storyForm .photoTray {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 0;
+}
+.storyForm .tile {
+  width: 75px;
+  min-width: 75px;
+}
+.storyForm .tile img {
+  display: none;
+}
+.storyForm .tile > div {
+  position: static;
+  justify-content: space-between;
+}
+.storyForm .photoTray small {
+  margin: 0;
+  font-size: 11px;
+}
+.storyViewer {
+  width: min(100vw, 54dvh, 540px);
+  height: min(96dvh, 960px);
+  max-height: none;
+  background: #080a12;
+  color: white;
+  overflow: hidden;
+}
+.stage,
+.slide {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+}
+.slide {
+  touch-action: pan-y;
+  background: var(--tone);
+  display: flex;
+  flex-direction: column;
+  padding: calc(12px + env(safe-area-inset-top)) 14px
+    calc(12px + env(safe-area-inset-bottom));
+  gap: 12px;
+}
+.storyPhoto {
+  z-index: -2;
+  background: #090b12;
+}
+.slide:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0009, transparent 22%, transparent 70%, #0008);
+  z-index: -1;
+}
+.storyHead,
+.storyFoot,
+.segments,
+.storyHead a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.segments {
+  gap: 4px;
+}
+.segments span {
+  height: 3px;
+  flex: 1;
+  background: #fff5;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.segments i {
+  display: block;
+  height: 100%;
+  background: white;
+  transform-origin: left;
+}
+.countdown {
+  animation: storyProgress 8s linear both;
+}
+@keyframes storyProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.storyHead a,
+.social .storyHead small {
+  color: white;
+  font-size: 14px;
+  min-width: 0;
+}
+.storyHead a {
+  margin-right: auto;
+}
+.storyHead a span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.social .storyHead small {
+  font-size: 11px;
+  white-space: normal;
+}
+.storyHead .avatar {
+  width: 38px;
+  height: 38px;
+}
+.social .slide button {
+  color: white;
+  min-height: 44px;
+  min-width: 44px;
+}
+.social .slide button:not(.accent):hover {
+  background: #ffffff1c;
+}
+.storyFoot {
+  font-size: 13px;
+  justify-content: space-between;
+  margin-top: auto;
+  z-index: 2;
+}
+.storyFoot svg.lucide {
+  width: 25px;
+  height: 25px;
+}
+.storyText {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+  white-space: pre-wrap;
+  font-size: clamp(19px, 5vw, 30px);
+  font-weight: 750;
+  max-height: 58%;
+  overflow: auto;
+  text-shadow: 0 2px 6px #0005;
+  line-height: 1.45;
+  scrollbar-width: thin;
+  z-index: 1;
+}
+.storyText.caption:not(:empty) {
+  top: auto;
+  bottom: 14%;
+  transform: none;
+  background: #000a;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  max-height: 45%;
+}
+.stepZones {
+  position: absolute;
+  inset: 15% 0;
+  display: flex;
+  justify-content: space-between;
+  touch-action: pan-y;
+}
+.social .slide .stepZones button {
+  width: 22%;
+  justify-content: start;
+  padding: 5px;
+}
+.social .slide .stepZones button + button {
+  justify-content: end;
+}
+.stepZones svg {
+  opacity: 0.55;
+  filter: drop-shadow(0 1px 3px #0008);
+}
+.social .slide .stepZones button:not(.accent):hover {
+  background: none;
+}
+.viewList {
+  position: absolute;
+  inset: auto 0 calc(72px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 14px;
+  background: #10141df5;
+  max-height: 65%;
+  overflow: auto;
+  padding: 22px;
+  z-index: 3;
+}
+.viewList svg {
+  margin-left: auto;
+}
+@media (max-width: 830px), (pointer: coarse) and (max-width: 1024px) {
+  .storyRow {
+    padding: 14px 12px 9px;
+    gap: 10px;
+    border-radius: 0;
+    border: 0;
+    scrollbar-width: none;
+  }
+  .storyRow::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .createSheet {
+    margin: auto 0 0;
+    width: 100vw;
+    border-radius: 22px 22px 0 0;
+    max-height: 96dvh;
+  }
+  .sheetBody {
+    padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
+  }
+  .storyViewer {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .storyForm .swatches {
+    gap: 3px;
+  }
+  .storyForm .swatches button {
+    width: 29px;
+    height: 29px;
+    min-height: 29px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .storyViewer {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .slide {
+    padding-inline: max(16px, env(safe-area-inset-left));
+  }
+  .stepZones {
+    inset: 25% 0;
+  }
+  .storyText {
+    max-height: 48%;
+  }
+  .storyText.caption:not(:empty) {
+    bottom: 20%;
+  }
+}

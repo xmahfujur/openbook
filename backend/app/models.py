@@ -219,6 +219,32 @@ class Post(Base):
     )
 
 
+class Story(Base):
+    __tablename__ = "stories"
+    id = key()
+    author = ref()
+    audience = value("friends")
+    caption = C(String(280), nullable=False)
+    color = value("ocean")
+    object_key = C(String(120))
+    provider_url = C(Text)
+    expires = C(DateTime(timezone=True), nullable=False, index=True)
+    __table_args__ = (
+        choices("audience"),
+        choices("color", "ocean sunset forest midnight berry"),
+        Check("length(trim(caption)) > 0 OR object_key IS NOT NULL"),
+        Index("ix_story_author_expiry", "author", "expires"),
+    )
+
+
+class StoryView(Base):
+    __tablename__ = "story_views"
+    story_id = ref("stories", pk=True)
+    viewer = ref(pk=True)
+    liked = flag(False)
+    __table_args__ = (Index(None, "viewer"),)
+
+
 class Asset(Base):
     __tablename__ = "media_assets"
     id = key()

@@ -6,7 +6,7 @@ import {
   Bookmark,
   MessageCircle,
   Share2,
-  ThumbsUp,
+  Heart,
   Send,
   Globe,
   LockKeyhole,
@@ -66,7 +66,7 @@ const emojis: Record<string, string> = {
   sad: "😢",
 };
 
-function Composer({
+export function Composer({
   edit,
   share,
   close,
@@ -308,7 +308,7 @@ function Card({
     { run, notice } = useAction();
   const path = "/posts/" + p.id;
   return (
-    <article className="panel">
+    <article className="panel postCard">
       <Why post={p} feedback={feedback} />
       {mode === "edit" ? (
         <Composer edit={p} close={() => set("")} />
@@ -346,16 +346,16 @@ function Card({
           className={p.reaction ? "selected" : ""}
           onClick={() => set(mode === "react" ? "" : "react")}
         >
-          {p.reaction ? emojis[p.reaction] : <ThumbsUp />}{" "}
-          {p.reaction || "Like"}
+          {p.reaction ? emojis[p.reaction] : <Heart />}{" "}
+          <span>{p.reaction || "Like"}</span>
         </button>
         <button onClick={() => toggle(!comments)}>
           <MessageCircle />
-          Comment
+          <span>Comment</span>
         </button>
         <button onClick={() => set(mode === "share" ? "" : "share")}>
           <Share2 />
-          Share
+          <span>Share</span>
         </button>
         <button
           aria-label={p.saved ? "Unsave" : "Save"}
@@ -441,12 +441,15 @@ export function Feed({
   return (
     <>
       {(home || (mine && !photosOnly)) && (
-        <div className="panel" hidden={friendsOnly}>
+        <div
+          className={home ? "panel inlinePost" : "panel"}
+          hidden={friendsOnly}
+        >
           <Composer />
         </div>
       )}
       {!author && !item && (
-        <div className="row spread">
+        <div className={tunable ? "row spread feedHeading" : "row spread"}>
           <h3>
             {friendsOnly
               ? "Friends’ posts"

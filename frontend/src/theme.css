@@ -1,0 +1,217 @@
+:root {
+  --ink: #111e35;
+  --paper: #fff;
+  --soft: #f3f6fb;
+  --edge: #e6eaf1;
+  --sub: #495975;
+  --tint: #eaf2ff;
+  --action: #205ff2;
+  background: var(--paper);
+  color: var(--ink);
+}
+:root[data-theme="dark"] {
+  --ink: #edf2fb;
+  --muted: #a9b5c9;
+  --sub: #c3cde0;
+  --blue: #80afff;
+  --action: #275fda;
+  --paper: #11151d;
+  --soft: #1b2330;
+  --edge: #283141;
+  --line: #374356;
+  --tint: #1c3050;
+}
+[data-theme="dark"] :is(.social, .chatLog) {
+  background: #0b0e14;
+}
+[data-theme="dark"]
+  :is(
+    .panel,
+    .social header,
+    .social .side.open,
+    .photoDialog,
+    .bubble:not(.mine) > div,
+    .chat button.older,
+    .chat button.latestMessage,
+    .changePhoto .pick,
+    .social .changePhoto button,
+    .social .tile button,
+    .control,
+    select,
+    textarea
+  ) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--edge);
+}
+[data-theme="dark"]
+  :is(
+    .control input,
+    .intro p,
+    .by,
+    .bodyText,
+    .thread,
+    .thread.unseen small,
+    .entryRow > a:not(.by),
+    .photoDialog,
+    .social .entryRow > a:not(.by)
+  ) {
+  color: var(--ink);
+}
+[data-theme="dark"]
+  :is(
+    .bar a:not(.brand),
+    .social button,
+    .pick,
+    .side nav a,
+    .tabs a,
+    .split label,
+    .back,
+    .back button,
+    .feedControls .friendFilter
+  ) {
+  color: var(--sub);
+}
+[data-theme="dark"]
+  :is(
+    .aud,
+    .meta,
+    .right p,
+    .empty p,
+    .rankingReason,
+    .threadText small,
+    .threadMeta,
+    .chatDate,
+    .bubble small,
+    .divider,
+    footer
+  ) {
+  color: var(--muted);
+}
+[data-theme="dark"]
+  :is(
+    .social input:not([type]),
+    .composer select,
+    .social .photos button,
+    .chatForm textarea,
+    .reply,
+    .original,
+    .photoDialog button,
+    .photoDialog select,
+    .rankingReason[open],
+    .thread:hover,
+    .outline:hover,
+    .chatIntro svg.lucide
+  ) {
+  background: var(--soft);
+  color: var(--ink);
+  border-color: var(--edge);
+}
+[data-theme="dark"]
+  :is(
+    .social .selected,
+    .side nav .active,
+    .bar a.active,
+    .tabs .active,
+    .thread.current,
+    .social .bar a:hover,
+    .social .side nav a:hover,
+    .feedControls button[aria-pressed="true"],
+    .rankingReason button[aria-pressed="true"],
+    .photoPick
+  ) {
+  background: var(--tint);
+  color: var(--blue);
+}
+[data-theme="dark"] .social button:not(.accent, .tone, .addMoment):hover {
+  background: var(--tint);
+  color: var(--blue);
+}
+[data-theme="dark"]
+  :is(
+    .social button.accent,
+    .mine > div,
+    .primary,
+    .photoDialog .photoApply,
+    .avatarActions .pick
+  ) {
+  background: var(--action);
+  color: white;
+}
+[data-theme="dark"]
+  :is(
+    .actions,
+    .entryRow,
+    .reply,
+    .composer > .row:last-child,
+    .photoBar:last-child,
+    .inbox,
+    .chatForm,
+    .chatHead,
+    .interestPanel,
+    .social .topicChoices button,
+    .rankingReason button
+  ) {
+  border-color: var(--edge);
+}
+[data-theme="dark"] :is(.avatarWrap .avatar, .profile > .avatar) {
+  border-color: var(--paper);
+}
+[data-theme="dark"] .messageLink .messageCount {
+  box-shadow: 0 0 0 2px var(--paper);
+}
+[data-theme="dark"] .story {
+  background: linear-gradient(160deg, #111d34, #1b3050);
+}
+[data-theme="dark"] .scenery {
+  filter: brightness(0.69);
+}
+[data-theme="dark"] .divider:before,
+[data-theme="dark"] .divider:after {
+  background: var(--line);
+}
+[data-theme="dark"] :is(.control:focus-within, textarea:focus, select:focus) {
+  outline-color: var(--tint);
+}
+[data-theme="dark"] :is(.notice, .social button.danger) {
+  background: #46202a;
+  color: #ffb2be;
+}
+[data-theme="dark"] :is(.photoTools [role="alert"], .social p[role="alert"]) {
+  color: #ff9cab;
+}
+[data-theme="dark"] .social .slide button {
+  color: white;
+}
+[data-theme="dark"] .social .slide button:not(.accent):hover {
+  color: white;
+  background: #fff1;
+}
+[data-theme="dark"] .social .slide .stepZones button:not(.accent):hover {
+  background: none;
+}
+[data-theme="dark"] .social .storyForm .storyPreview textarea {
+  background: transparent;
+  color: white;
+}
+[data-theme="dark"] .social .storyForm .pictured textarea {
+  background: #000a;
+}
+[data-theme="dark"] .social .feedbackNote button {
+  color: #e4ecff;
+}
+[data-theme="dark"] .social button.newContent {
+  color: var(--ink);
+}
+[data-theme="dark"] .social .bar a.alerts {
+  color: var(--ink);
+}
+[data-theme="dark"] .social button.menuShade {
+  background: #0009;
+}
+@media (max-width: 830px), (pointer: coarse) and (max-width: 1024px) {
+  [data-theme="dark"] .social .feedControls > .row button[aria-pressed="true"] {
+    background: none;
+    color: var(--blue);
+  }
+}

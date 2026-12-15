@@ -226,6 +226,7 @@ function Editor({
           {mode === "photo" && (
             <select
               aria-label="Crop shape"
+              disabled={!image || busy}
               value={t.ratio}
               onChange={(e) =>
                 change({ ratio: Number(e.target.value), x: 0, y: 0, zoom: 1 })
@@ -234,6 +235,7 @@ function Editor({
               <option value={0}>Original</option>
               <option value={1}>Square</option>
               <option value={0.8}>Portrait</option>
+              <option value={9 / 16}>Story (9:16)</option>
               <option value={16 / 9}>Wide</option>
             </select>
           )}
@@ -454,12 +456,12 @@ export function usePhotos(existing: string[] = [], max = 1) {
       }
       return ids;
     },
-    pick: (busy: boolean) =>
+    pick: (busy: boolean, label?: string) =>
       me.media &&
       photos.length < max && (
         <label className="pick photoPick">
           <ImagePlus />
-          {max > 1 ? "Photo" : null}
+          {label || (max > 1 ? "Photo" : null)}
           <input
             type="file"
             aria-label="Add photo"

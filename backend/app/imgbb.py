@@ -21,10 +21,11 @@ def trusted(url, host):
     )
 
 
-def store(name, data):
+def store(name, data, *, expiration=None):
     try:
         response = httpx.post(
-            "https://api.imgbb.com/1/upload",
+            "https://api.imgbb.com/1/upload"
+            + (f"?expiration={expiration}" if expiration else ""),
             data={"key": settings.imgbb_api_key},
             files={"image": (name, data, "image/webp")},
             timeout=30,

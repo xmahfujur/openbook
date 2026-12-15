@@ -144,6 +144,10 @@ def download(aid: UUID, db: DB, me: Me):
                 fail()
     key, url = asset.object_key, asset.provider_url
     db.close()
+    return serve_image(key, url)
+
+
+def serve_image(key, url):
     cached = images.get(key)
     if cached is not None:
         return Response(cached, media_type="image/webp")

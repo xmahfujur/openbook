@@ -1,6 +1,7 @@
 import { ProfilePhotos } from "./Photos";
 import { DeviceAlerts } from "./DeviceAlerts";
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
+import { Sun, Moon, Monitor } from "lucide-react";
 import { NavLink, useParams } from "react-router-dom";
 import { api, cache } from "./api";
 import { Field, Password, Notice, Result, type Delivery } from "./Auth";
@@ -150,6 +151,46 @@ function Current() {
     />
   );
 }
+function Appearance() {
+  const [choice, setChoice] = useState(
+    document.documentElement.dataset.appearance || "system",
+  );
+  useEffect(() => {
+    function sync() {
+      setChoice(document.documentElement.dataset.appearance || "system");
+    }
+    window.addEventListener("openbook:theme", sync);
+    return () => window.removeEventListener("openbook:theme", sync);
+  }, []);
+  return (
+    <section className="panel appearance">
+      <h4>Appearance</h4>
+      <p>Choose a theme for this device.</p>
+      <div role="group" aria-label="Appearance">
+        {(
+          [
+            ["system", "System default", Monitor],
+            ["light", "Light", Sun],
+            ["dark", "Dark", Moon],
+          ] as const
+        ).map(([value, label, Icon]) => (
+          <button
+            key={value}
+            aria-pressed={value === choice}
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("openbook:appearance", { detail: value }),
+              )
+            }
+          >
+            <Icon />
+            {label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
 export function SettingsPage() {
   const me = useMe(),
     d = me.details,
@@ -167,6 +208,7 @@ export function SettingsPage() {
           ))}
         </nav>
       </div>
+      {part === "general" && <Appearance />}
       {part === "general" && (
         <section className="panel">
           <h4>Profile and cover photos</h4>

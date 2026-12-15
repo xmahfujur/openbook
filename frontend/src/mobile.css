@@ -1,0 +1,455 @@
+.bottomBar,
+.profileTools,
+.social .menuShade {
+  display: none;
+}
+.social button.newContent {
+  background: var(--tint);
+  color: var(--blue);
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  flex: none;
+}
+.bar .brand {
+  order: -1;
+}
+@media (min-width: 831px) and (max-width: 1010px) {
+  .social .bar {
+    padding-inline: 14px;
+    gap: 12px;
+  }
+  .social .bar .search {
+    width: clamp(150px, 23vw, 235px);
+  }
+  .social .bar .row {
+    gap: 4px;
+    flex: none;
+  }
+}
+.appearance p {
+  font-size: 14px;
+  margin: 6px 0 14px;
+}
+.appearance > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.social .appearance button {
+  background: var(--soft);
+  flex-direction: column;
+  font-size: 13px;
+  padding: 14px 2px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.social .appearance button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--blue);
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+@media (max-width: 830px), (pointer: coarse) and (max-width: 1024px) {
+  .social {
+    --top: calc(57px + env(safe-area-inset-top));
+    --bottom: calc(62px + env(safe-area-inset-bottom));
+    min-height: 100dvh;
+  }
+  .social header {
+    background: var(--paper);
+    border-color: var(--edge);
+  }
+  .social .bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    height: var(--top);
+    max-width: 690px;
+    padding: env(safe-area-inset-top) max(11px, env(safe-area-inset-right)) 0
+      max(11px, env(safe-area-inset-left));
+    gap: 0;
+  }
+  .social .bar .brand {
+    order: 0;
+    font-size: 24px;
+    line-height: 1;
+    gap: 7px;
+    letter-spacing: -1.15px;
+    color: var(--ink);
+  }
+  .social .bar .brand img {
+    width: 30px;
+  }
+  .social .bar .row > a:not(.alerts),
+  .social .search,
+  .social .side,
+  .social .right,
+  .social .inlinePost,
+  .social .feedHeading {
+    display: none;
+  }
+  .social .bar button.newContent,
+  .social .bar a.alerts {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--ink);
+    background: none;
+  }
+  .social .bar a.alerts.active {
+    color: var(--blue);
+  }
+  .social .bar button.newContent svg {
+    width: 29px;
+    height: 29px;
+    stroke-width: 2.1;
+  }
+  .social .bar .row a.alerts .messageCount {
+    right: -1px;
+    top: 0;
+  }
+  .bottomBar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 7;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    height: var(--bottom);
+    align-items: stretch;
+    padding: 0 max(env(safe-area-inset-right), calc((100vw - 690px) / 2))
+      env(safe-area-inset-bottom)
+      max(env(safe-area-inset-left), calc((100vw - 690px) / 2));
+    background: var(--paper);
+    border-top: 1px solid var(--edge);
+  }
+  .bottomBar a {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.25;
+    color: var(--sub);
+    font-weight: 600;
+    font-size: clamp(10px, 2.8vw, 12px);
+    text-decoration: none;
+  }
+  .bottomBar a.active {
+    color: var(--blue);
+    font-weight: 800;
+  }
+  .bottomBar svg.lucide,
+  .bottomBar .avatar {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    font-size: 10px;
+  }
+  .bottomBar .active svg {
+    stroke-width: 2.4;
+    fill: var(--tint);
+  }
+  .bottomBar .active .avatar {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .bottomBar .messageCount {
+    top: -5px;
+    right: -12px;
+    min-width: 17px;
+    height: 17px;
+    font-size: 10px;
+  }
+  .social .columns {
+    display: block;
+    max-width: 690px;
+    padding: 12px max(10px, env(safe-area-inset-right))
+      calc(var(--bottom) + 18px) max(10px, env(safe-area-inset-left));
+  }
+  .social .columns:has(.storyRow) {
+    padding: 0 env(safe-area-inset-right) calc(var(--bottom) + 8px)
+      env(safe-area-inset-left);
+  }
+  .social .center:has(.storyRow) {
+    gap: 0;
+    background: var(--paper);
+  }
+  .center:has(.storyRow) > :is(p, .notice, button) {
+    margin: 16px;
+  }
+  .social .columns.messaging {
+    padding: 0 env(safe-area-inset-right) var(--bottom)
+      env(safe-area-inset-left);
+  }
+  .social .panel.messenger {
+    min-height: 220px;
+    height: calc(100dvh - var(--top) - var(--bottom));
+  }
+  .social .chatForm {
+    padding-bottom: 9px;
+  }
+  .social .profileTools {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 0 4px;
+    font-size: 14px;
+  }
+  .profileTools strong {
+    margin-right: auto;
+    font-size: 16px;
+  }
+  .social .menuShade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #06142d73 !important;
+    z-index: 9;
+  }
+  .social .side.open {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    max-height: 100dvh;
+    width: min(86vw, 340px);
+    z-index: 10;
+    background: var(--paper);
+    padding: calc(10px + env(safe-area-inset-top)) 14px
+      calc(18px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  body:has(.side.open) {
+    overflow: hidden;
+  }
+  .feedbackNote {
+    bottom: calc(var(--bottom) + 12px);
+  }
+  .social .panel.feedControls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(12px, 5vw, 28px);
+    row-gap: 0;
+    box-shadow: none;
+    border: 0;
+    border-bottom: 1px solid var(--edge);
+    border-radius: 0;
+    padding: 0 clamp(12px, 4vw, 20px);
+  }
+  .social .feedControls > .row {
+    display: contents;
+  }
+  .social .feedControls > .row button,
+  .social .feedControls .friendFilter {
+    display: flex;
+    align-items: center;
+    position: relative;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: clamp(12px, 3.45vw, 15px);
+    height: 46px;
+    border: 0;
+    background: none;
+    border-radius: 0;
+    padding: 0;
+    color: var(--muted);
+    gap: 5px;
+  }
+  .social .feedControls > .row button[aria-pressed="true"],
+  .social .feedControls .friendFilter:has(:checked),
+  .social .feedControls > .row button[aria-expanded="true"] {
+    color: var(--blue);
+  }
+  .social .feedControls > .row button[aria-pressed="true"]:after {
+    content: "";
+    height: 3px;
+    background: currentColor;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-radius: 4px;
+  }
+  .social .feedControls > .row button[aria-pressed] svg {
+    display: none;
+  }
+  .social .feedControls .friendFilter input {
+    margin: 0;
+    width: 14px;
+    height: 14px;
+  }
+  .social .feedControls button.ml-auto {
+    order: 2;
+    min-width: 36px;
+    font-size: 0;
+    gap: 0;
+    justify-content: end;
+  }
+  .social .feedControls button.ml-auto svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  .social .interestPanel {
+    order: 3;
+    flex: 1 0 100%;
+    min-width: 0;
+    padding: 8px 0 16px;
+    margin: 0;
+  }
+  .social .interestPanel button.ml-auto {
+    font-size: 13px;
+    justify-content: center;
+  }
+  .social .center:has(.storyRow) > .postCard {
+    border: 0;
+    border-bottom: 1px solid var(--edge);
+    border-radius: 0;
+    padding: 15px 16px 9px;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .postCard > .row:has(.aud) {
+    min-height: 42px;
+  }
+  .postCard .by {
+    font-size: 14px;
+    gap: 10px;
+  }
+  .postCard .by small {
+    font-size: 11px;
+  }
+  .postCard .by .avatar {
+    width: 39px;
+    height: 39px;
+  }
+  .postCard .aud {
+    font-size: 0;
+    gap: 0;
+  }
+  .postCard:has(.rankingReason) > .row .aud {
+    margin-right: 38px;
+  }
+  .postCard > .rankingReason {
+    order: 0;
+    margin: 0;
+  }
+  .postCard > .rankingReason:not([open]) summary {
+    position: absolute;
+    top: 14px;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+    font-size: 0;
+    display: grid;
+    place-items: center;
+    list-style: none;
+  }
+  .postCard > .rankingReason:not([open]) summary::before {
+    content: "•••";
+    font-size: 14px;
+    letter-spacing: 1.5px;
+    color: var(--ink);
+  }
+  .postCard > .rankingReason[open] {
+    margin-bottom: 10px;
+  }
+  .postCard > .photos {
+    margin: 12px -16px 0;
+    order: 1;
+  }
+  .postCard > .photos img,
+  .social .postCard > .photos button {
+    border-radius: 0;
+    max-height: 80dvh;
+  }
+  .postCard > .bodyText {
+    order: 2;
+    font-size: 15px;
+    line-height: 1.56;
+    margin: 12px 0 4px;
+  }
+  .postCard > .original {
+    order: 2;
+  }
+  .postCard > .actions {
+    order: 3;
+    border: 0;
+    justify-content: flex-start;
+    gap: 5px;
+    margin: 4px -8px 0;
+    padding: 0;
+  }
+  .social .postCard .actions button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px;
+    color: var(--ink);
+  }
+  .postCard .actions button span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .postCard .actions button:last-child {
+    margin-left: auto;
+  }
+  .postCard .actions svg.lucide {
+    width: 24px;
+    height: 24px;
+  }
+  .postCard > .meta {
+    order: 4;
+    margin: 0;
+    gap: 5px;
+  }
+  .postCard > .meta button {
+    padding: 5px 2px;
+    font-size: 12px;
+  }
+  .postCard
+    > :is(.composer, .notice, .discussion, .row.wrap:not(.meta), .stack) {
+    order: 5;
+  }
+  .postCard:not(.center:has(.storyRow) > article) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .postCard:not(.center:has(.storyRow) > article) > .photos {
+    margin-inline: 0;
+  }
+  .social .center:has(.storyRow) > .empty {
+    border: 0;
+  }
+  .social .center:has(.storyRow) > .empty + .panel {
+    margin: 12px;
+  }
+}
+@media (max-width: 359px) {
+  .social .feedControls .friendFilter {
+    font-size: 11px;
+  }
+  .social .panel.feedControls {
+    column-gap: 11px;
+  }
+  .social .bar .brand {
+    font-size: 22px;
+  }
+}
+@media (max-width: 830px) and (max-height: 480px) {
+  .social:has(.chatForm:focus-within) .bottomBar {
+    display: none;
+  }
+  .social:has(.chatForm:focus-within) {
+    --bottom: 0px;
+  }
+}

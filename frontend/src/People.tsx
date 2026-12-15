@@ -6,7 +6,7 @@ import {
   useSearchParams,
   useNavigate,
 } from "react-router-dom";
-import { MapPin, CalendarDays, Link2 } from "lucide-react";
+import { MapPin, CalendarDays, Link2, Menu } from "lucide-react";
 import {
   useMe,
   State,
@@ -197,7 +197,7 @@ export function People({
   );
 }
 
-export function ProfilePage() {
+export function ProfilePage({ openMenu }: { openMenu?: () => void }) {
   const [photos, setPhotos] = useState(false);
   const { name } = useParams(),
     me = useMe(),
@@ -207,6 +207,15 @@ export function ProfilePage() {
   const mine = p.person.id === me.person.id;
   return (
     <>
+      {mine && (
+        <div className="profileTools">
+          <strong>@{name}</strong>
+          <Link to="/settings">Settings</Link>
+          <button aria-label="Menu" onClick={openMenu}>
+            <Menu />
+          </button>
+        </div>
+      )}
       <section className="panel profile">
         <ProfilePhotos person={p.person} cover={p.cover} />
         <h3>{p.person.name}</h3>

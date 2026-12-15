@@ -1,0 +1,143 @@
+import { afterEach, beforeEach, it, expect, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import {
+  render,
+  screen,
+  cleanup,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cache } from "./api";
+import { App } from "./App";
+
+const person = { id: "1", name: "Ana Park", username: "ana", avatar: null };
+const friend = { ...person, id: "2", name: "Jay Bell", username: "jay" };
+const story = {
+  author: friend,
+  id: "story",
+  photo: false,
+  caption: "Hello from Jay",
+  color: "ocean",
+  audience: "friends",
+  created_at: new Date().toISOString(),
+  expires: new Date(Date.now() + 360000).toISOString(),
+  liked: false,
+  seen: false,
+};
+const updates: unknown[] = [];
+beforeEach(() => {
+  updates.length = 0;
+  vi.stubGlobal("scrollTo", vi.fn());
+  vi.stubGlobal("WebSocket", undefined);
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+  const stories = [
+    story,
+    {
+      ...story,
+      id: "expired",
+      author: { ...friend, id: "3", name: "Expired" },
+      expires: "2020-01-01T00:00:00Z",
+    },
+  ];
+  vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {
+    const path = new URL(url).pathname.replace("/api/v1", "");
+    if (path === "/me")
+      return Response.json({
+        person,
+        details: { first_name: "Ana" },
+        privacy: { audience: "public" },
+        media: true,
+      });
+    if (path === "/auth/bootstrap") return Response.json({ csrf: "test" });
+    if (path === "/feed") return Response.json({ items: [], cursor: null });
+    if (path === "/stories" && options.method === "POST") {
+      const data = options.body as FormData;
+      updates.push(Object.fromEntries(data));
+      stories.push({
+        ...story,
+        id: "mine",
+        author: person,
+        caption: String(data.get("caption")),
+      });
+      return Response.json({ id: "mine" });
+    }
+    if (path === "/stories") return Response.json(stories);
+    if (path === "/stories/story/view")
+      updates.push(JSON.parse(String(options.body)));
+    if (path === "/messages/unread") return Response.json(3);
+    return Response.json([]);
+  });
+  render(
+    <MemoryRouter initialEntries={["/feed"]}>
+      <QueryClientProvider client={cache}>
+        <App />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+});
+afterEach(() => {
+  cleanup();
+  cache.clear();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+});
+it("offers five mobile destinations and creates a friends story with a selected background", async () => {
+  const user = userEvent.setup();
+  const nav = within(await screen.findByLabelText("Mobile navigation"));
+  expect(nav.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+    "/feed",
+    "/discover",
+    "/messages",
+    "/friends/discover",
+    "/u/ana",
+  ]);
+  await nav.findByLabelText("Messages, 3 unread");
+  await user.click(screen.getByLabelText("Create"));
+  await user.click(screen.getByRole("button", { name: /Story Share/ }));
+  await user.type(screen.getByLabelText("Story text"), "A night out");
+  await user.click(screen.getByLabelText("sunset background"));
+  await user.click(screen.getByText("Share story"));
+  await screen.findByLabelText("View your story");
+  expect(updates[0]).toEqual({
+    audience: "friends",
+    caption: "A night out",
+    color: "sunset",
+  });
+  await user.click(screen.getByLabelText("View your story"));
+  await screen.findByText("A night out");
+  expect(screen.getByText("Viewers")).toBeTruthy();
+  await user.click(screen.getByLabelText("Close story"));
+  await user.click(screen.getByLabelText("Create"));
+  await user.click(screen.getByRole("button", { name: /Post Publish/ }));
+  expect(within(screen.getByRole("dialog")).getByRole("textbox")).toBeTruthy();
+});
+it("skips expired stories, marks visible ones seen and supports pause and like", async () => {
+  const user = userEvent.setup();
+  await user.click(await screen.findByLabelText("View story by Jay Bell"));
+  expect(screen.queryByLabelText(/by Expired/)).toBeNull();
+  expect(screen.queryByText("Viewers")).toBeNull();
+  await screen.findByText("Hello from Jay");
+  await user.click(screen.getByLabelText("Pause"));
+  await user.click(screen.getByLabelText("Play"));
+  await user.click(screen.getByLabelText("Like story"));
+  await user.click(await screen.findByLabelText("Unlike story"));
+  await waitFor(() =>
+    expect(updates).toEqual([{}, { liked: true }, { liked: false }]),
+  );
+  await user.click(screen.getByLabelText("Next story"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from . import admin, auth, community, media, messages, posts, push, realtime
+from . import admin, auth, community, media, messages, posts, push, realtime, stories
 from .config import settings
 from .security import guard
 
@@ -55,5 +55,5 @@ def health():
 
 app.add_api_websocket_route("/api/v1/messages/ws", realtime.updates)
 
-for module in (auth, community, posts, media, admin, messages, push):
+for module in (auth, community, posts, media, admin, messages, push, stories):
     app.include_router(module.router, prefix="/api/v1", dependencies=[Depends(guard)])

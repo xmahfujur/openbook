@@ -235,6 +235,7 @@ export function FeedControls({
         </button>
         <button
           className="ml-auto"
+          aria-label="Interests"
           aria-expanded={open}
           onClick={() => toggle(!open)}
         >

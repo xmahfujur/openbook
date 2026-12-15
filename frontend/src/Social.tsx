@@ -19,7 +19,11 @@ import {
   Compass,
   Shield,
   Search,
-  Menu,
+  Plus,
+  SquarePen,
+  CirclePlus,
+  Layers,
+  X,
   PanelsTopLeft,
   MessageCircle,
 } from "lucide-react";
@@ -34,7 +38,8 @@ import {
 } from "./common";
 import { People, ProfilePage, Notifications } from "./People";
 import { SettingsPage, logout } from "./Settings";
-import { Feed } from "./Feed";
+import { Feed, Composer } from "./Feed";
+import { CreateContext, Stories, Sheet, StoryEditor } from "./Stories";
 import { Admin } from "./Admin";
 import "./social.css";
 import { DeviceAlerts } from "./DeviceAlerts";
@@ -64,7 +69,7 @@ function useSocialUpdates(signedIn: boolean, locationKey: string) {
           fetchStatus: "idle",
           predicate: ({ queryKey: [path], state }) =>
             typeof path === "string" &&
-            /^\/(feed\?|notifications\?|people\/|profile\/|posts\/)/.test(
+            /^\/(stories\?|feed\?|notifications\?|people\/|profile\/|posts\/)/.test(
               path,
             ) &&
             Date.now() - state.dataUpdatedAt > 5_000,
@@ -92,6 +97,11 @@ export function Social() {
   const { data: me, error } = useData<Account>("/me");
   const [menu, set] = useState(false);
   const location = useLocation();
+  const [creating, create] = useState<"choose" | "post" | "story">();
+  useEffect(() => {
+    set(false);
+    create(undefined);
+  }, [location.key]);
   useSocialUpdates(!!me, location.key);
   const messaging = location.pathname.split("/")[1] === "messages";
   const { unread, live } = useMessages(me?.person.id);
@@ -116,155 +126,250 @@ export function Social() {
     );
   return (
     <AccountContext.Provider value={me}>
-      <div className="social">
-        <header>
-          <div className="bar">
-            <Brand />
-            <form action="/friends/discover" className="search">
-              <Search />
-              <input
-                aria-label="Search people"
-                placeholder="Search people"
-                name="q"
-              />
-            </form>
-            <div className="row ml-auto">
-              <NavLink aria-label="Home" to="/feed">
-                <House />
-              </NavLink>
-              <NavLink aria-label="Friends" to="/friends/friends">
-                <Users />
-              </NavLink>
-              <NavLink
-                className="messageLink"
-                aria-label={
-                  unread ? "OpenMessage, " + unread + " unread" : "OpenMessage"
-                }
-                to="/messages"
+      <CreateContext.Provider value={() => create("story")}>
+        <div className="social">
+          <header>
+            <div className="bar">
+              <button
+                className="newContent"
+                aria-label="Create"
+                onClick={() => create("choose")}
               >
+                <Plus />
+              </button>
+              <Brand />
+              <form action="/friends/discover" className="search">
+                <Search />
+                <input
+                  aria-label="Search people"
+                  placeholder="Search people"
+                  name="q"
+                />
+              </form>
+              <div className="row ml-auto">
+                <NavLink aria-label="Home" to="/feed">
+                  <House />
+                </NavLink>
+                <NavLink aria-label="Friends" to="/friends/friends">
+                  <Users />
+                </NavLink>
+                <NavLink
+                  className="messageLink"
+                  aria-label={
+                    unread
+                      ? "OpenMessage, " + unread + " unread"
+                      : "OpenMessage"
+                  }
+                  to="/messages"
+                >
+                  <MessageCircle />
+                  {unread > 0 && (
+                    <span className="messageCount">
+                      {unread > 99 ? "99+" : unread}
+                    </span>
+                  )}
+                </NavLink>
+                <NavLink
+                  className="messageLink alerts"
+                  aria-label={
+                    alerts
+                      ? "Notifications, " + alerts + " unread"
+                      : "Notifications"
+                  }
+                  to="/notifications"
+                >
+                  <Bell />
+                  {alerts > 0 && (
+                    <span className="messageCount">
+                      {alerts > 99 ? "99+" : alerts}
+                    </span>
+                  )}
+                </NavLink>
+                <Link to={"/u/" + me.person.username}>
+                  <Avatar user={me.person} />
+                </Link>
+              </div>
+            </div>
+          </header>
+          <nav className="bottomBar" aria-label="Mobile navigation">
+            <NavLink to="/feed">
+              <House />
+              <span>Home</span>
+            </NavLink>
+            <NavLink to="/discover">
+              <Layers />
+              <span>Posts</span>
+            </NavLink>
+            <NavLink
+              to="/messages"
+              aria-label={
+                unread ? "Messages, " + unread + " unread" : "Messages"
+              }
+            >
+              <span className="messageLink">
                 <MessageCircle />
                 {unread > 0 && (
                   <span className="messageCount">
                     {unread > 99 ? "99+" : unread}
                   </span>
                 )}
-              </NavLink>
-              <NavLink
-                className="messageLink"
-                aria-label={
-                  alerts
-                    ? "Notifications, " + alerts + " unread"
-                    : "Notifications"
-                }
-                to="/notifications"
-              >
-                <Bell />
-                {alerts > 0 && (
-                  <span className="messageCount">
-                    {alerts > 99 ? "99+" : alerts}
+              </span>
+              <span>Messages</span>
+            </NavLink>
+            <NavLink to="/friends/discover">
+              <Search />
+              <span>Search</span>
+            </NavLink>
+            <NavLink aria-label="Profile" to={"/u/" + me.person.username}>
+              <Avatar user={me.person} />
+              <span>Profile</span>
+            </NavLink>
+          </nav>
+          {creating === "choose" && (
+            <Sheet title="Create" close={() => create(undefined)}>
+              <div className="createOptions">
+                <button onClick={() => create("story")}>
+                  <CirclePlus />
+                  <span>
+                    Story <small>Share a moment for 24 hours</small>
                   </span>
-                )}
-              </NavLink>
-              <Link to={"/u/" + me.person.username}>
-                <Avatar user={me.person} />
-              </Link>
-              <button
-                aria-label="Menu"
-                className="mobileMenu"
-                onClick={() => set(!menu)}
-              >
-                <Menu />
-              </button>
-            </div>
-          </div>
-        </header>
-        <main className={messaging ? "columns messaging" : "columns"}>
-          <aside
-            className={"side " + (menu ? "open" : "")}
-            onClick={() => set(false)}
-          >
-            <By user={me.person} />
-            <nav>
-              <NavLink to="/feed">
-                <House />
-                Home
-              </NavLink>
-              <NavLink to="/discover">
-                <Compass />
-                Discover
-              </NavLink>
-              <NavLink to="/friends/friends">
-                <Users />
-                Friends
-              </NavLink>
-              <NavLink to="/messages">
-                <MessageCircle />
-                OpenMessage
-              </NavLink>
-              <NavLink to="/friends/received">
-                <PanelsTopLeft />
-                Friend requests
-              </NavLink>
-              <NavLink to="/saved">
-                <Bookmark />
-                Saved posts
-              </NavLink>
-              <NavLink to="/notifications">
-                <Bell />
-                Notifications
-              </NavLink>
-              <NavLink to="/settings">
-                <Settings />
-                Settings
-              </NavLink>
-              {me.role === "admin" && (
-                <NavLink to="/admin">
-                  <Shield />
-                  Admin
-                </NavLink>
-              )}
-              <button onClick={logout}>
-                <LogOut />
-                Log out
-              </button>
-            </nav>
-          </aside>
-          <div className="center" key={location.pathname + location.search}>
-            <Routes>
-              <Route path="feed" element={<Feed />} />
-              <Route path="saved" element={<Feed kind="saved" />} />
-              <Route path="discover" element={<Feed kind="public" />} />
-              <Route path="post/:id" element={<Single />} />
-              <Route path="friends/:tab?" element={<People />} />
-              <Route
-                path="notifications"
-                element={
-                  <>
-                    <DeviceAlerts />
-                    <Notifications />
-                  </>
-                }
-              />
-              <Route
-                path="messages/:id?"
-                element={<OpenMessage live={live} />}
-              />
-              <Route path="u/:name" element={<ProfilePage />} />
-              <Route path="settings/:part?" element={<SettingsPage />} />
-              {me.role === "admin" && (
-                <Route path="admin" element={<Admin />} />
-              )}
-              <Route path="*" element={<Navigate to="/feed" replace />} />
-            </Routes>
-          </div>
-          {!messaging && (
-            <aside className="right">
-              <People small kind="discover" />
-              <Notifications small />
-            </aside>
+                </button>
+                <button onClick={() => create("post")}>
+                  <SquarePen />
+                  <span>
+                    Post <small>Publish text or photos to your feed</small>
+                  </span>
+                </button>
+              </div>
+            </Sheet>
           )}
-        </main>
-      </div>
+          {creating === "post" && (
+            <Sheet title="New post" close={() => create(undefined)}>
+              <Composer close={() => create(undefined)} />
+            </Sheet>
+          )}
+          {creating === "story" && (
+            <StoryEditor close={() => create(undefined)} />
+          )}
+          <main className={messaging ? "columns messaging" : "columns"}>
+            {menu && (
+              <button
+                className="menuShade"
+                aria-label="Dismiss menu"
+                onClick={() => set(false)}
+              />
+            )}
+            <aside
+              className={"side " + (menu ? "open" : "")}
+              onClick={() => set(false)}
+            >
+              {menu && (
+                <button className="ml-auto" aria-label="Close menu">
+                  <X />
+                </button>
+              )}
+              <By user={me.person} />
+              <nav>
+                <NavLink to="/feed">
+                  <House />
+                  Home
+                </NavLink>
+                <NavLink to="/discover">
+                  <Compass />
+                  Discover
+                </NavLink>
+                <NavLink to="/friends/friends">
+                  <Users />
+                  Friends
+                </NavLink>
+                <NavLink to="/messages">
+                  <MessageCircle />
+                  OpenMessage
+                </NavLink>
+                <NavLink to="/friends/received">
+                  <PanelsTopLeft />
+                  Friend requests
+                </NavLink>
+                <NavLink to="/saved">
+                  <Bookmark />
+                  Saved posts
+                </NavLink>
+                <NavLink to="/notifications">
+                  <Bell />
+                  Notifications
+                </NavLink>
+                <NavLink to="/settings">
+                  <Settings />
+                  Settings
+                </NavLink>
+                {me.role === "admin" && (
+                  <NavLink to="/admin">
+                    <Shield />
+                    Admin
+                  </NavLink>
+                )}
+                <button onClick={logout}>
+                  <LogOut />
+                  Log out
+                </button>
+              </nav>
+            </aside>
+            <div className="center" key={location.pathname + location.search}>
+              <Routes>
+                <Route
+                  path="feed"
+                  element={
+                    <>
+                      <Stories zone="home" />
+                      <Feed />
+                    </>
+                  }
+                />
+                <Route path="saved" element={<Feed kind="saved" />} />
+                <Route
+                  path="discover"
+                  element={
+                    <>
+                      <Stories zone="public" />
+                      <Feed kind="public" />
+                    </>
+                  }
+                />
+                <Route path="post/:id" element={<Single />} />
+                <Route path="friends/:tab?" element={<People />} />
+                <Route
+                  path="notifications"
+                  element={
+                    <>
+                      <DeviceAlerts />
+                      <Notifications />
+                    </>
+                  }
+                />
+                <Route
+                  path="messages/:id?"
+                  element={<OpenMessage live={live} />}
+                />
+                <Route
+                  path="u/:name"
+                  element={<ProfilePage openMenu={() => set(true)} />}
+                />
+                <Route path="settings/:part?" element={<SettingsPage />} />
+                {me.role === "admin" && (
+                  <Route path="admin" element={<Admin />} />
+                )}
+                <Route path="*" element={<Navigate to="/feed" replace />} />
+              </Routes>
+            </div>
+            {!messaging && (
+              <aside className="right">
+                <People small kind="discover" />
+                <Notifications small />
+              </aside>
+            )}
+          </main>
+        </div>
+      </CreateContext.Provider>
     </AccountContext.Provider>
   );
 }

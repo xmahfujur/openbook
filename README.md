@@ -9,6 +9,14 @@ OpenBook is a React and FastAPI social network backed by PostgreSQL. Open [regis
 - [Generated SQL](docs/schema.sql) shows the PostgreSQL baseline. Alembic migrations are authoritative. Run migrations once per database. Do not apply both the SQL and the migration.
 - [Local API explorer](http://localhost:8000/docs) and [health check](http://localhost:8000/health).
 
+## Stories and mobile navigation
+
+On phones, Posts opens public Discover. The plus button opens the post and story editors. Profile includes Settings and the full account menu. Appearance follows the system by default and stores an override on the device.
+
+Home shows stories from friends and followed accounts alongside your own. Discover shows public stories and your own. Authors can share up to 20 active text or photo stories, see viewers and likes, and delete early. Each tray loads the 50 most recently active eligible authors, prioritizing the viewer. All story endpoints enforce expiry after 24 hours. The app requests 24-hour hosting via the [ImgBB expiration parameter](https://api.imgbb.com/). A direct provider link can work until that time after early deletion.
+
+Story rows and associated views are pruned in batches after publication. For periodic cleanup even when no one is posting, run `python -m app.stories` from the backend on a schedule. Each run prunes up to 100 expired stories and retries private bucket deletions when configured. Expired stories are inaccessible through OpenBook independently of cleanup.
+
 ## Run locally with Docker Compose
 
 Start in the OpenBook directory. Use Docker with Compose v2. Keep local development on loopback. Do not expose its test email previews to other people.

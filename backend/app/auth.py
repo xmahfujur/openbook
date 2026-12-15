@@ -29,6 +29,7 @@ from .models import (
     Privacy,
     Profile,
     Reset,
+    Story,
     User,
     Verification,
 )
@@ -441,6 +442,14 @@ def close(
                 db.add(Event(kind="imgbb.remove", payload={"url": asset.delete_url}))
             else:
                 db.add(Event(kind="storage.delete", payload={"key": asset.object_key}))
+        for key in db.scalars(
+            select(Story.object_key).where(
+                Story.author == me.id,
+                Story.object_key.is_not(None),
+                Story.provider_url.is_(None),
+            )
+        ):
+            db.add(Event(kind="storage.delete", payload={"key": key}))
         db.delete(me)
         if settings.bucket_configured:
             tasks.add_task(clean)
