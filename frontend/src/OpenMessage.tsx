@@ -1,4 +1,5 @@
 import { Stories } from "./Stories";
+import { sharedPost } from "./postLinks";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -13,6 +14,17 @@ import { api, base, Failure } from "./api";
 import { Avatar, Badge, By, State, type Person, useMe, when } from "./common";
 import "./messages.css";
 import { Gallery, usePhotos } from "./Photos";
+
+function MessageText({ body }: { body: string }) {
+  const path = sharedPost(body);
+  return path ? (
+    <Link className="postInChat" to={path}>
+      {path.includes("?photo=") ? "View photo" : "View post"} on OpenBook ↗
+    </Link>
+  ) : (
+    body
+  );
+}
 
 type Conversation = {
   friend: Person;
@@ -382,7 +394,9 @@ function Chat({ id, live }: { id: string; live: boolean }) {
               <div className={mine ? "bubble mine" : "bubble"}>
                 <div>
                   {m.image && <Gallery ids={[m.image]} alt="Chat photo" />}
-                  {m.image && m.body === "📷 Photo" ? null : m.body}
+                  {m.image && m.body === "📷 Photo" ? null : (
+                    <MessageText body={m.body} />
+                  )}
                 </div>
                 <small>
                   <time title={when(m.created_at)}>{clock(m.created_at)}</time>

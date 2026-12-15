@@ -285,6 +285,13 @@ class Comment(Base):
     )
 
 
+class PhotoLike(Base):
+    __tablename__ = "photo_likes"
+    post_id = ref("posts", pk=True)
+    asset_id = ref("media_assets", pk=True)
+    user_id = ref(pk=True)
+
+
 class CommentLike(Base):
     __tablename__ = "comment_likes"
     comment_id = ref("comments", pk=True)

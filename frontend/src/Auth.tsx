@@ -1,3 +1,4 @@
+import { postPath } from "./postLinks";
 import {
   useEffect,
   useState,
@@ -248,7 +249,10 @@ export function Auth() {
       const response = await api<Delivery>("/auth/" + path, "POST", payload);
       if (login) {
         cache.clear();
-        nav("/feed", { replace: true });
+        nav(
+          postPath(new URLSearchParams(route.search).get("next")) || "/feed",
+          { replace: true },
+        );
         return;
       }
       done(response);

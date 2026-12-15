@@ -205,7 +205,7 @@ function Branch({
   );
 }
 
-function Dialog({
+export function CommentDialog({
   post,
   initial,
   children,
@@ -376,13 +376,13 @@ export function Discussion({
         </div>
       ) : null}
       {open && (
-        <Dialog
+        <CommentDialog
           post={post}
           initial={open === true ? undefined : open}
           close={() => toggle(null)}
         >
           {children}
-        </Dialog>
+        </CommentDialog>
       )}
     </>
   );

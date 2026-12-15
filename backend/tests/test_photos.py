@@ -85,6 +85,36 @@ def test_profile_and_remote_fetch(hosted):
     assert b.get("media/" + cover).is_success
 
 
+def test_individual_likes_shared_comments_and_reordering(hosted):
+    a, b = member("ana"), member("ben")
+    first, second, unused = [photo(a) for _ in range(3)]
+    data = {"images": [first, second], "body": "", "audience": "public"}
+    pid = a.post("posts", json=data).json()["id"]
+    path = f"posts/{pid}"
+
+    def like(asset, state="true"):
+        return b.put(f"{path}/photos/{asset}/like?liked={state}")
+
+    def post(client):
+        return client.get("feed?item=" + pid).json()["items"][0]
+
+    assert like(unused).status_code == 404
+    assert like(first).is_success and like(first).is_success
+    assert post(b)["photo_likes"] == {first: {"count": 1, "liked": True}}
+    assert post(a)["photo_likes"][first]["liked"] is False
+    assert like(second).is_success and like(first, "false").is_success
+    assert b.post(path + "/comments", json={"body": "Both are great!"}).is_success
+    assert a.patch(path, json={**data, "images": [second, first]}).is_success
+    current = post(b)
+    assert current["photo_likes"] == {second: {"count": 1, "liked": True}}
+    assert current["comments"] == 1 and current["counts"] == {}
+    assert a.patch(
+        path, json={**data, "images": [first], "audience": "private"}
+    ).is_success
+    assert like(first).status_code == 404
+    assert post(a)["photo_likes"] == {}
+
+
 def test_photo_audiences_and_edits(hosted):
     a, b = member("ana"), member("ben")
     aid, bid = [x.get("me").json()["person"]["id"] for x in (a, b)]

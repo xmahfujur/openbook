@@ -9,9 +9,14 @@ from sqlalchemy import func, or_, select, tuple_
 from .access import active, blocked, friends, visible
 from .community import Person, people
 from .discussion import CommentView, comment_rows, discussion
-from .models import Attachment, Comment, Follow, Post, Reaction, Saved
+from .models import Attachment, Comment, Follow, PhotoLike, Post, Reaction, Saved
 from .ranking import ranked_page
 from .security import fail
+
+
+class PhotoTotal(BaseModel):
+    count: int
+    liked: bool
 
 
 class Story(BaseModel):
@@ -21,6 +26,7 @@ class Story(BaseModel):
     audience: str
     body: str
     images: list[UUID]
+    photo_likes: dict[UUID, PhotoTotal]
     layout: str
     previews: list[CommentView]
     counts: dict[str, int]
@@ -111,6 +117,23 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
         .order_by(Attachment.position)
     ):
         images[pid].append(aid)
+    photo_likes = {pid: {} for pid in ids}
+    if any(images.values()):
+        for pid, aid, n, liked in db.execute(
+            select(
+                PhotoLike.post_id,
+                PhotoLike.asset_id,
+                func.count(),
+                func.bool_or(PhotoLike.user_id == me),
+            )
+            .where(
+                PhotoLike.post_id.in_(ids),
+                active(PhotoLike.user_id),
+                ~blocked(me, PhotoLike.user_id),
+            )
+            .group_by(PhotoLike.post_id, PhotoLike.asset_id)
+        ):
+            photo_likes[pid][aid] = PhotoTotal(count=n, liked=liked)
     for pid, kind, n, reacted in db.execute(
         select(
             Reaction.post_id,
@@ -154,6 +177,7 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
             audience=r.audience,
             body=r.body,
             images=images[pid],
+            photo_likes=photo_likes[pid],
             previews=previews[pid],
             layout=r.layout,
             counts=counts[pid],

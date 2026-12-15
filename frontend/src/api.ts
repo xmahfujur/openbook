@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { postPath } from "./postLinks";
 export const cache = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: true } },
 });
@@ -46,8 +47,12 @@ export async function api<T>(
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401 && !path.startsWith("/auth/login"))
-      location.assign("/login");
+    if (response.status === 401 && !path.startsWith("/auth/login")) {
+      const post = postPath(location.pathname + location.search);
+      location.assign(
+        post ? "/login?next=" + encodeURIComponent(post) : "/login",
+      );
+    }
     throw new Failure(
       data?.detail || "Unable to complete this request. Please retry.",
       response.status,

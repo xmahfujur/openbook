@@ -20,6 +20,7 @@ from .models import (
     Event,
     FeedFeedback,
     FeedPreferences,
+    PhotoLike,
     Post,
     Reaction,
     Report,
@@ -187,6 +188,12 @@ def edit(pid: UUID, data: EditPost, db: DB, me: Me):
         fail()
     if data.images is not None:
         validate_images(db, me.id, data.images, pid)
+        # Keep likes when a photo changes position, drop them on detachment.
+        db.execute(
+            delete(PhotoLike).where(
+                PhotoLike.post_id == pid, PhotoLike.asset_id.not_in(data.images)
+            )
+        )
         db.execute(delete(Attachment).where(Attachment.post_id == pid))
         for i, aid in enumerate(data.images):
             db.add(Attachment(post_id=pid, asset_id=aid, position=str(i)))
@@ -220,6 +227,28 @@ def save(pid: UUID, db: DB, me: Me):
         db.delete(row)
     else:
         db.add(Saved(user_id=me.id, post_id=pid))
+    db.commit()
+
+
+@router.put("/posts/{pid}/photos/{aid}/like")
+def like_photo(pid: UUID, aid: UUID, liked: bool, db: DB, me: Me):
+    readable(db, me, pid)
+    if not db.get(Attachment, (pid, aid)):
+        fail()
+    if liked:
+        db.execute(
+            insert(PhotoLike)
+            .values(post_id=pid, asset_id=aid, user_id=me.id)
+            .on_conflict_do_nothing()
+        )
+    else:
+        db.execute(
+            delete(PhotoLike).where(
+                PhotoLike.post_id == pid,
+                PhotoLike.asset_id == aid,
+                PhotoLike.user_id == me.id,
+            )
+        )
     db.commit()
 
 

@@ -403,7 +403,15 @@ function Carousel({ children, count }: { children: ReactNode; count: number }) {
     </div>
   );
 }
+export type ViewerProps = {
+  ids: string[];
+  index: number;
+  close: () => void;
+  usePhoto?: (photo: string, mode: "avatar" | "cover") => void;
+};
 export function Gallery({
+  initial,
+  renderViewer,
   layout,
   ids,
   alt,
@@ -413,8 +421,10 @@ export function Gallery({
   alt: string;
   own?: boolean;
   layout?: Layout;
+  initial?: number;
+  renderViewer?: (props: ViewerProps) => ReactNode;
 }) {
-  const [at, set] = useState<number>();
+  const [at, set] = useState<number | undefined>(initial);
   const [chosen, choose] = useState<{
     photo: string;
     mode: "avatar" | "cover";
@@ -450,21 +460,20 @@ export function Gallery({
           {tiles}
         </div>
       )}
-      {at !== undefined && ids[at] && (
-        <Viewer
-          ids={ids}
-          index={at}
-          close={() => set(undefined)}
-          usePhoto={
+      {at !== undefined &&
+        ids[at] &&
+        (renderViewer ?? ((props) => <Viewer {...props} />))({
+          ids,
+          index: at,
+          close: () => set(undefined),
+          usePhoto:
             own && me.media
               ? (photo, mode) => {
                   set(undefined);
                   choose({ photo, mode });
                 }
-              : undefined
-          }
-        />
-      )}
+              : undefined,
+        })}
       {chosen && (
         <Editor
           mode={chosen.mode}

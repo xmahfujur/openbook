@@ -1,38 +1,36 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
-  ImagePlus,
   Bookmark,
   MessageCircle,
-  GalleryHorizontal,
-  LayoutGrid,
   Share2,
-  Send,
   Globe,
   LockKeyhole,
   Users,
 } from "lucide-react";
 import { Reactions, Totals } from "./Reactions";
 import { Discussion, type Reply } from "./Discussion";
-import { Gallery, usePhotos, type Layout } from "./Photos";
+import type { Layout } from "./Photos";
+import { Composer } from "./Composer";
+import { PostGallery } from "./PostGallery";
+import { ShareMenu } from "./ShareMenu";
+
 import { Why, useFeedFeedback, type Choice } from "./FeedControls";
-import { api, cache } from "./api";
-import { Notice } from "./Auth";
+import { api } from "./api";
 import {
   type Person,
   useMe,
   useAction,
-  Avatar,
   By,
-  Audience,
   when,
   Report,
   State,
-  storageNote,
 } from "./common";
 
-type Post = {
+export { Composer };
+export type Post = {
+  photo_likes?: Record<string, { count: number; liked: boolean }>;
   id: string;
   body: string;
   author: Person;
@@ -51,136 +49,13 @@ type Post = {
 };
 type Page = { items: Post[]; cursor: string | null };
 
-export function Composer({
-  edit,
-  share,
-  close,
+function Content({
+  post: p,
+  linked = false,
 }: {
-  edit?: Post;
-  share?: Post;
-  close?: () => void;
+  post: Post;
+  linked?: boolean;
 }) {
-  const me = useMe();
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [progress, setProgress] = useState(0);
-  const photos = usePhotos(edit?.images, 6);
-  const [layout, chooseLayout] = useState<Layout>(edit?.layout || "collage");
-  async function post(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (photos.preparing || busy) return;
-    const form = e.currentTarget,
-      data = new FormData(form);
-    const body = String(data.get("body")).trim(),
-      audience = data.get("audience");
-    if (!body && !photos.photos.length && !share && !edit?.original) {
-      setError("Write something or attach an image.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      const images = await photos.upload(setProgress);
-      setProgress(0);
-      const payload = {
-        body,
-        audience,
-        images,
-        layout: images.length > 1 ? layout : undefined,
-      };
-      if (edit) await api("/posts/" + edit.id, "PATCH", payload);
-      else
-        await api("/posts", "POST", {
-          ...payload,
-          original: share?.id,
-        });
-      form.reset();
-      chooseLayout("collage");
-      photos.clear();
-      await cache.invalidateQueries();
-      close?.();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-      setProgress(0);
-    }
-  }
-  return (
-    <form className="composer" onSubmit={post}>
-      {share && <h4>Share {share.author.name}’s post</h4>}
-      <div className="row start">
-        <Avatar user={me.person} />
-        <textarea
-          name="body"
-          readOnly={busy}
-          rows={2}
-          placeholder={
-            share
-              ? "Add a thought…"
-              : "What’s on your mind, " + me.details.first_name + "?"
-          }
-          defaultValue={edit?.body}
-          maxLength={5000}
-        />
-      </div>
-      {photos.tray(busy)}
-      {photos.photos.length > 1 && (
-        <div className="layoutChoice" role="group" aria-label="Photo layout">
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={layout === "collage"}
-            onClick={() => chooseLayout("collage")}
-          >
-            <LayoutGrid />
-            Collage
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={layout === "carousel"}
-            onClick={() => chooseLayout("carousel")}
-          >
-            <GalleryHorizontal />
-            Carousel
-          </button>
-        </div>
-      )}
-      {progress > 0 && (
-        <p role="status">
-          Preparing photo {progress} of {photos.photos.length}…
-        </p>
-      )}
-      <Notice text={error} />
-      <div className="row wrap">
-        {me.media ? (
-          photos.pick(busy)
-        ) : (
-          <button type="button" onClick={() => setError(storageNote)}>
-            <ImagePlus /> Photo
-          </button>
-        )}
-        <Audience
-          name="audience"
-          value={edit?.audience || me.privacy.audience}
-          label="Audience"
-        />
-        {close && (
-          <button type="button" disabled={busy} onClick={close}>
-            Cancel
-          </button>
-        )}
-        <button className="accent ml-auto" disabled={busy || photos.preparing}>
-          {busy ? "Saving…" : edit ? "Save" : share ? "Share" : "Post"}
-          <Send />
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function Content({ post: p }: { post: Post }) {
   return (
     <>
       <div className="row">
@@ -197,14 +72,7 @@ function Content({ post: p }: { post: Post }) {
         </span>
       </div>
       {p.body && <p className="bodyText">{p.body}</p>}
-      {p.images.length > 0 && (
-        <Gallery
-          layout={p.layout || "collage"}
-          key={p.images.join()}
-          ids={p.images}
-          alt={"Image posted by " + p.author.name}
-        />
-      )}
+      {p.images.length > 0 && <PostGallery posts={[p]} linked={linked} />}
       {p.original && (
         <div className="original">
           <Content post={p.original} />
@@ -217,7 +85,9 @@ function Content({ post: p }: { post: Post }) {
 function Card({
   post: p,
   feedback,
+  linked,
 }: {
+  linked: boolean;
   post: Post;
   feedback: ReturnType<typeof useFeedFeedback>;
 }) {
@@ -232,7 +102,7 @@ function Card({
       {mode === "edit" ? (
         <Composer edit={p} close={() => set("")} />
       ) : (
-        <Content post={p} />
+        <Content post={p} linked={linked} />
       )}
       <div className="row meta wrap">
         <Totals counts={p.counts} />
@@ -266,7 +136,7 @@ function Card({
           <MessageCircle />
           <span>Comment</span>
         </button>
-        <button onClick={() => set(mode === "share" ? "" : "share")}>
+        <button onClick={() => set("share")}>
           <Share2 />
           <span>Share</span>
         </button>
@@ -278,9 +148,7 @@ function Card({
         </button>
       </div>
       {notice}
-      {mode === "share" && (
-        <Composer share={p.original || p} close={() => set("")} />
-      )}
+      {mode === "share" && <ShareMenu post={p} close={() => set("")} />}
       <Discussion post={p} open={comments} toggle={toggle}>
         <Content post={p} />
       </Discussion>
@@ -360,18 +228,16 @@ export function Feed({
       ) : photosOnly ? (
         <section className="panel profileGallery">
           <h4>Photos from posts</h4>
-          <Gallery
-            ids={data.pages.flatMap((page) =>
-              page.items.flatMap((post) => post.images),
-            )}
-            alt="Posted photo"
+          <PostGallery
+            posts={data.pages.flatMap((page) => page.items)}
+            profile
             own={mine}
           />
         </section>
       ) : (
         data.pages.map((page) =>
           page.items.map((p) => (
-            <Card key={p.id} post={p} feedback={feedback} />
+            <Card linked={!!item} key={p.id} post={p} feedback={feedback} />
           )),
         )
       )}
