@@ -293,11 +293,11 @@ export function Social() {
                   <Compass />
                   Discover
                 </NavLink>
-                <NavLink to="/friends/friends">
+                <NavLink className="mobileOnly" to="/friends/friends">
                   <Users />
                   Friends
                 </NavLink>
-                <NavLink to="/messages">
+                <NavLink className="mobileOnly" to="/messages">
                   <MessageCircle />
                   OpenMessage
                 </NavLink>

@@ -1,5 +1,6 @@
 .bottomBar,
 .profileTools,
+.side nav .mobileOnly,
 .social .menuShade {
   display: none;
 }
@@ -207,6 +208,9 @@
     inset: 0;
     background: #06142d73 !important;
     z-index: 9;
+  }
+  .side nav .mobileOnly {
+    display: flex;
   }
   .social .side.open {
     display: block;
