@@ -23,7 +23,15 @@ import {
   X,
 } from "lucide-react";
 import { api, base } from "./api";
-import { Avatar, Audience, type Person, useData, useMe, when } from "./common";
+import {
+  Avatar,
+  Badge,
+  Audience,
+  type Person,
+  useData,
+  useMe,
+  when,
+} from "./common";
 import { usePhotos } from "./Photos";
 
 export const CreateContext = createContext<() => void>(() => {});
@@ -201,6 +209,7 @@ function Viewers({ id }: { id: string }) {
               <div key={person.id} className="row">
                 <Avatar user={person} />
                 {person.name}
+                <Badge user={person} />
                 {liked && (
                   <Heart aria-label="Liked" fill="#fc416e" color="#fc416e" />
                 )}
@@ -353,6 +362,7 @@ function Slide({
           <Avatar user={item.author} />
           <span>
             {mine ? "Your story" : item.author.name}
+            {!mine && <Badge user={item.author} />}
             <small>
               {when(item.created_at)} ·{" "}
               {item.audience === "private" ? "Only me" : item.audience}
@@ -514,6 +524,7 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
               <Avatar user={author} />
               <span className="storyLabel">
                 {mine ? (has ? "Your story" : "Create story") : author.name}
+                {!mine && <Badge user={author} />}
               </span>
               {has && setOfStories.length > 1 && (
                 <span className="storyNumber">{setOfStories.length}</span>

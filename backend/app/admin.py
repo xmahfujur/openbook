@@ -2,23 +2,51 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 
+from .access import count, visible
 from .auth import revoke_all
 from .community import values
 from .config import settings
 from .db import Session
-from .models import Attachment, Audit, Identity, Moderation, Post, Report, User
+from .feed import discussion
+from .models import (
+    Attachment,
+    Audit,
+    Comment,
+    Identity,
+    Moderation,
+    Post,
+    Profile,
+    Report,
+    Story,
+    User,
+)
 from .security import DB, Admin, fail, now
+from .stories import available
+from .stories import remove as remove_story
 
 router = APIRouter(prefix="/admin")
 
 
 @router.get("")
 def dashboard(db: DB, me: Admin, q: str = "", offset: int = 0):
-    users = db.scalars(
-        select(User)
-        .where(User.username.contains(q.lower(), autoescape=True))
+    users = db.execute(
+        select(User, Profile)
+        .join(Profile)
+        .where(
+            or_(
+                *(
+                    func.lower(c).contains(
+                        q.strip().lstrip("@").lower(), autoescape=True
+                    )
+                    for c in (
+                        User.username,
+                        Profile.first_name + " " + Profile.last_name,
+                    )
+                )
+            )
+        )
         .order_by(User.username)
         .offset(max(0, offset))
         .limit(40)
@@ -32,7 +60,27 @@ def dashboard(db: DB, me: Admin, q: str = "", offset: int = 0):
         .limit(40)
     ).all()
     return dict(
-        users=[values(u, "id username role status") for u in users],
+        stats=dict(
+            members=count(db, User, User.status == "active"),
+            verified=count(db, User, User.status == "active", User.blue_badge),
+            suspended=count(db, User, User.status == "suspended"),
+            posts=count(db, Post, Post.deleted_at.is_(None)),
+            comments=count(
+                db,
+                Comment,
+                Comment.post_id.in_(select(Post.id).where(Post.deleted_at.is_(None))),
+            ),
+            stories=count(db, Story, Story.expires > func.now()),
+            reports=count(db, Report, ~Report.resolved),
+        ),
+        users=[
+            dict(
+                **values(u, "id username role status"),
+                name=f"{p.first_name} {p.last_name}",
+                verified=u.blue_badge,
+            )
+            for u, p in users
+        ],
         reports=[
             dict(
                 username=u.username,
@@ -63,9 +111,91 @@ def dashboard(db: DB, me: Admin, q: str = "", offset: int = 0):
     )
 
 
+ContentKind = Literal["post", "comment", "story"]
+
+
+def public_content(kind, viewer):
+    if kind == "story":
+        return Story, select(Story).where(Story.audience == "public", available(viewer))
+    public = (Post.audience == "public", visible(viewer))
+    if kind == "comment":
+        return Comment, select(Comment).join(Post, Comment.post_id == Post.id).where(
+            *public, discussion(viewer)
+        )
+    return Post, select(Post).where(*public)
+
+
+@router.get("/content")
+def content(kind: ContentKind, db: DB, me: Admin, q: str = "", offset: int = 0):
+    model, stmt = public_content(kind, me.id)
+    body = Story.caption if kind == "story" else model.body
+    term = q.strip().lstrip("@").lower()
+    rows = db.execute(
+        stmt.add_columns(User.username)
+        .join(User, User.id == model.author)
+        .where(
+            or_(
+                User.username.contains(term, autoescape=True),
+                func.lower(body).contains(term, autoescape=True),
+            )
+        )
+        .order_by(model.created_at.desc(), model.id.desc())
+        .offset(max(0, offset))
+        .limit(40)
+    ).all()
+    images = {}
+    if kind == "post" and rows:
+        for pid, aid in db.execute(
+            select(Attachment.post_id, Attachment.asset_id)
+            .where(Attachment.post_id.in_([p.id for p, _ in rows]))
+            .order_by(Attachment.position)
+        ):
+            images.setdefault(pid, []).append(aid)
+    return [
+        dict(
+            id=r.id,
+            username=name,
+            created_at=r.created_at,
+            body=r.caption if kind == "story" else r.body,
+            images=images.get(r.id, [])
+            if kind == "post"
+            else ([r.image] if kind == "comment" and r.image else []),
+            photo=bool(kind == "story" and r.object_key),
+            post_id=r.post_id
+            if kind == "comment"
+            else (r.id if kind == "post" else None),
+        )
+        for r, name in rows
+    ]
+
+
+@router.delete("/content/{kind}/{uid}")
+def remove_content(kind: ContentKind, uid: UUID, db: DB, me: Admin):
+    model, stmt = public_content(kind, me.id)
+    row = db.scalar(stmt.where(model.id == uid).with_for_update(of=model))
+    if not row:
+        fail()
+    pid = None
+    if kind == "post":
+        row.deleted_at = now()
+        pid = uid
+    elif kind == "story":
+        remove_story(db, row)
+    else:
+        pid = row.post_id
+        db.delete(row)
+    record(db, me.id, row.author, "remove_" + kind, pid)
+
+
+def record(db, admin, subject, action, pid=None):
+    db.add(Moderation(admin=admin, subject=subject, action=action, post_id=pid))
+    db.add(Audit(actor=admin, event="moderation." + action))
+    db.commit()
+
+
 @router.post("/{action}/{uid}")
 def moderate(
-    action: Literal["suspend", "restore", "remove", "resolve"],
+    action: Literal["suspend", "restore", "remove", "resolve", "verify", "unverify"],
     uid: UUID,
     db: DB,
     me: Admin,
@@ -82,6 +212,15 @@ def moderate(
             db.get(Post, pid).deleted_at = now()
         report.resolved = True
         subject = report.subject
+    elif action in ("verify", "unverify"):
+        user = db.get(User, uid, with_for_update=True)
+        if not user or (
+            action == "verify"
+            and (user.status != "active" or not db.get(Identity, uid).verified)
+        ):
+            fail("An active account with a confirmed email is required.", 409)
+        subject = user.id
+        user.blue_badge = action == "verify"
     else:
         user = db.get(User, uid, with_for_update=True)
         if (
@@ -93,9 +232,7 @@ def moderate(
         subject = user.id
         user.status = "suspended" if action == "suspend" else "active"
         revoke_all(db, user.id)
-    db.add(Moderation(admin=me.id, subject=subject, action=action, post_id=pid))
-    db.add(Audit(actor=me.id, event="moderation." + action))
-    db.commit()
+    record(db, me.id, subject, action, pid)
 
 
 def bootstrap():

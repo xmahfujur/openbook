@@ -1,0 +1,473 @@
+.verifiedMark {
+  display: inline-block;
+  vertical-align: -0.15em;
+  width: 1.12em;
+  height: 1.12em;
+  margin-inline-start: 0.27em;
+  flex: none;
+}
+.social .layoutChoice {
+  display: flex;
+  gap: 4px;
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 4px;
+  margin: 12px 0;
+}
+.social .layoutChoice button {
+  flex: 1;
+  min-width: 0;
+}
+.social .layoutChoice button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--blue);
+  box-shadow: 0 1px 5px #122d561a;
+}
+.social .photos.collage {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  border-radius: 15px;
+  overflow: hidden;
+  aspect-ratio: 1.25;
+  gap: 3px;
+}
+.social .photos.collage button:nth-child(n) {
+  grid-column: span 3;
+  aspect-ratio: auto;
+  height: 100%;
+  border-radius: 0;
+}
+.social .photos.collage img {
+  border-radius: 0;
+  display: block;
+}
+.social .photos.collage.tiles2 button,
+.social .photos.collage.tiles3 button:first-child {
+  grid-row: span 2;
+}
+.social .photos.collage.tiles5 button:nth-child(n + 3),
+.social .photos.collage.tiles6 button:nth-child(n) {
+  grid-column: span 2;
+}
+.postCarousel {
+  position: relative;
+  margin-top: 14px;
+}
+.slideTrack {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.social .slideTrack button {
+  padding: 0;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  aspect-ratio: 1.1;
+  min-width: 0;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.slideTrack img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.social .postCarousel .pagePhoto {
+  position: absolute;
+  top: calc(50% - 12px);
+  transform: translateY(-50%);
+  min-height: 36px;
+  width: 36px;
+  border-radius: 50%;
+  background: #fff;
+  color: #162746;
+  box-shadow: 0 1px 8px #001d3950;
+}
+.backPhoto {
+  left: 10px;
+}
+.nextPhoto {
+  right: 10px;
+}
+.slideNumber {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  background: #081127b8;
+  color: white;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  pointer-events: none;
+}
+.slideSteps {
+  display: flex;
+  justify-content: center;
+}
+.social .slideSteps button {
+  padding: 0 5px;
+  min-height: 28px;
+}
+.slideSteps button:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sub);
+  opacity: 0.4;
+}
+.slideSteps button[aria-pressed="true"]:before {
+  background: var(--blue);
+  opacity: 1;
+}
+.social .createSheet:has(.discussionScroll) {
+  width: min(96vw, 680px);
+  overflow: hidden;
+}
+.social .sheetBody:has(.discussionScroll) {
+  display: flex;
+  flex-direction: column;
+  height: min(89dvh, 880px);
+  padding: 0;
+  text-align: left;
+}
+.sheetBody:has(.discussionScroll) .sheetTitle {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.sheetBody:has(.discussionScroll) .sheetTitle h3 {
+  grid-column: 2;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+}
+.discussionScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  padding: 18px 20px;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+.discussionPost {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 16px;
+}
+.discussionPost .photos:not(.many) img {
+  max-height: 38dvh;
+}
+.discussionPost .postCarousel,
+.discussionPost .photos.collage {
+  max-width: 420px;
+  margin-inline: auto;
+}
+.discussionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 13px;
+  padding: 10px 0 4px;
+}
+.social .discussionHeading select {
+  min-height: 36px;
+  box-shadow: none;
+  padding: 6px 2px;
+  font-size: 14px;
+  font-weight: 750;
+  background: var(--paper);
+  color: var(--ink);
+  border: none;
+  width: auto;
+}
+.commentPreview {
+  border-top: 1px solid var(--edge);
+  margin-top: 8px;
+  padding-top: 5px;
+}
+.social button.allComments,
+.social button.expandThread {
+  color: var(--sub);
+  padding: 0;
+  min-height: 30px;
+  font-weight: 750;
+  font-size: 13px;
+}
+.commentNode {
+  position: relative;
+  margin-top: 10px;
+  --portrait: 38px;
+  overflow-wrap: anywhere;
+}
+.commentLine {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  position: relative;
+}
+.commentPortrait .avatar,
+.commentComposer .avatar {
+  width: var(--portrait);
+  height: var(--portrait);
+  font-size: 12px;
+  flex: none;
+}
+.commentPortrait {
+  flex: none;
+  position: relative;
+  line-height: 1;
+}
+.commentText {
+  min-width: 0;
+  max-width: calc(100% - var(--portrait) - 9px);
+}
+.commentBubble {
+  background: var(--soft);
+  border-radius: 18px;
+  padding: 8px 14px;
+  width: fit-content;
+  max-width: 100%;
+  line-height: 1.46;
+}
+.commentAuthor {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+.commentBubble p {
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  margin: 1px 0;
+  color: var(--ink);
+}
+.commentBubble .photos {
+  width: min(220px, 43vw);
+  margin: 6px 0;
+}
+.commentBubble .photos img {
+  max-height: 200px;
+}
+.commentPreview .commentBubble p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.commentPreview .commentBubble .photos {
+  width: 86px;
+}
+.commentTools,
+.likeTotal {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.commentTools {
+  color: var(--sub);
+  font-size: 12px;
+  margin-left: 11px;
+}
+.commentTools time {
+  margin-right: 4px;
+}
+.social .commentTools button {
+  padding: 0 5px;
+  font-size: 12px;
+  font-weight: 750;
+  min-height: 30px;
+  color: var(--sub);
+}
+.social .commentTools button[aria-pressed="true"] {
+  color: var(--blue);
+}
+.likeTotal {
+  margin-left: 5px;
+  font-weight: 650;
+}
+.likeTotal svg.lucide {
+  height: 17px;
+  width: 17px;
+  padding: 3px;
+  color: white;
+  background: #1b75ff;
+  border-radius: 50%;
+}
+.threadBranch {
+  margin-left: calc(var(--portrait) + 9px);
+}
+.threadBranch .commentNode {
+  --portrait: 30px;
+}
+.threadBranch .threadBranch .threadBranch {
+  margin-left: 0;
+}
+.social button.expandThread {
+  margin-left: calc(var(--portrait) + 14px);
+  position: relative;
+  font-size: 13px;
+}
+.expandThread svg.lucide {
+  width: 16px;
+}
+.threadRoots > .hasChildren > .commentLine:before,
+.threadRoots > .hasChildren > .expandThread:before,
+.threadRoots
+  > .hasChildren
+  > .threadBranch
+  > .commentNode:not(:last-child):before,
+.threadRoots > .hasChildren > .threadBranch > .commentNode:after {
+  content: "";
+  position: absolute;
+  border-left: 2px solid var(--line);
+  pointer-events: none;
+}
+.threadRoots > .hasChildren > .commentLine:before {
+  left: calc(var(--portrait) / 2);
+  top: calc(var(--portrait) + 3px);
+  bottom: 0;
+}
+.threadRoots > .hasChildren > .expandThread:before {
+  left: calc(var(--portrait) / -2 - 14px);
+  top: 0;
+  bottom: 0;
+}
+.threadRoots > .hasChildren > .threadBranch {
+  --stem: calc(var(--portrait) / 2 + 9px);
+}
+.threadRoots
+  > .hasChildren
+  > .threadBranch
+  > .commentNode:not(:last-child):before {
+  left: calc(-1 * var(--stem));
+  top: -10px;
+  bottom: 0;
+}
+.threadRoots > .hasChildren > .threadBranch > .commentNode:after {
+  left: calc(-1 * var(--stem));
+  top: -10px;
+  height: 26px;
+  width: calc(var(--stem) - 4px);
+  border-bottom: 2px solid var(--line);
+  border-bottom-left-radius: 14px;
+}
+.emptyComments {
+  padding: 35px 10px;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  color: var(--sub);
+  font-size: 14px;
+}
+.emptyComments strong {
+  color: var(--ink);
+  font-size: 17px;
+}
+.emptyComments svg.lucide {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 6px;
+}
+.writeComment {
+  border-top: 1px solid var(--edge);
+  padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+  max-height: 42dvh;
+  overflow: auto;
+}
+.commentComposer,
+.commentComposer > div,
+.replyTarget {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  --portrait: 36px;
+}
+.commentComposer > div {
+  flex: 1;
+  min-width: 0;
+  background: var(--soft);
+  border-radius: 22px;
+  padding: 3px 6px 3px 15px;
+  gap: 1px;
+}
+.social .writeComment .commentComposer textarea {
+  min-height: 36px;
+  box-shadow: none;
+  field-sizing: content;
+  resize: none;
+  flex: 1;
+  background: transparent;
+  font-size: 16px;
+  color: var(--ink);
+  outline: none;
+  border: 0;
+  min-width: 0;
+  max-height: 100px;
+  padding: 7px 0;
+  line-height: 1.4;
+}
+.commentComposer > div:focus-within {
+  box-shadow: 0 0 0 2px var(--tint);
+}
+.social .commentComposer button,
+.social .commentComposer .pick {
+  padding: 7px;
+  color: var(--blue);
+  background: none;
+}
+.replyTarget {
+  margin: 0 0 5px 44px;
+  font-size: 13px;
+}
+.replyTarget button {
+  margin-left: auto;
+}
+@media (max-width: 620px) {
+  .social .createSheet:has(.discussionScroll) {
+    width: 100vw;
+    max-height: 100dvh;
+    border-radius: 18px 18px 0 0;
+  }
+  .social .sheetBody:has(.discussionScroll) {
+    height: 95dvh;
+  }
+  .discussionScroll {
+    padding: 12px;
+  }
+  .writeComment {
+    padding-inline: 12px;
+  }
+  .commentBubble {
+    padding: 8px 11px;
+  }
+  .social .commentTools button {
+    min-height: 34px;
+  }
+  .commentTools {
+    gap: 1px;
+    margin-left: 5px;
+  }
+  .commentNode {
+    --portrait: 34px;
+  }
+  .threadBranch .threadBranch {
+    margin-left: 8px;
+  }
+  .social .sheetBody:has(.discussionScroll) .sheetTitle h3 {
+    font-size: 17px;
+  }
+}

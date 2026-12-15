@@ -154,10 +154,6 @@
 .photos:not(.many) img {
   object-fit: contain;
 }
-.reply .photos {
-  width: min(280px, 100%);
-  margin: 8px 0;
-}
 .bubble .photos {
   margin: 0 0 4px;
   width: min(230px, 48vw);

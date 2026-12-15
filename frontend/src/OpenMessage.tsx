@@ -10,7 +10,7 @@ import {
 import { ArrowLeft, MessageCircle, Send } from "lucide-react";
 import { Link, NavLink, useParams } from "react-router-dom";
 import { api, base, Failure } from "./api";
-import { Avatar, By, State, type Person, useMe, when } from "./common";
+import { Avatar, Badge, By, State, type Person, useMe, when } from "./common";
 import "./messages.css";
 import { Gallery, usePhotos } from "./Photos";
 
@@ -170,6 +170,7 @@ export function OpenMessage({ live }: { live: boolean }) {
                 <Avatar user={friend} />
                 <span className="threadText">
                   {friend.name}
+                  <Badge user={friend} />
                   <small>
                     {preview
                       ? (sent ? "You · " : "") + preview
@@ -364,7 +365,10 @@ function Chat({ id, live }: { id: string; live: boolean }) {
         {!items.length && (
           <div className="chatIntro">
             <Avatar user={latest.friend} />
-            <h4>{latest.friend.name}</h4>
+            <h4>
+              {latest.friend.name}
+              <Badge user={latest.friend} />
+            </h4>
             <p>Send your first message below.</p>
           </div>
         )}

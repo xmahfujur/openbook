@@ -93,7 +93,6 @@
     .composer select,
     .social .photos button,
     .chatForm textarea,
-    .reply,
     .original,
     .photoDialog button,
     .photoDialog select,
@@ -140,7 +139,6 @@
   :is(
     .actions,
     .entryRow,
-    .reply,
     .composer > .row:last-child,
     .photoBar:last-child,
     .inbox,

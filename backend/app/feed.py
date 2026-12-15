@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select, tuple_
 
 from .access import active, blocked, friends, visible
 from .community import Person, people
+from .discussion import CommentView, comment_rows, discussion
 from .models import Attachment, Comment, Follow, Post, Reaction, Saved
 from .ranking import ranked_page
 from .security import fail
@@ -20,6 +21,8 @@ class Story(BaseModel):
     audience: str
     body: str
     images: list[UUID]
+    layout: str
+    previews: list[CommentView]
     counts: dict[str, int]
     reaction: str | None
     saved: bool
@@ -32,10 +35,6 @@ class Story(BaseModel):
 class Page(BaseModel):
     items: list[Story]
     cursor: str | None
-
-
-def discussion(me):
-    return active(Comment.author) & ~blocked(me, Comment.author)
 
 
 def timeline(db, me, kind, author, cursor, item, photos=False, order="ranked"):
@@ -136,6 +135,10 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
             .group_by(Comment.post_id)
         ).all()
     )
+    previews = {pid: [] for pid in ids}
+    if comments:
+        for comment in comment_rows(db, me, list(comments), preview=True):
+            previews[comment.post_id].append(comment)
     saved = set(
         db.scalars(
             select(Saved.post_id).where(Saved.user_id == me, Saved.post_id.in_(ids))
@@ -151,6 +154,8 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
             audience=r.audience,
             body=r.body,
             images=images[pid],
+            previews=previews[pid],
+            layout=r.layout,
             counts=counts[pid],
             reaction=mine.get(pid),
             saved=pid in saved,

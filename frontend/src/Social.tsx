@@ -376,7 +376,7 @@ export function Social() {
                 <Route path="*" element={<Navigate to="/feed" replace />} />
               </Routes>
             </div>
-            {!messaging && (
+            {!messaging && location.pathname !== "/admin" && (
               <aside className="right">
                 <People small kind="discover" />
                 <Notifications small />

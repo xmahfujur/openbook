@@ -4,7 +4,32 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { api, base, cache } from "./api";
 import { Notice } from "./Auth";
 
+export function Badge({ user }: { user: { verified?: boolean } }) {
+  return user.verified ? (
+    <svg
+      role="img"
+      aria-label="Verified"
+      className="verifiedMark"
+      viewBox="0 0 24 24"
+    >
+      <title>Verified by OpenBook</title>
+      <polygon
+        fill="#1683fc"
+        points="24.00 12.00 22.09 14.70 22.39 18.00 19.39 19.39 18.00 22.39 14.70 22.09 12.00 24.00 9.30 22.09 6.00 22.39 4.61 19.39 1.61 18.00 1.91 14.70 0.00 12.00 1.91 9.30 1.61 6.00 4.61 4.61 6.00 1.61 9.30 1.91 12.00 0.00 14.70 1.91 18.00 1.61 19.39 4.61 22.39 6.00 22.09 9.30"
+      />
+      <path
+        d="m6.9 12.4 3.2 3.2 6.9-7"
+        stroke="white"
+        fill="none"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ) : null;
+}
 export type Person = {
+  verified?: boolean;
   id: string;
   name: string;
   username: string;
@@ -113,6 +138,7 @@ export function By({ user, sub }: { user: Person; sub?: string }) {
       <Avatar user={user} />
       <span>
         {user.name}
+        <Badge user={user} />
         <small>{sub || "@" + user.username}</small>
       </span>
     </Link>

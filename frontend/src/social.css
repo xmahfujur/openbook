@@ -321,8 +321,7 @@
 .meta {
   margin: 10px 0 4px;
 }
-.meta button,
-.reply button {
+.meta button {
   font-size: 12px;
   display: inline-flex;
   padding: 5px;
@@ -344,15 +343,12 @@
   border-radius: 10px;
 }
 .entryRow,
-.reply,
-.discussion,
 .original,
 .right p,
 .profile .row {
   margin-top: 15px;
 }
-.entryRow,
-.reply {
+.entryRow {
   padding-top: 14px;
   border-top: 1px solid #eef2f8;
 }
@@ -366,14 +362,6 @@
   padding-left: 10px;
 }
 .original,
-.reply {
-  background: #f6f9fd;
-  padding: 14px;
-  border-radius: 12px;
-}
-.reply.nested {
-  margin-left: 30px;
-}
 .tabs {
   gap: 5px;
   margin: 15px 0;

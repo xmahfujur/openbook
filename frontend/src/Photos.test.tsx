@@ -123,6 +123,26 @@ it("only uploads after crop confirmation and saves just the new cover", async ()
   );
 });
 
+it("persists the chosen carousel layout with a multi-photo post", async () => {
+  const calls = mount(<Feed />);
+  const user = userEvent.setup();
+  expect(screen.queryByRole("group", { name: "Photo layout" })).toBeNull();
+  await user.upload(screen.getByLabelText("Add photo"), [file(), file()]);
+  await user.click(await screen.findByText("Carousel"));
+  await user.click(screen.getByText("Post"));
+  await waitFor(() =>
+    expect(calls).toContainEqual([
+      "/posts",
+      {
+        body: "",
+        audience: "friends",
+        images: ["asset", "asset"],
+        layout: "carousel",
+      },
+    ]),
+  );
+});
+
 it("previews, reorders, crops and removes images before publishing", async () => {
   const calls = mount(<Feed />);
   const user = userEvent.setup();

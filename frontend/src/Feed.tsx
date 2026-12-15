@@ -5,6 +5,8 @@ import {
   ImagePlus,
   Bookmark,
   MessageCircle,
+  GalleryHorizontal,
+  LayoutGrid,
   Share2,
   Send,
   Globe,
@@ -12,7 +14,8 @@ import {
   Users,
 } from "lucide-react";
 import { Reactions, Totals } from "./Reactions";
-import { Gallery, usePhotos } from "./Photos";
+import { Discussion, type Reply } from "./Discussion";
+import { Gallery, usePhotos, type Layout } from "./Photos";
 import { Why, useFeedFeedback, type Choice } from "./FeedControls";
 import { api, cache } from "./api";
 import { Notice } from "./Auth";
@@ -36,6 +39,8 @@ type Post = {
   images: string[];
   counts: Record<string, number>;
   comments: number;
+  previews?: Reply[];
+  layout?: Layout;
   reaction: string | null;
   audience: string;
   saved: boolean;
@@ -43,14 +48,6 @@ type Post = {
   original: Post | null;
   reason?: string | null;
   feedback?: Choice | null;
-};
-type Reply = {
-  image: string | null;
-  id: string;
-  author: Person;
-  body: string;
-  parent: string | null;
-  created_at: string;
 };
 type Page = { items: Post[]; cursor: string | null };
 
@@ -68,6 +65,7 @@ export function Composer({
     [error, setError] = useState(""),
     [progress, setProgress] = useState(0);
   const photos = usePhotos(edit?.images, 6);
+  const [layout, chooseLayout] = useState<Layout>(edit?.layout || "collage");
   async function post(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (photos.preparing || busy) return;
@@ -84,16 +82,20 @@ export function Composer({
     try {
       const images = await photos.upload(setProgress);
       setProgress(0);
-      if (edit)
-        await api("/posts/" + edit.id, "PATCH", { body, audience, images });
+      const payload = {
+        body,
+        audience,
+        images,
+        layout: images.length > 1 ? layout : undefined,
+      };
+      if (edit) await api("/posts/" + edit.id, "PATCH", payload);
       else
         await api("/posts", "POST", {
-          body,
-          audience,
-          images,
+          ...payload,
           original: share?.id,
         });
       form.reset();
+      chooseLayout("collage");
       photos.clear();
       await cache.invalidateQueries();
       close?.();
@@ -123,6 +125,28 @@ export function Composer({
         />
       </div>
       {photos.tray(busy)}
+      {photos.photos.length > 1 && (
+        <div className="layoutChoice" role="group" aria-label="Photo layout">
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={layout === "collage"}
+            onClick={() => chooseLayout("collage")}
+          >
+            <LayoutGrid />
+            Collage
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={layout === "carousel"}
+            onClick={() => chooseLayout("carousel")}
+          >
+            <GalleryHorizontal />
+            Carousel
+          </button>
+        </div>
+      )}
       {progress > 0 && (
         <p role="status">
           Preparing photo {progress} of {photos.photos.length}…
@@ -156,108 +180,6 @@ export function Composer({
   );
 }
 
-function Comments({ post }: { post: Post }) {
-  const me = useMe();
-  const path = "/posts/" + post.id + "/comments";
-  const [reply, set] = useState<Reply>();
-  const photos = usePhotos();
-  const [uploading, wait] = useState(false),
-    [errorText, report] = useState("");
-  const { run, pending, notice } = useAction();
-  const { data, error, hasNextPage, fetchNextPage } = useInfiniteQuery({
-    queryKey: [path],
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => api<Reply[]>(path + "?offset=" + pageParam),
-    getNextPageParam: (last, all) =>
-      last.length === 30 ? all.length * 30 : undefined,
-  });
-  const rows = data?.pages.flat() || [];
-  return (
-    <section className="discussion">
-      {reply && (
-        <button onClick={() => set(undefined)}>
-          Replying to {reply.author.name} ×
-        </button>
-      )}
-      {photos.tray(uploading || pending)}
-      <Notice text={errorText} />
-      <form
-        className="row"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (uploading || pending || photos.preparing) return;
-          const form = e.currentTarget;
-          const body = String(new FormData(form).get("body")).trim();
-          if (!body && !photos.photos.length) return;
-          wait(true);
-          report("");
-          try {
-            const [image] = await photos.upload();
-            run(
-              path,
-              "POST",
-              { body: body || "📷 Photo", image, parent: reply?.id },
-              () => {
-                form.reset();
-                set(undefined);
-                photos.clear();
-              },
-            );
-          } catch (e) {
-            report((e as Error).message);
-          } finally {
-            wait(false);
-          }
-        }}
-      >
-        <input
-          name="body"
-          required={!photos.photos.length}
-          readOnly={uploading || pending}
-          placeholder="Write a comment…"
-          maxLength={1500}
-        />
-        {photos.pick(uploading || pending)}
-        <button
-          aria-label="Send comment"
-          disabled={pending || uploading || photos.preparing}
-        >
-          <Send />
-        </button>
-      </form>
-      {notice}
-      {!data && <State error={error} />}
-      {rows.map((r) => (
-        <div className={"reply " + (r.parent ? "nested" : "")} key={r.id}>
-          <By user={r.author} sub={when(r.created_at)} />
-          {r.parent && (
-            <small>
-              Reply to{" "}
-              {rows.find((c) => c.id === r.parent)?.author.name ||
-                "an earlier comment"}
-            </small>
-          )}
-          {r.image && <Gallery ids={[r.image]} alt="Comment photo" />}
-          {(!r.image || r.body !== "📷 Photo") && <p>{r.body}</p>}
-          <button onClick={() => set(r)}>Reply</button>
-          {me.person.id === r.author.id && (
-            <button
-              onClick={() => {
-                if (confirm("Delete this comment and its replies?"))
-                  run("/comments/" + r.id, "DELETE");
-              }}
-            >
-              Delete
-            </button>
-          )}
-        </div>
-      ))}
-      {hasNextPage && (
-        <button onClick={() => fetchNextPage()}>Older comments</button>
-      )}
-    </section>
-  );
-}
 function Content({ post: p }: { post: Post }) {
   return (
     <>
@@ -276,7 +198,12 @@ function Content({ post: p }: { post: Post }) {
       </div>
       {p.body && <p className="bodyText">{p.body}</p>}
       {p.images.length > 0 && (
-        <Gallery ids={p.images} alt={"Image posted by " + p.author.name} />
+        <Gallery
+          layout={p.layout || "collage"}
+          key={p.images.join()}
+          ids={p.images}
+          alt={"Image posted by " + p.author.name}
+        />
       )}
       {p.original && (
         <div className="original">
@@ -294,7 +221,7 @@ function Card({
   post: Post;
   feedback: ReturnType<typeof useFeedFeedback>;
 }) {
-  const [comments, toggle] = useState(false),
+  const [comments, toggle] = useState<Reply | true | null>(null),
     [mode, set] = useState("");
   const me = useMe(),
     { run, notice, pending } = useAction();
@@ -309,7 +236,7 @@ function Card({
       )}
       <div className="row meta wrap">
         <Totals counts={p.counts} />
-        <button onClick={() => toggle(!comments)}>
+        <button onClick={() => toggle(true)}>
           {p.comments} {p.comments === 1 ? "comment" : "comments"}
         </button>
         <div className="ml-auto">
@@ -335,7 +262,7 @@ function Card({
           pending={pending}
           choose={(kind) => run(path + "/reaction/" + kind, "PUT")}
         />
-        <button onClick={() => toggle(!comments)}>
+        <button onClick={() => toggle(true)}>
           <MessageCircle />
           <span>Comment</span>
         </button>
@@ -354,7 +281,9 @@ function Card({
       {mode === "share" && (
         <Composer share={p.original || p} close={() => set("")} />
       )}
-      {comments && <Comments post={p} />}
+      <Discussion post={p} open={comments} toggle={toggle}>
+        <Content post={p} />
+      </Discussion>
     </article>
   );
 }

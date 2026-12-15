@@ -36,6 +36,7 @@ class Person(BaseModel):
     username: str
     name: str
     avatar: UUID | None
+    verified: bool
 
 
 def person(u, p):
@@ -44,6 +45,7 @@ def person(u, p):
         username=u.username,
         name=f"{p.first_name} {p.last_name}",
         avatar=p.avatar,
+        verified=u.blue_badge,
     )
 
 

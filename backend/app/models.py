@@ -60,6 +60,7 @@ class User(Base):
     username = C(String(30), unique=True, nullable=False)
     status = value("pending")
     role = value("member")
+    blue_badge = C(Boolean, server_default="false", nullable=False)
     __table_args__ = (
         choices("status", "pending active suspended deactivated"),
         choices("role", "member admin"),
@@ -207,12 +208,14 @@ class Post(Base):
     id = key()
     author = ref()
     body = C(String(5000), nullable=False)
+    layout = C(String(16), server_default="collage", nullable=False)
     audience = value("friends")
     original = ref("posts")
     original.nullable = True
     deleted_at = C(DateTime(timezone=True))
     __table_args__ = (
         choices("audience"),
+        choices("layout", "collage carousel"),
         Index("ix_timeline", "created_at", "id"),
         Index("ix_author_posts", "author", "created_at", "id"),
         Index(None, "original"),
@@ -280,6 +283,12 @@ class Comment(Base):
         Index(None, "parent"),
         Check("length(trim(body))>0"),
     )
+
+
+class CommentLike(Base):
+    __tablename__ = "comment_likes"
+    comment_id = ref("comments", pk=True)
+    user_id = ref(pk=True)
 
 
 class Reaction(Base):

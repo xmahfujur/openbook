@@ -11,6 +11,7 @@ import "./stories.css";
 import "./theme.css";
 import "./onboarding.css";
 import "./reactions.css";
+import "./discussion.css";
 setupApp();
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>

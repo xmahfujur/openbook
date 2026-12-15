@@ -9,6 +9,7 @@ import {
 import { MapPin, CalendarDays, Link2, Menu } from "lucide-react";
 import {
   useMe,
+  Badge,
   State,
   By,
   Report,
@@ -218,7 +219,10 @@ export function ProfilePage({ openMenu }: { openMenu?: () => void }) {
       )}
       <section className="panel profile">
         <ProfilePhotos person={p.person} cover={p.cover} />
-        <h3>{p.person.name}</h3>
+        <h3>
+          {p.person.name}
+          <Badge user={p.person} />
+        </h3>
         <p>@{name}</p>
         {p.restricted ? (
           <p>Profile details are private.</p>
@@ -330,7 +334,8 @@ export function Notifications({ small = false }: { small?: boolean }) {
                 if (!n.read) run("/notifications/read?item=" + n.id);
               }}
             >
-              {n.actor.name} {n.kind}
+              {n.actor.name}
+              <Badge user={n.actor} /> {n.kind}
               <small>{when(n.created_at)}</small>
             </Link>
             {!small && !n.read && (

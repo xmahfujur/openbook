@@ -287,6 +287,7 @@
   .postCard > .rankingReason[open] {
     margin-bottom: 10px;
   }
+  .postCard > .postCarousel,
   .postCard > .photos {
     margin: 12px -16px 0;
     order: 1;
@@ -343,7 +344,7 @@
     font-size: 12px;
   }
   .postCard
-    > :is(.composer, .notice, .discussion, .row.wrap:not(.meta), .stack) {
+    > :is(.composer, .notice, .commentPreview, .row.wrap:not(.meta), .stack) {
     order: 5;
   }
   .postCard:not(.center:has(> .storyRow) > article) {
@@ -351,7 +352,8 @@
     display: flex;
     flex-direction: column;
   }
-  .postCard:not(.center:has(> .storyRow) > article) > .photos {
+  .postCard:not(.center:has(> .storyRow) > article)
+    > :is(.photos, .postCarousel) {
     margin-inline: 0;
   }
   .social .center:has(> .storyRow) > .empty {

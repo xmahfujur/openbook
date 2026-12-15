@@ -342,7 +342,69 @@ async function update(mode: "avatar" | "cover", image: string | null) {
   await cache.invalidateQueries();
 }
 
+export type Layout = "collage" | "carousel";
+function Carousel({ children, count }: { children: ReactNode; count: number }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [slide, show] = useState(0);
+  function jump(index: number) {
+    const el = track.current!;
+    el.scrollTo({
+      left: index * el.clientWidth,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
+  return (
+    <div className="postCarousel" aria-label="Photo carousel" role="group">
+      <div
+        className="slideTrack"
+        ref={track}
+        onScroll={({ currentTarget: t }) =>
+          show(Math.round(t.scrollLeft / t.clientWidth))
+        }
+      >
+        {children}
+      </div>
+      <span className="slideNumber" aria-live="polite">
+        {slide + 1} / {count}
+      </span>
+      {slide > 0 && (
+        <button
+          className="pagePhoto backPhoto"
+          type="button"
+          aria-label="Previous photo"
+          onClick={() => jump(slide - 1)}
+        >
+          <ChevronLeft />
+        </button>
+      )}
+      {slide < count - 1 && (
+        <button
+          className="pagePhoto nextPhoto"
+          type="button"
+          aria-label="Next photo"
+          onClick={() => jump(slide + 1)}
+        >
+          <ChevronRight />
+        </button>
+      )}
+      <div className="slideSteps">
+        {Array.from({ length: count }, (_, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={"Go to photo " + (i + 1)}
+            aria-pressed={slide === i}
+            onClick={() => jump(i)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 export function Gallery({
+  layout,
   ids,
   alt,
   own = false,
@@ -350,6 +412,7 @@ export function Gallery({
   ids: string[];
   alt: string;
   own?: boolean;
+  layout?: Layout;
 }) {
   const [at, set] = useState<number>();
   const [chosen, choose] = useState<{
@@ -357,23 +420,36 @@ export function Gallery({
     mode: "avatar" | "cover";
   }>();
   const me = useMe();
+  const tiles = ids.map((id, i) => (
+    <button
+      type="button"
+      key={id}
+      onClick={() => set(i)}
+      aria-label={"View photo " + (i + 1)}
+    >
+      <img
+        crossOrigin="use-credentials"
+        loading="lazy"
+        src={media(id)}
+        alt={alt}
+      />
+    </button>
+  ));
   return (
-    <div className={"photos " + (ids.length > 1 ? "many" : "")}>
-      {ids.map((id, i) => (
-        <button
-          type="button"
-          key={id}
-          onClick={() => set(i)}
-          aria-label={"View photo " + (i + 1)}
+    <>
+      {layout === "carousel" && ids.length > 1 ? (
+        <Carousel count={ids.length}>{tiles}</Carousel>
+      ) : (
+        <div
+          className={
+            "photos " +
+            (ids.length > 1 ? "many " : "") +
+            (layout && ids.length > 1 ? "collage tiles" + ids.length : "")
+          }
         >
-          <img
-            crossOrigin="use-credentials"
-            loading="lazy"
-            src={media(id)}
-            alt={alt}
-          />
-        </button>
-      ))}
+          {tiles}
+        </div>
+      )}
       {at !== undefined && ids[at] && (
         <Viewer
           ids={ids}
@@ -397,7 +473,7 @@ export function Gallery({
           save={async (file) => update(chosen.mode, await sendPhoto(file))}
         />
       )}
-    </div>
+    </>
   );
 }
 

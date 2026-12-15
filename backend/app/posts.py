@@ -8,18 +8,19 @@ from sqlalchemy.dialects.postgresql import insert
 
 from .access import blocked, visible
 from .auth import Input
-from .community import notify, person
+from .community import notify
+from .discussion import comment_rows
 from .feed import Page, discussion, timeline
 from .interests import VOCABULARY
 from .models import (
     Asset,
     Attachment,
     Comment,
+    CommentLike,
     Event,
     FeedFeedback,
     FeedPreferences,
     Post,
-    Profile,
     Reaction,
     Report,
     Saved,
@@ -31,6 +32,7 @@ router = APIRouter()
 
 
 class EditPost(Input):
+    layout: Literal["collage", "carousel"] | None = None
     body: str = Field(max_length=5000)
     audience: Literal["public", "friends", "private"]
     images: list[UUID] | None = Field(None, max_length=6)
@@ -167,6 +169,7 @@ def create(data: Publish, db: DB, me: Me):
         body=data.body.strip(),
         audience=data.audience,
         original=data.original,
+        layout=data.layout or "collage",
     )
     db.add(post)
     db.flush()
@@ -195,6 +198,8 @@ def edit(pid: UUID, data: EditPost, db: DB, me: Me):
         fail("Post cannot be empty.", 422)
     p.body = data.body.strip()
     p.audience = data.audience
+    if data.layout:
+        p.layout = data.layout
     db.commit()
 
 
@@ -240,29 +245,40 @@ def react(
 
 
 @router.get("/posts/{pid}/comments")
-def comments(pid: UUID, db: DB, me: Me, offset: int = 0):
+def comments(
+    pid: UUID,
+    db: DB,
+    me: Me,
+    offset: int = 0,
+    order: Literal["flat", "relevant", "newest"] = "flat",
+    parent: UUID | None = None,
+):
     if not db.scalar(select(Post.id).where(Post.id == pid, visible(me.id))):
         fail()
-    stmt = (
-        select(Comment, User, Profile)
-        .join(User, User.id == Comment.author)
-        .join(Profile, Profile.user_id == User.id)
-        .where(Comment.post_id == pid, discussion(me.id))
-        .order_by(Comment.created_at.desc(), Comment.id.desc())
-        .offset(max(0, offset))
-        .limit(30)
-    )
-    return [
-        dict(
-            id=c.id,
-            author=person(u, p),
-            body=c.body,
-            image=c.image,
-            parent=c.parent,
-            created_at=c.created_at,
+    return comment_rows(db, me.id, [pid], order=order, parent=parent, offset=offset)
+
+
+@router.put("/comments/{cid}/like")
+def like_comment(cid: UUID, liked: bool, db: DB, me: Me):
+    if not db.scalar(
+        select(Comment.id)
+        .join(Post, Post.id == Comment.post_id)
+        .where(Comment.id == cid, discussion(me.id), visible(me.id))
+    ):
+        fail()
+    if liked:
+        db.execute(
+            insert(CommentLike)
+            .values(comment_id=cid, user_id=me.id)
+            .on_conflict_do_nothing()
         )
-        for c, u, p in db.execute(stmt)
-    ]
+    else:
+        db.execute(
+            delete(CommentLike).where(
+                CommentLike.comment_id == cid, CommentLike.user_id == me.id
+            )
+        )
+    db.commit()
 
 
 @router.post("/posts/{pid}/comments")
