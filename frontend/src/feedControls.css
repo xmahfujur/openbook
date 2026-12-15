@@ -1,0 +1,108 @@
+.panel.feedControls {
+  padding: 10px 12px;
+}
+.feedControls button[aria-pressed="true"],
+.rankingReason button[aria-pressed="true"] {
+  background: #e7efff;
+  color: var(--blue);
+}
+.feedControls .friendFilter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 9px 10px 4px;
+  font-weight: 600;
+  font-size: 13px;
+  color: #455976;
+}
+.interestPanel {
+  padding: 16px 6px 6px;
+  border-top: 1px solid #e3eaf4;
+  margin-top: 12px;
+}
+.interestPanel p,
+.rankingReason p {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 8px 0 12px;
+}
+.social .topicChoices {
+  gap: 7px;
+  margin: 16px 0;
+}
+.social .topicChoices button {
+  border-radius: 30px;
+  border: 1px solid #d9e2f1;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 7px 12px;
+}
+.social .topicChoices button[aria-pressed="true"] {
+  border-color: #83acff;
+}
+.social .topicChoices svg,
+.social .rankingReason svg {
+  width: 16px;
+  height: 16px;
+}
+.rankingReason {
+  font-size: 12px;
+  color: #586d8a;
+  margin: 0 0 12px;
+}
+.rankingReason[open] {
+  background: #f6f9fe;
+  border-radius: 12px;
+  padding: 12px;
+}
+.social .rankingReason button {
+  font-size: 13px;
+  border: 1px solid #dde6f4;
+  padding: 7px;
+}
+.feedbackNote {
+  position: fixed;
+  z-index: 12;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95vw;
+  background: #14294b;
+  box-shadow: 0 5px 30px #0c193733;
+  color: white;
+  font-size: 14px;
+  padding: 8px 12px 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 16px;
+}
+.social .feedbackNote button {
+  color: #d0e3ff;
+}
+.social .feedbackNote button:hover {
+  color: #163761;
+}
+@media (max-width: 520px) {
+  .social .feedControls > .row {
+    gap: 2px;
+  }
+  .social .feedControls > .row button {
+    font-size: 13px;
+    padding: 8px 6px;
+    gap: 4px;
+  }
+  .social .feedControls > .row svg {
+    width: 16px;
+  }
+  .social .feedControls {
+    padding: 7px;
+  }
+}
+@media (max-width: 375px) {
+  .social .feedControls > .row svg {
+    display: none;
+  }
+}

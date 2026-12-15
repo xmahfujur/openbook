@@ -4,16 +4,20 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks
 from pydantic import Field
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 
 from .access import blocked, visible
 from .auth import Input
 from .community import notify, person
 from .feed import Page, discussion, timeline
+from .interests import VOCABULARY
 from .models import (
     Asset,
     Attachment,
     Comment,
     Event,
+    FeedFeedback,
+    FeedPreferences,
     Post,
     Profile,
     Reaction,
@@ -56,13 +60,81 @@ def readable(db, me, pid):
 def feed(
     db: DB,
     me: Me,
-    kind: Literal["home", "public", "saved"] = "home",
+    kind: Literal["home", "friends", "public", "saved"] = "home",
+    order: Literal["ranked", "latest"] = "ranked",
     author: UUID | None = None,
     cursor: str | None = None,
     item: UUID | None = None,
     photos: bool = False,
 ) -> Page:
-    return timeline(db, me.id, kind, author, cursor, item, photos)
+    return timeline(db, me.id, kind, author, cursor, item, photos, order)
+
+
+class InterestsInput(Input):
+    topics: list[str] = Field(max_length=len(VOCABULARY))
+
+
+@router.get("/feed/preferences")
+def feed_preferences(db: DB, me: Me):
+    prefs = db.get(FeedPreferences, me.id)
+    return {"options": list(VOCABULARY), "topics": prefs.topics if prefs else []}
+
+
+@router.put("/feed/preferences")
+def tune(data: InterestsInput, db: DB, me: Me):
+    if set(data.topics) - VOCABULARY.keys():
+        fail("Choose a listed interest.", 422)
+    topics = sorted(set(data.topics))
+    db.execute(
+        insert(FeedPreferences)
+        .values(user_id=me.id, topics=topics)
+        .on_conflict_do_update(
+            index_elements=["user_id"], set_={"topics": topics, "updated_at": now()}
+        )
+    )
+    db.commit()
+
+
+@router.post("/feed/reset")
+def reset(db: DB, me: Me):
+    stamp = now()
+    db.execute(
+        insert(FeedPreferences)
+        .values(user_id=me.id, topics=[], learn_after=stamp)
+        .on_conflict_do_update(
+            index_elements=["user_id"],
+            set_={"topics": [], "learn_after": stamp, "updated_at": stamp},
+        )
+    )
+    db.execute(delete(FeedFeedback).where(FeedFeedback.user_id == me.id))
+    db.commit()
+
+
+class FeedbackInput(Input):
+    choice: Literal["more", "less", "undo"]
+
+
+@router.put("/posts/{pid}/feedback")
+def feedback(pid: UUID, data: FeedbackInput, db: DB, me: Me):
+    post = readable(db, me, pid)
+    if post.author == me.id:
+        fail("Choose another member's post.", 422)
+    if data.choice == "undo":
+        db.execute(
+            delete(FeedFeedback).where(
+                FeedFeedback.user_id == me.id, FeedFeedback.post_id == pid
+            )
+        )
+    else:
+        db.execute(
+            insert(FeedFeedback)
+            .values(user_id=me.id, post_id=pid, choice=data.choice)
+            .on_conflict_do_update(
+                index_elements=["user_id", "post_id"],
+                set_={"choice": data.choice, "updated_at": now()},
+            )
+        )
+    db.commit()
 
 
 def validate_images(db, owner, ids, pid=None):

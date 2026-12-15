@@ -248,6 +248,7 @@ class Comment(Base):
     image = ref("media_assets", optional=True)
     __table_args__ = (
         Index("ix_discussion", "post_id", "created_at"),
+        Index("ix_comment_history", "author", "created_at"),
         Index("ix_comment_image", "image", postgresql_where=image.is_not(None)),
         Index(None, "parent"),
         Check("length(trim(body))>0"),
@@ -259,13 +260,36 @@ class Reaction(Base):
     post_id = ref("posts", pk=True)
     user_id = ref(pk=True)
     kind = value("like")
-    __table_args__ = (choices("kind", "like love laugh wow sad"),)
+    __table_args__ = (
+        choices("kind", "like love laugh wow sad"),
+        Index("ix_reaction_history", "user_id", "updated_at"),
+    )
 
 
 class Saved(Base):
     __tablename__ = "saved_posts"
     user_id = ref(pk=True)
     post_id = ref("posts", pk=True)
+    __table_args__ = (Index("ix_save_history", "user_id", "created_at"),)
+
+
+class FeedPreferences(Base):
+    __tablename__ = "feed_preferences"
+    user_id = ref(pk=True)
+    topics = C(JSONB, nullable=False, default=list)
+    learn_after = C(DateTime(timezone=True))
+
+
+class FeedFeedback(Base):
+    __tablename__ = "feed_feedback"
+    user_id = ref(pk=True)
+    post_id = ref("posts", pk=True)
+    choice = value("more")
+    __table_args__ = (
+        choices("choice", "more less"),
+        Index("ix_feedback_history", "user_id", "updated_at"),
+        Index("ix_feedback_post", "post_id"),
+    )
 
 
 class Notification(Base):

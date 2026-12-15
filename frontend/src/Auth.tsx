@@ -467,6 +467,12 @@ export function Legal({ privacy }: { privacy: boolean }) {
               does not automatically remove the hosted copy.
             </p>
             <p>
+              For you uses your selected topics, feedback and recent reactions,
+              comments, saves and shares to rank posts. Choose Latest to browse
+              by time. Use Interests to reset learning without removing those
+              interactions.
+            </p>
+            <p>
               When you enable device alerts, we store your browser’s push
               subscription for your signed-in session and send generic alerts
               via its push provider. You can turn them off in Notifications.

@@ -13,6 +13,12 @@ import {
   Users,
 } from "lucide-react";
 import { Gallery, usePhotos } from "./Photos";
+import {
+  FeedControls,
+  Why,
+  useFeedFeedback,
+  type Choice,
+} from "./FeedControls";
 import { api, cache } from "./api";
 import { Notice } from "./Auth";
 import {
@@ -40,6 +46,8 @@ type Post = {
   saved: boolean;
   created_at: string;
   original: Post | null;
+  reason?: string | null;
+  feedback?: Choice | null;
 };
 type Reply = {
   image: string | null;
@@ -287,7 +295,13 @@ function Content({ post: p }: { post: Post }) {
     </>
   );
 }
-function Card({ post: p }: { post: Post }) {
+function Card({
+  post: p,
+  feedback,
+}: {
+  post: Post;
+  feedback: ReturnType<typeof useFeedFeedback>;
+}) {
   const [comments, toggle] = useState(false),
     [mode, set] = useState("");
   const me = useMe(),
@@ -295,6 +309,7 @@ function Card({ post: p }: { post: Post }) {
   const path = "/posts/" + p.id;
   return (
     <article className="panel">
+      <Why post={p} feedback={feedback} />
       {mode === "edit" ? (
         <Composer edit={p} close={() => set("")} />
       ) : (
@@ -400,9 +415,15 @@ export function Feed({
   photosOnly?: boolean;
 }) {
   const mine = useMe().person.id === author;
+  const [latest, setLatest] = useState(false);
+  const [friends, setFriends] = useState(false);
+  const feedback = useFeedFeedback();
+  const tunable = !author && !item && !photosOnly && kind !== "saved";
+  const friendsOnly = tunable && kind === "home" && friends;
   const path =
     "/feed?kind=" +
-    kind +
+    (friendsOnly ? "friends" : kind) +
+    (tunable && latest ? "&order=latest" : "") +
     (author ? "&author=" + author : "") +
     (photosOnly ? "&photos=true" : "") +
     (item ? "&item=" + item : "");
@@ -420,14 +441,20 @@ export function Feed({
   return (
     <>
       {(home || (mine && !photosOnly)) && (
-        <div className="panel">
+        <div className="panel" hidden={friendsOnly}>
           <Composer />
         </div>
       )}
       {!author && !item && (
         <div className="row spread">
           <h3>
-            {home ? "Your feed" : kind === "saved" ? "Saved posts" : "Discover"}
+            {friendsOnly
+              ? "Friends’ posts"
+              : home
+                ? "Your feed"
+                : kind === "saved"
+                  ? "Saved posts"
+                  : "Discover"}
           </h3>
           {kind !== "saved" && (
             <Link to={home ? "/discover" : "/feed"}>
@@ -436,16 +463,29 @@ export function Feed({
           )}
         </div>
       )}
+      {tunable && (
+        <FeedControls
+          home={home}
+          friends={friends}
+          setFriends={setFriends}
+          latest={latest}
+          setLatest={setLatest}
+          onSave={feedback.clear}
+        />
+      )}
+      {feedback.notice}
       {!data ? (
         <State error={error} />
       ) : data.pages[0].items.length === 0 ? (
         <div className="panel empty">
           <h4>
-            {home
-              ? "Your feed starts here"
-              : photosOnly
-                ? "No photos yet"
-                : "No posts yet"}
+            {friendsOnly
+              ? "No posts from friends yet"
+              : home
+                ? "Your feed starts here"
+                : photosOnly
+                  ? "No photos yet"
+                  : "No posts yet"}
           </h4>
           {home && (
             <p>
@@ -467,7 +507,9 @@ export function Feed({
         </section>
       ) : (
         data.pages.map((page) =>
-          page.items.map((p) => <Card key={p.id} post={p} />),
+          page.items.map((p) => (
+            <Card key={p.id} post={p} feedback={feedback} />
+          )),
         )
       )}
       {hasNextPage && (

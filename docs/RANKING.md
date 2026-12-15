@@ -1,0 +1,23 @@
+# How OpenBook ranks posts
+
+## Controls
+
+**For you** is the default for Home, Friends only and Discover. **Latest** orders by publication time. The **Interests** panel lets a signed-in member choose topics or reset learning. **Why this post?** gives one reason for the position and offers private **Show more like this** and **Show less like this** controls. Less lowers the post and similar recommendations. Blocking remains the control for excluding a person.
+
+## Selection and ranking
+
+1. Apply the same visibility rules as direct post reads before ranking. These check account state, the audience, blocks, deletion and access to any original. Home selects the viewer, friends and followed creators. Friends only excludes self and nonfriends. Discover requires a public post. Ranking never expands those pools.
+2. Load a chronological window of 60 eligible posts. Build an interest profile from up to 80 recent actions per type in the last 120 days. The sources are the viewer’s reactions, saves, comments, shares and explicit feedback on visible posts by others. This uses which posts received an action. It does not analyze comment bodies, messages, searches or image pixels.
+3. Extract English and Bengali topic matches and up to 48 distinct terms including hashtags from captions and shared originals. A photo flag distinguishes image and text posts. Repeated words, comments and reactions have limited influence. Ordinary signals halve in weight every 21 days, explicit feedback every 60. Direct feedback overrides inferred signals for the same post. Removing a reaction or save removes that source on the next ranking pass.
+4. Combine topic affinity, term overlap, creator and format affinity, freshness, explicit picks and engagement from distinct eligible participants. Home and Friends weight creator affinity more heavily. Discover puts more weight on topical relevance. Scores saturate so high counts cannot grow without bound. Very recent posts by the viewer get priority on Home. A post that trained the profile receives a repeat penalty and no positive word-overlap bonus from itself.
+5. Reorder to reduce adjacent repetitions of creators, topics, similar word sets and reshares. Discover reserves every seventh position in each ten for an eligible unfamiliar post when one scores well enough. New members start with freshness, connections, conversation and variety, or can seed their own interests immediately.
+
+## Pagination and privacy
+
+The API returns ten posts per page. A signed, viewer- and feed-specific cursor carries remaining IDs, reason codes and a time boundary. Subsequent pages recheck visibility and fill gaps from older windows. New activity changes a refreshed ranking, while continuing an existing cursor preserves the remaining order. Profile feeds, saved posts, individual items, photo galleries and Latest use chronological pagination.
+
+Reset learning clears selected topics and direct feedback and excludes earlier actions from future learning. It does not delete the underlying posts or interactions. No separate training service, external AI, tracking pixels or per-view history is required. Interest detection is heuristic. Captionless images supply format and creator information only. The window size limits the reach of older posts in very busy feeds.
+
+## Verification
+
+Run migrations with Alembic and use the disposable database instructions in the README. Run `python -m pytest tests/test_ranking.py` from the backend and `npm test` from the frontend. The ranking tests cover different viewers, cross-language matching, reset, access revocation, feedback, author variety and pagination across windows. Weights are initial engineering choices and have not been optimized against production engagement.

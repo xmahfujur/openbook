@@ -9,6 +9,7 @@ from sqlalchemy import func, or_, select, tuple_
 from .access import active, blocked, friends, visible
 from .community import Person, people
 from .models import Attachment, Comment, Follow, Post, Reaction, Saved
+from .ranking import ranked_page
 from .security import fail
 
 
@@ -24,6 +25,8 @@ class Story(BaseModel):
     saved: bool
     comments: int
     original: "Story|None" = None
+    reason: str | None = None
+    feedback: str | None = None
 
 
 class Page(BaseModel):
@@ -35,7 +38,7 @@ def discussion(me):
     return active(Comment.author) & ~blocked(me, Comment.author)
 
 
-def timeline(db, me, kind, author, cursor, item, photos=False):
+def timeline(db, me, kind, author, cursor, item, photos=False, order="ranked"):
     stmt = select(Post).where(visible(me))
     if photos:
         stmt = stmt.where(
@@ -53,10 +56,15 @@ def timeline(db, me, kind, author, cursor, item, photos=False):
                 Post.author.in_(select(Follow.target).where(Follow.source == me)),
             )
         )
+    elif kind == "friends":
+        stmt = stmt.where(friends(me, Post.author))
     elif kind == "saved":
         stmt = stmt.where(Post.id.in_(select(Saved.post_id).where(Saved.user_id == me)))
     else:
         stmt = stmt.where(Post.audience == "public")
+    if order == "ranked" and not (item or author or photos or kind == "saved"):
+        rows, cursor, reasons, feedback = ranked_page(db, me, kind, stmt, cursor)
+        return hydrate(db, me, rows, cursor, reasons, feedback)
     if cursor:
         try:
             stamp, uid = cursor.split("|")
@@ -77,6 +85,10 @@ def timeline(db, me, kind, author, cursor, item, photos=False):
     if len(rows) > 10:
         rows = rows[:10]
         cursor = rows[-1].created_at.isoformat() + "|" + str(rows[-1].id)
+    return hydrate(db, me, rows, cursor, {}, {})
+
+
+def hydrate(db, me, rows, cursor, reasons, feedback):
     if not rows:
         return Page(items=[], cursor=None)
     refs = {r.original for r in rows if r.original}
@@ -142,6 +154,8 @@ def timeline(db, me, kind, author, cursor, item, photos=False):
             counts=counts[pid],
             reaction=mine.get(pid),
             saved=pid in saved,
+            reason=reasons.get(pid),
+            feedback=feedback.get(pid),
             comments=comments.get(pid, 0),
             original=story(originals[r.original]) if r.original else None,
         )
