@@ -28,6 +28,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { Brand } from "./Auth";
+import { ProfileSetup, InterestPrompt } from "./Setup";
 import {
   State,
   By,
@@ -96,6 +97,7 @@ function useSocialUpdates(signedIn: boolean, locationKey: string) {
 export function Social() {
   const { data: me, error } = useData<Account>("/me");
   const [menu, set] = useState(false);
+  const [prompted, markPrompted] = useState<string>();
   const location = useLocation();
   const [creating, create] = useState<"choose" | "post" | "story">();
   useEffect(() => {
@@ -124,6 +126,19 @@ export function Social() {
         <State error={error} />
       </div>
     );
+  if (me.setup_pending)
+    return (
+      <AccountContext.Provider value={me}>
+        <ProfileSetup key={me.person.id} />
+      </AccountContext.Provider>
+    );
+  if (
+    me.has_interests === false &&
+    prompted !== me.person.id &&
+    !location.pathname.startsWith("/settings")
+  ) {
+    return <InterestPrompt done={() => markPrompted(me.person.id)} />;
+  }
   return (
     <AccountContext.Provider value={me}>
       <CreateContext.Provider value={() => create("story")}>

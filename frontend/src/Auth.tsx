@@ -20,6 +20,8 @@ import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, cache, Failure, type Config } from "./api";
 
+import { TopicPicker } from "./TopicPicker";
+
 export function Brand() {
   return (
     <Link className="brand" to="/">
@@ -175,6 +177,7 @@ export function Auth() {
   const path = route.pathname.slice(1) || "login";
   const nav = useNavigate();
   const [step, next] = useState(1);
+  const [topics, setTopics] = useState<string[]>([]);
   const [busy, wait] = useState(false),
     [error, setError] = useState("");
   const [reactivate, setReactivate] = useState(false);
@@ -212,9 +215,13 @@ export function Auth() {
     e.preventDefault();
     if (busy) return;
     setError("");
-    if (signup && step === 1) {
-      next(2);
+    if (signup && step < 3) {
+      next(step + 1);
       e.currentTarget.closest("main")?.scrollIntoView?.();
+      return;
+    }
+    if (signup && !topics.length) {
+      setError("Select at least one interest.");
       return;
     }
     const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<
@@ -229,6 +236,7 @@ export function Auth() {
           mobile: values.mobile || null,
           gender: values.gender || null,
           terms: !!values.terms,
+          topics,
         }
       : login
         ? { ...values, remember: !!values.remember, reactivate }
@@ -247,6 +255,7 @@ export function Auth() {
     } catch (e) {
       if (e instanceof Failure && e.status === 409 && login)
         setReactivate(true);
+      if (signup && e instanceof Failure && e.status === 409) next(1);
       setError((e as Error).message);
     } finally {
       wait(false);
@@ -256,21 +265,41 @@ export function Auth() {
   return (
     <Layout>
       <h2>
-        {result ? (signup ? "Verify your email" : "Next steps") : heading}
+        {result
+          ? signup
+            ? "Verify your email"
+            : "Next steps"
+          : signup && step === 3
+            ? "What do you enjoy?"
+            : heading}
       </h2>
       {result ? (
         <>
           <Result result={result} />
+          {signup && (
+            <p>
+              After verifying your email, log in to add your profile picture,
+              cover photo and bio.
+            </p>
+          )}
           {signup && <Link to="/resend">Request a new link</Link>}
         </>
       ) : (
         <>
-          <p className="subtitle">{subtitle}</p>
+          <p className="subtitle">
+            {signup && step === 3
+              ? "Choose one or more topics to personalize your feed. You can change them in Settings."
+              : subtitle}
+          </p>
           {signup && (
             <div className="steps">
-              <b>Step {step} of 2</b>{" "}
-              {step === 1 ? "Account details" : "About you"}
-              <progress max="2" value={step} />
+              <b>Step {step} of 3</b>{" "}
+              {step === 1
+                ? "Account details"
+                : step === 2
+                  ? "About you"
+                  : "Your interests"}
+              <progress max="3" value={step} />
             </div>
           )}
           <form className="stack" onSubmit={submit}>
@@ -337,47 +366,75 @@ export function Auth() {
                 </div>
               </div>
             )}
-            {signup && step === 2 && (
+            {signup && (
+              <fieldset hidden={step !== 2} disabled={step === 1}>
+                <div className="stack">
+                  <Field
+                    type="date"
+                    label="Date of birth"
+                    name="birthday"
+                    min={dateLimit(120)}
+                    max={dateLimit(age)}
+                  />
+                  <small>Private to you. You must be at least {age}.</small>
+                  <Field
+                    type="tel"
+                    label="Mobile number (optional)"
+                    placeholder="+880…"
+                    name="mobile"
+                    required={false}
+                    pattern={String.raw`\+[1-9][0-9]{7,14}`}
+                    title="Include country code, e.g. +880 followed by your number, without spaces"
+                  />
+                  <label>
+                    Gender (optional)
+                    <select name="gender">
+                      <option value="">Select gender</option>
+                      {["Woman", "Man", "Non-binary", "Prefer not to say"].map(
+                        (g) => (
+                          <option key={g}>{g}</option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <label>
+                    <input type="checkbox" required name="terms" /> I accept the{" "}
+                    <Link to="/terms" target="_blank">
+                      Terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link to="/privacy" target="_blank">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </label>
+                </div>
+              </fieldset>
+            )}
+            {signup && step === 3 && (
               <>
-                <Field
-                  type="date"
-                  label="Date of birth"
-                  name="birthday"
-                  min={dateLimit(120)}
-                  max={dateLimit(age)}
-                />
-                <small>Private to you. You must be at least {age}.</small>
-                <Field
-                  type="tel"
-                  label="Mobile number (optional)"
-                  placeholder="+880…"
-                  name="mobile"
-                  required={false}
-                  pattern={String.raw`\+[1-9][0-9]{7,14}`}
-                  title="Include country code, e.g. +880 followed by your number, without spaces"
-                />
-                <label>
-                  Gender (optional)
-                  <select name="gender">
-                    <option value="">Select gender</option>
-                    {["Woman", "Man", "Non-binary", "Prefer not to say"].map(
-                      (g) => (
-                        <option key={g}>{g}</option>
-                      ),
-                    )}
-                  </select>
-                </label>
-                <label>
-                  <input type="checkbox" required name="terms" /> I accept the{" "}
-                  <Link to="/terms" target="_blank">
-                    Terms
-                  </Link>{" "}
-                  and{" "}
-                  <Link to="/privacy" target="_blank">
-                    Privacy Policy
-                  </Link>
-                  .
-                </label>
+                {config?.topics?.length ? (
+                  <TopicPicker
+                    options={config.topics}
+                    topics={topics}
+                    select={setTopics}
+                    disabled={busy}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="outline"
+                    onClick={() =>
+                      cache.refetchQueries({ queryKey: ["config"] })
+                    }
+                  >
+                    Reload interests
+                  </button>
+                )}
+                <small>
+                  Only you can see these choices. Next, verify your email to set
+                  up your photos.
+                </small>
               </>
             )}
             {["forgot", "resend"].includes(path) && (
@@ -394,15 +451,18 @@ export function Auth() {
             {error && (login || path === "verify") && (
               <Link to="/resend">Request a verification link</Link>
             )}
-            <button className="primary" disabled={busy}>
+            <button
+              className="primary"
+              disabled={busy || (signup && step === 3 && !topics.length)}
+            >
               {busy
                 ? "Connecting…"
-                : signup && step === 1
+                : signup && step < 3
                   ? "Continue"
                   : reactivate
                     ? "Reactivate and log in"
                     : action}{" "}
-              {signup && step === 2 ? <Check /> : <ArrowRight />}
+              {signup && step === 3 ? <Check /> : <ArrowRight />}
             </button>
             {busy && (
               <small>Starting the server can take up to a minute.</small>
@@ -417,10 +477,11 @@ export function Auth() {
             </>
           ) : (
             <div className="back">
-              {signup && step === 2 ? (
+              {signup && step > 1 ? (
                 <button
+                  disabled={busy}
                   onClick={() => {
-                    next(1);
+                    next(step - 1);
                     setError("");
                   }}
                 >
@@ -462,9 +523,9 @@ export function Legal({ privacy }: { privacy: boolean }) {
             </p>
             <p>
               ImgBB hosts uploaded photos, including photos in conversations.
-              OpenBook checks access in the app. Anyone with a direct ImgBB
-              link can view a photo. Removing a photo or deleting your account
-              does not automatically remove the hosted copy.
+              OpenBook checks access in the app. Anyone with a direct ImgBB link
+              can view a photo. Removing a photo or deleting your account does
+              not automatically remove the hosted copy.
             </p>
             <p>
               Stories are available for 24 hours. When you view or like a story,
@@ -472,10 +533,10 @@ export function Legal({ privacy }: { privacy: boolean }) {
               access in OpenBook. The hosted photo can remain until it expires.
             </p>
             <p>
-              For you uses your selected topics, feedback and recent reactions,
-              comments, saves and shares to rank posts. Choose Latest to browse
-              by time. Use Interests to reset learning without removing those
-              interactions.
+              Your feed uses your selected topics, feedback and recent
+              reactions, comments, saves and shares to rank posts. Choose Latest
+              to browse by time. Use Interests to reset learning without
+              removing those interactions.
             </p>
             <p>
               When you enable device alerts, we store your browser’s push

@@ -2,7 +2,7 @@
 
 ## Controls
 
-**For you** is the default for Home, Friends only and Discover. **Latest** orders by publication time. The **Interests** panel lets a signed-in member choose topics or reset learning. **Why this post?** gives one reason for the position and offers private **Show more like this** and **Show less like this** controls. Less lowers the post and similar recommendations. Blocking remains the control for excluding a person.
+Home and Discover rank posts automatically. Registration asks members to select interests, and members without saved topics are prompted on opening the app. **Settings → Interests** lets them adjust their topics or reset learning. **Why this post?** explains the ranking and offers private **Show more like this** and **Show less like this** actions. Less lowers the post and similar recommendations. Blocking excludes a person. The API still supports chronological ordering and friends-only filtering.
 
 ## Selection and ranking
 

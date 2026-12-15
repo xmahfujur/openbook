@@ -6,6 +6,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { cache } from "./api";
 import { AccountContext, type Account } from "./common";
 import { Feed } from "./Feed";
+import { Interests } from "./FeedControls";
 
 afterEach(() => {
   cleanup();
@@ -13,7 +14,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("switches feeds, tunes topics, and undoes feedback without dropping the draft", async () => {
+it("keeps Home uncluttered, tunes topics in Settings, and undoes feedback without dropping the draft", async () => {
   const user = userEvent.setup();
   const me = {
     person: { id: "1", username: "ana", name: "Ana Park" },
@@ -67,6 +68,7 @@ it("switches feeds, tunes topics, and undoes feedback without dropping the draft
       <QueryClientProvider client={cache}>
         <AccountContext.Provider value={me}>
           <Feed />
+          <Interests />
         </AccountContext.Provider>
       </QueryClientProvider>
     </MemoryRouter>,
@@ -74,12 +76,10 @@ it("switches feeds, tunes topics, and undoes feedback without dropping the draft
   await screen.findByText("Live football");
   const draft = screen.getByRole("textbox") as HTMLTextAreaElement;
   await user.type(draft, "Draft");
-  await user.click(screen.getByText("Latest"));
-  await user.click(screen.getByLabelText("Friends only"));
-  await waitFor(() => expect(seen).toContain("?kind=friends&order=latest"));
-  await user.click(screen.getByLabelText("Friends only"));
-  expect(draft.value).toBe("Draft");
-  await user.click(screen.getByText("Interests"));
+  expect(screen.queryByText("Latest")).toBeNull();
+  expect(screen.queryByText("For you")).toBeNull();
+  expect(screen.queryByLabelText("Friends only")).toBeNull();
+  expect(seen).toContain("?kind=home");
   await user.click(await screen.findByText("Sports"));
   await user.click(screen.getByText("Save interests"));
   await waitFor(() => expect(topics).toEqual(["Sports"]));

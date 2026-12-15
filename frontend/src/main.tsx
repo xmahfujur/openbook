@@ -9,6 +9,8 @@ import { setupApp } from "./DeviceAlerts";
 import "./mobile.css";
 import "./stories.css";
 import "./theme.css";
+import "./onboarding.css";
+import "./reactions.css";
 setupApp();
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>

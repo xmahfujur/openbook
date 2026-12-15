@@ -20,6 +20,8 @@ export type Privacy = {
   email: boolean;
 };
 export type Account = {
+  setup_pending?: boolean;
+  has_interests?: boolean;
   person: Person;
   role: string;
   status: string;

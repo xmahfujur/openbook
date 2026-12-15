@@ -1,3 +1,4 @@
+import { Stories } from "./Stories";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -145,6 +146,7 @@ export function OpenMessage({ live }: { live: boolean }) {
           />
         </div>
         <nav aria-label="Conversations">
+          {!term && <Stories zone="home" />}
           {!data || error ? (
             <State error={error} />
           ) : !data.length ? (

@@ -7,6 +7,7 @@ export const base =
 export interface Config {
   csrf: string;
   minAge: number;
+  topics?: string[];
   media: boolean;
   mail: boolean;
   session: boolean;

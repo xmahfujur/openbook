@@ -470,9 +470,17 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
           author = mine ? user : setOfStories[0].author;
         const first = setOfStories.find((s) => !s.seen),
           has = setOfStories.length > 0;
+        const preview = first || setOfStories[setOfStories.length - 1];
         return (
-          <div className="storyBubble" key={author.id}>
+          <div
+            className={
+              "storyCard" +
+              (!has ? " emptyStory" : !first && !mine ? " viewedStory" : "")
+            }
+            key={author.id}
+          >
             <button
+              className={"storyCover tone " + (preview?.color || "ocean")}
               aria-label={
                 mine
                   ? has
@@ -489,15 +497,29 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
                 set((first || setOfStories[0]).id);
               }}
             >
-              <span
-                className={
-                  "storyRing" +
-                  (has ? (first || mine ? " fresh" : " seen") : "")
-                }
-              >
-                <Avatar user={author} />
+              {preview?.photo && (
+                <img
+                  loading="lazy"
+                  className="storyThumb"
+                  src={base + "/stories/" + preview.id + "/photo?preview=true"}
+                  crossOrigin="use-credentials"
+                  alt=""
+                  onError={(e) => {
+                    e.currentTarget.hidden = true;
+                  }}
+                  key={preview.id}
+                />
+              )}
+              {has && !preview.photo && (
+                <span className="storyExcerpt">{preview.caption}</span>
+              )}
+              <Avatar user={author} />
+              <span className="storyLabel">
+                {mine ? (has ? "Your story" : "Create story") : author.name}
               </span>
-              <span>{mine ? "Your story" : author.username}</span>
+              {has && setOfStories.length > 1 && (
+                <span className="storyNumber">{setOfStories.length}</span>
+              )}
             </button>
             {mine && (
               <button

@@ -168,15 +168,15 @@
     padding: 12px max(10px, env(safe-area-inset-right))
       calc(var(--bottom) + 18px) max(10px, env(safe-area-inset-left));
   }
-  .social .columns:has(.storyRow) {
+  .social .columns:has(.center > .storyRow) {
     padding: 0 env(safe-area-inset-right) calc(var(--bottom) + 8px)
       env(safe-area-inset-left);
   }
-  .social .center:has(.storyRow) {
+  .social .center:has(> .storyRow) {
     gap: 0;
     background: var(--paper);
   }
-  .center:has(.storyRow) > :is(p, .notice, button) {
+  .center:has(> .storyRow) > :is(p, .notice, button) {
     margin: 16px;
   }
   .social .columns.messaging {
@@ -228,84 +228,7 @@
   .feedbackNote {
     bottom: calc(var(--bottom) + 12px);
   }
-  .social .panel.feedControls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: clamp(12px, 5vw, 28px);
-    row-gap: 0;
-    box-shadow: none;
-    border: 0;
-    border-bottom: 1px solid var(--edge);
-    border-radius: 0;
-    padding: 0 clamp(12px, 4vw, 20px);
-  }
-  .social .feedControls > .row {
-    display: contents;
-  }
-  .social .feedControls > .row button,
-  .social .feedControls .friendFilter {
-    display: flex;
-    align-items: center;
-    position: relative;
-    cursor: pointer;
-    font-weight: 700;
-    font-size: clamp(12px, 3.45vw, 15px);
-    height: 46px;
-    border: 0;
-    background: none;
-    border-radius: 0;
-    padding: 0;
-    color: var(--muted);
-    gap: 5px;
-  }
-  .social .feedControls > .row button[aria-pressed="true"],
-  .social .feedControls .friendFilter:has(:checked),
-  .social .feedControls > .row button[aria-expanded="true"] {
-    color: var(--blue);
-  }
-  .social .feedControls > .row button[aria-pressed="true"]:after {
-    content: "";
-    height: 3px;
-    background: currentColor;
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    border-radius: 4px;
-  }
-  .social .feedControls > .row button[aria-pressed] svg {
-    display: none;
-  }
-  .social .feedControls .friendFilter input {
-    margin: 0;
-    width: 14px;
-    height: 14px;
-  }
-  .social .feedControls button.ml-auto {
-    order: 2;
-    min-width: 36px;
-    font-size: 0;
-    gap: 0;
-    justify-content: end;
-  }
-  .social .feedControls button.ml-auto svg {
-    display: block;
-    width: 20px;
-    height: 20px;
-  }
-  .social .interestPanel {
-    order: 3;
-    flex: 1 0 100%;
-    min-width: 0;
-    padding: 8px 0 16px;
-    margin: 0;
-  }
-  .social .interestPanel button.ml-auto {
-    font-size: 13px;
-    justify-content: center;
-  }
-  .social .center:has(.storyRow) > .postCard {
+  .social .center:has(> .storyRow) > .postCard {
     border: 0;
     border-bottom: 1px solid var(--edge);
     border-radius: 0;
@@ -419,28 +342,22 @@
     > :is(.composer, .notice, .discussion, .row.wrap:not(.meta), .stack) {
     order: 5;
   }
-  .postCard:not(.center:has(.storyRow) > article) {
+  .postCard:not(.center:has(> .storyRow) > article) {
     position: relative;
     display: flex;
     flex-direction: column;
   }
-  .postCard:not(.center:has(.storyRow) > article) > .photos {
+  .postCard:not(.center:has(> .storyRow) > article) > .photos {
     margin-inline: 0;
   }
-  .social .center:has(.storyRow) > .empty {
+  .social .center:has(> .storyRow) > .empty {
     border: 0;
   }
-  .social .center:has(.storyRow) > .empty + .panel {
+  .social .center:has(> .storyRow) > .empty + .panel {
     margin: 12px;
   }
 }
 @media (max-width: 359px) {
-  .social .feedControls .friendFilter {
-    font-size: 11px;
-  }
-  .social .panel.feedControls {
-    column-gap: 11px;
-  }
   .social .bar .brand {
     font-size: 22px;
   }

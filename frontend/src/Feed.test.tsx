@@ -6,6 +6,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { cache } from "./api";
 import { AccountContext, type Account } from "./common";
 import { Feed } from "./Feed";
+import { Reactions } from "./Reactions";
 
 afterEach(() => {
   cleanup();
@@ -60,4 +61,28 @@ it("posts to the selected audience using CSRF and refreshes the feed", async () 
     credentials: "include",
     headers: { "X-CSRF-Token": "csrf" },
   });
+});
+it("uses custom reaction art and preserves the stored laugh and sad keys", async () => {
+  const user = userEvent.setup(),
+    choose = vi.fn();
+  const { rerender } = render(
+    <Reactions choose={choose} pending={false} value={null} />,
+  );
+  for (const [label, key] of [
+    ["Like", "like"],
+    ["Love", "love"],
+    ["Haha", "laugh"],
+    ["Wow", "wow"],
+    ["Cry", "sad"],
+  ]) {
+    await user.click(screen.getByLabelText("React to post"));
+    const button = screen.getByRole("button", { name: label });
+    expect(button.querySelector("svg")).toBeTruthy();
+    await user.click(button);
+    expect(choose).toHaveBeenLastCalledWith(key);
+  }
+  rerender(<Reactions choose={choose} pending={false} value="love" />);
+  await user.click(screen.getByLabelText("Change reaction, Love"));
+  await user.click(screen.getByText("Remove reaction"));
+  expect(choose).toHaveBeenLastCalledWith("none");
 });

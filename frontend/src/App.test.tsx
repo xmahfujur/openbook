@@ -17,6 +17,7 @@ afterEach(() => {
 function mount(
   path: string,
   feed = () => ({ items: [] as unknown[], cursor: null }),
+  account = { setup_pending: false, has_interests: true },
 ) {
   // Browsers can return a Promise from scrollTo. React must never call it.
   vi.stubGlobal(
@@ -25,14 +26,28 @@ function mount(
   );
   const person = { id: "1", username: "ana", name: "Ana Park", avatar: null };
   vi.stubGlobal("WebSocket", undefined);
-  vi.stubGlobal("fetch", async (url: string) => {
+  const topics: string[] = [];
+  vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {
     const route = new URL(url).pathname.replace("/api/v1", "");
     if (route === "/me")
       return Response.json({
         person,
+        ...account,
+        media: true,
         details: { first_name: "Ana" },
         privacy: { audience: "friends" },
       });
+    if (route === "/feed/preferences") {
+      if (options.method === "PUT") {
+        topics.push(...JSON.parse(String(options.body)).topics);
+        account.has_interests = topics.length > 0;
+      }
+      return Response.json({ topics, options: ["Travel", "Sports"] });
+    }
+    if (route === "/profile/setup") {
+      account.setup_pending = false;
+      return Response.json(null);
+    }
     if (route === "/profile/ana")
       return Response.json({ person, restricted: true });
     if (route === "/feed") return Response.json(feed());
@@ -115,4 +130,30 @@ it("switches signed-in pages without reloading the document", async () => {
     await user.click(header.getByRole("link", { name: link }));
     expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
   }
+});
+it("automatically asks for interests then opens the original inbox with Stories", async () => {
+  const user = userEvent.setup();
+  mount("/messages", undefined, { has_interests: false, setup_pending: false });
+  await user.click(await screen.findByText("Travel"));
+  await user.click(screen.getByText("Save interests"));
+  await screen.findByRole("heading", { name: "OpenMessage" });
+  expect(screen.getByLabelText("Stories")).toBeTruthy();
+  await user.click(screen.getByText("Settings"));
+  await user.click(screen.getByText("interests"));
+  expect(
+    (await screen.findByRole("button", { name: "Travel" })).getAttribute(
+      "aria-pressed",
+    ),
+  ).toBe("true");
+});
+it("offers both photo uploads and finishes optional profile details once", async () => {
+  const user = userEvent.setup();
+  mount("/feed", undefined, { has_interests: true, setup_pending: true });
+  await screen.findByLabelText("Upload profile picture");
+  await user.click(screen.getByText("Skip for now"));
+  await screen.findByLabelText("Upload cover photo");
+  await user.click(screen.getByText("Skip for now"));
+  await user.type(screen.getByLabelText("Bio"), "Hello");
+  await user.click(screen.getByText("Finish setup"));
+  await screen.findByText("Your feed starts here");
 });

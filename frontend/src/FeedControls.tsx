@@ -1,13 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  SlidersHorizontal,
-  Plus,
-  Minus,
-  Check,
-  Sparkles,
-  Clock3,
-} from "lucide-react";
+import { Plus, Minus, Check } from "lucide-react";
+import { TopicPicker } from "./TopicPicker";
+import type { Account } from "./common";
 import { api } from "./api";
 import { State, useData } from "./common";
 import "./feedControls.css";
@@ -52,10 +47,7 @@ export function useFeedFeedback() {
   return {
     choose: mutation.mutate,
     pending: mutation.isPending,
-    clear: () => {
-      remember(undefined);
-      mutation.reset();
-    },
+
     notice: mutation.error ? (
       <div role="alert" className="feedbackNote">
         {mutation.error.message}
@@ -126,11 +118,11 @@ export function Why({
   );
 }
 
-function Interests({ done }: { done: () => void }) {
+export function Interests({ onDone }: { onDone?: () => void }) {
   const { data, error } = useData<Settings>("/feed/preferences");
-  const [selection, select] = useState<string[]>();
   const client = useQueryClient();
   const refresh = useRefresh();
+  const [selection, select] = useState<string[]>();
   const topics = selection ?? data?.topics ?? [];
   const save = useMutation({
     mutationFn: (reset: boolean) =>
@@ -138,130 +130,70 @@ function Interests({ done }: { done: () => void }) {
         ? api("/feed/reset", "POST")
         : api("/feed/preferences", "PUT", { topics }),
     onSuccess: async (_, reset) => {
-      client.setQueryData(["/feed/preferences"], {
-        ...data,
-        topics: reset ? [] : topics,
-      });
-      await refresh();
-      done();
+      const picks = reset ? [] : topics;
+      client.setQueryData(["/feed/preferences"], { ...data, topics: picks });
+      select(undefined);
+      await client.cancelQueries({ queryKey: ["/me"] });
+      client.setQueryData<Account>(["/me"], (me) =>
+        me ? { ...me, has_interests: picks.length > 0 } : me,
+      );
+      void refresh();
+      onDone?.();
     },
   });
   if (!data) return <State error={error} />;
   return (
-    <div className="interestPanel">
-      <h4>Choose your interests</h4>
+    <section className="interestPanel">
+      <h3>Choose your interests</h3>
       <p>
-        Your picks guide Home, Friends and Discover. We also learn from
-        reactions, saves, shares, comments and feed feedback.
+        Pick topics you’d like to see in your feed. You can change these anytime
+        in Settings.
       </p>
-      <div className="row wrap topicChoices">
-        {data.options.map((topic) => {
-          const active = topics.includes(topic);
-          return (
-            <button
-              key={topic}
-              aria-pressed={active}
-              disabled={save.isPending}
-              onClick={() =>
-                select(
-                  active
-                    ? topics.filter((t) => t !== topic)
-                    : [...topics, topic],
-                )
-              }
-            >
-              {active && <Check />}
-              {topic}
-            </button>
-          );
-        })}
-      </div>
+      <TopicPicker
+        options={data.options}
+        topics={topics}
+        disabled={save.isPending}
+        select={(next) => {
+          save.reset();
+          select(next);
+        }}
+      />
       <p>
-        Only you can see your picks. Private messages and searches aren’t used.
+        Only you can see your picks. Reactions, saves, comments and shares also
+        guide your feed.
       </p>
       {save.error && <p role="alert">{save.error.message}</p>}
+      {save.isSuccess && (
+        <p role="status">
+          {save.variables
+            ? "Learning reset. Choose topics to start again."
+            : "Interests saved."}
+        </p>
+      )}
       <div className="row wrap">
-        <button
-          disabled={save.isPending}
-          onClick={() => {
-            if (
-              confirm(
-                "Clear selected topics and feedback, and start learning again from now? Your likes, saves, shares and comments will stay.",
+        {!onDone && (
+          <button
+            disabled={save.isPending}
+            onClick={() => {
+              if (
+                confirm(
+                  "Clear interests and feed feedback? Your likes, saves, shares and comments will stay.",
+                )
               )
-            )
-              save.mutate(true);
-          }}
-        >
-          Reset learning
-        </button>
+                save.mutate(true);
+            }}
+          >
+            Reset learning
+          </button>
+        )}
         <button
           className="accent ml-auto"
-          disabled={save.isPending}
+          disabled={save.isPending || topics.length === 0}
           onClick={() => save.mutate(false)}
         >
-          Save interests
+          {save.isPending ? "Saving…" : "Save interests"}
         </button>
       </div>
-    </div>
-  );
-}
-
-export function FeedControls({
-  home,
-  latest,
-  setLatest,
-  friends,
-  setFriends,
-  onSave,
-}: {
-  home: boolean;
-  latest: boolean;
-  setLatest: (v: boolean) => void;
-  friends: boolean;
-  setFriends: (v: boolean) => void;
-  onSave: () => void;
-}) {
-  const [open, toggle] = useState(false);
-  return (
-    <section className="panel feedControls" aria-label="Feed preferences">
-      <div className="row wrap">
-        <button aria-pressed={!latest} onClick={() => setLatest(false)}>
-          <Sparkles />
-          For you
-        </button>
-        <button aria-pressed={latest} onClick={() => setLatest(true)}>
-          <Clock3 />
-          Latest
-        </button>
-        <button
-          className="ml-auto"
-          aria-label="Interests"
-          aria-expanded={open}
-          onClick={() => toggle(!open)}
-        >
-          <SlidersHorizontal />
-          Interests
-        </button>
-      </div>
-      {home && (
-        <label className="friendFilter">
-          <input
-            type="checkbox"
-            checked={friends}
-            onChange={(e) => setFriends(e.target.checked)}
-          />
-          Friends only
-        </label>
-      )}
-      {open && (
-        <Interests
-          done={() => {
-            toggle(false);
-            setLatest(false);
-            onSave();
-          }}
-        />
-      )}
     </section>
   );
 }

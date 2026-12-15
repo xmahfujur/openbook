@@ -67,8 +67,7 @@
     .tabs a,
     .split label,
     .back,
-    .back button,
-    .feedControls .friendFilter
+    .back button
   ) {
   color: var(--sub);
 }
@@ -116,7 +115,6 @@
     .thread.current,
     .social .bar a:hover,
     .social .side nav a:hover,
-    .feedControls button[aria-pressed="true"],
     .rankingReason button[aria-pressed="true"],
     .photoPick
   ) {
@@ -148,8 +146,6 @@
     .inbox,
     .chatForm,
     .chatHead,
-    .interestPanel,
-    .social .topicChoices button,
     .rankingReason button
   ) {
   border-color: var(--edge);
@@ -208,10 +204,4 @@
 }
 [data-theme="dark"] .social button.menuShade {
   background: #0009;
-}
-@media (max-width: 830px), (pointer: coarse) and (max-width: 1024px) {
-  [data-theme="dark"] .social .feedControls > .row button[aria-pressed="true"] {
-    background: none;
-    color: var(--blue);
-  }
 }

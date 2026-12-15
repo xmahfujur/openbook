@@ -18,11 +18,13 @@ from sqlalchemy.exc import IntegrityError
 
 from .cleanup import clean
 from .config import settings
+from .interests import VOCABULARY
 from .models import (
     Asset,
     Audit,
     Credential,
     Event,
+    FeedPreferences,
     Identity,
     LoginSession,
     Preferences,
@@ -94,6 +96,15 @@ class Registration(Names, NewPassword, Email):
     gender: Literal["Woman", "Man", "Non-binary", "Prefer not to say"] | None = None
     birthday: date
     terms: Literal[True]
+    # Older clients can finish topic selection at first sign-in.
+    topics: list[str] = Field(default_factory=list, max_length=len(VOCABULARY))
+
+    @field_validator("topics")
+    @classmethod
+    def known_topics(cls, topics):
+        if set(topics) - VOCABULARY.keys():
+            raise ValueError("Choose a listed interest.")
+        return sorted(set(topics))
 
     @field_validator("birthday", mode="before")
     @classmethod
@@ -215,13 +226,14 @@ def save_unique(db):
 
 @router.get("/bootstrap")
 def bootstrap(req: Request, res: Response):
-    return dict(
-        csrf=csrf(req, res),
-        minAge=settings.min_age,
-        media=settings.media,
-        mail=settings.mail,
-        session=bool(req.cookies.get(COOKIE)),
-    )
+    return {
+        "csrf": csrf(req, res),
+        "minAge": settings.min_age,
+        "topics": list(VOCABULARY),
+        "media": settings.media,
+        "mail": settings.mail,
+        "session": bool(req.cookies.get(COOKIE)),
+    }
 
 
 @router.post("/register", status_code=201)
@@ -241,8 +253,10 @@ def register(data: Registration, req: Request, db: DB) -> Delivery:
     db.add_all(
         [
             Identity(user_id=uid, email=data.email),
+            FeedPreferences(user_id=uid, topics=data.topics),
             Profile(
                 user_id=uid,
+                setup_pending=True,
                 **data.model_dump(
                     include={"first_name", "last_name", "mobile", "birthday", "gender"}
                 ),
@@ -375,7 +389,12 @@ def login(data: Login, req: Request, res: Response, db: DB):
 @router.get("/sessions")
 def sessions(req: Request, db: DB, me: Me):
     return [
-        dict(id=s.id, device=s.device, current=s.id == req.state.sid, expires=s.expires)
+        {
+            "id": s.id,
+            "device": s.device,
+            "current": s.id == req.state.sid,
+            "expires": s.expires,
+        }
         for s in db.scalars(
             select(LoginSession).where(
                 LoginSession.user_id == me.id, LoginSession.expires > now()

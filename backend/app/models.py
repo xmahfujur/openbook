@@ -73,6 +73,7 @@ class Profile(Base):
     first_name = C(String(50), nullable=False)
     last_name = C(String(50), nullable=False)
     birthday = C(Date, nullable=False)
+    setup_pending = C(Boolean, server_default="false", nullable=False)
     gender = C(String(40))
     mobile = C(String(16))
     bio = C(String(300), default="")

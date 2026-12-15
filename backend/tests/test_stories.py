@@ -75,6 +75,7 @@ def test_photo_gate_expiry_and_cleanup(monkeypatch):
     path = "stories/" + sid
     assert "i.ibb.co" not in a.get("stories").text
     assert b.get(path + "/photo").headers["content-type"] == "image/webp"
+    assert b.get(path + "/photo?preview=true").headers["content-type"] == "image/webp"
     assert b.put(path + "/view", json={}).is_success
     with Session.begin() as db:
         story = db.get(Story, UUID(sid))
@@ -83,6 +84,7 @@ def test_photo_gate_expiry_and_cleanup(monkeypatch):
     assert not b.get("stories?zone=public").json()
     assert b.get(path + "/photo").status_code == 404
     assert a.get(path + "/photo").status_code == 404
+    assert b.get(path + "/photo?preview=true").status_code == 404
     assert a.get(path + "/viewers").status_code == 404
     assert b.put(path + "/view", json={}).status_code == 404
     expire()

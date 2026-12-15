@@ -11,6 +11,7 @@ from .config import settings
 from .models import (
     Asset,
     Block,
+    FeedPreferences,
     Follow,
     Friendship,
     Identity,
@@ -100,22 +101,25 @@ class Rules(Input):
 @router.get("/me")
 def account(db: DB, me: Me):
     p = db.get(Profile, me.id)
-    return dict(
-        person=person(me, p),
-        role=me.role,
-        status=me.status,
-        email=db.get(Identity, me.id).email,
-        details=values(
+    prefs = db.get(FeedPreferences, me.id)
+    return {
+        "setup_pending": p.setup_pending,
+        "has_interests": bool(prefs and prefs.topics),
+        "person": person(me, p),
+        "role": me.role,
+        "status": me.status,
+        "email": db.get(Identity, me.id).email,
+        "details": values(
             p, "first_name last_name bio location website birthday avatar cover"
         ),
-        privacy=values(
+        "privacy": values(
             db.get(Privacy, me.id), "audience visibility friends requests discoverable"
         )
         | values(db.get(Preferences, me.id), "in_app email"),
-        media=settings.media,
-        imgbb=bool(settings.imgbb_api_key),
-        mail=settings.mail,
-    )
+        "media": settings.media,
+        "imgbb": bool(settings.imgbb_api_key),
+        "mail": settings.mail,
+    }
 
 
 @router.put("/settings")
@@ -131,12 +135,10 @@ def settings_update(data: Rules, db: DB, me: Me):
     db.commit()
 
 
-class Edit(Names):
+class ProfileDetails(Input):
     bio: str = Field("", max_length=300)
     location: str = Field("", max_length=100)
     website: str = Field("", max_length=500)
-    avatar: UUID | None = None
-    cover: UUID | None = None
 
     @field_validator("website")
     @classmethod
@@ -144,6 +146,21 @@ class Edit(Names):
         if v:
             TypeAdapter(HttpUrl).validate_python(v)
         return v
+
+
+class Edit(Names, ProfileDetails):
+    avatar: UUID | None = None
+    cover: UUID | None = None
+
+
+@router.put("/profile/setup")
+def complete_setup(data: ProfileDetails, db: DB, me: Me):
+    profile = db.get(Profile, me.id, with_for_update=True)
+    if profile.setup_pending:
+        for k, v in data.model_dump(exclude_unset=True).items():
+            setattr(profile, k, v)
+        profile.setup_pending = False
+        db.commit()
 
 
 @router.put("/profile")
@@ -194,14 +211,14 @@ def profile(username: str, db: DB, me: Me):
         if db.get(Invitation, (me.id, uid))
         else "none"
     )
-    result = dict(
-        person=person(other, p),
-        relation=relation,
-        following=bool(db.get(Follow, (me.id, uid))),
-        canRequest=can(rules.requests),
-        showFriends=can(rules.friends),
-        restricted=not can(rules.visibility),
-    )
+    result = {
+        "person": person(other, p),
+        "relation": relation,
+        "following": bool(db.get(Follow, (me.id, uid))),
+        "canRequest": can(rules.requests),
+        "showFriends": can(rules.friends),
+        "restricted": not can(rules.visibility),
+    }
     if can(rules.visibility):
         result.update(
             values(p, "bio location website cover"),

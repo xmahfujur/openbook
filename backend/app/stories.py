@@ -1,10 +1,12 @@
 """24-hour photo and text stories. Never expose a permanent media asset ID."""
 
 from datetime import timedelta
+from io import BytesIO
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Form, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Form, Request, Response, UploadFile
+from PIL import Image
 from pydantic import BaseModel
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -43,6 +45,7 @@ def read(db, uid, sid, lock=False):
 def remove(db, row):
     if row.object_key:
         images.discard(row.object_key)
+        images.discard("preview/" + row.object_key)
         if not row.provider_url:
             db.add(Event(kind="storage.delete", payload={"key": row.object_key}))
     db.delete(row)
@@ -169,12 +172,24 @@ def tray(db: DB, me: Me, zone: Literal["home", "public"] = "home"):
 
 
 @router.get("/{sid}/photo")
-def image(sid: UUID, db: DB, me: Me):
+def image(sid: UUID, db: DB, me: Me, preview: bool = False):
     row = read(db, me.id, sid)
     if not row.object_key:
         fail()
     db.close()
-    return serve_image(row.object_key, row.provider_url)
+    if not preview:
+        return serve_image(row.object_key, row.provider_url)
+    key = "preview/" + row.object_key
+    data = images.get(key)
+    if data is None:
+        full = serve_image(row.object_key, row.provider_url)
+        with Image.open(BytesIO(full.body)) as photo:
+            photo.thumbnail((256, 400))
+            output = BytesIO()
+            photo.save(output, "WEBP", quality=75)
+            data = output.getvalue()
+        images.put(key, data)
+    return Response(data, media_type="image/webp")
 
 
 class Visit(BaseModel):

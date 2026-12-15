@@ -1,0 +1,221 @@
+.topicGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.topicGrid button,
+.social .topicGrid button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 14px;
+  min-height: 49px;
+  padding: 8px 12px;
+}
+.topicGrid svg.lucide {
+  color: var(--blue);
+  width: 19px;
+  height: 19px;
+}
+.topicGrid button:nth-child(4n + 2) svg {
+  color: #d37525;
+}
+.topicGrid button:nth-child(4n + 3) svg {
+  color: #9863de;
+}
+.topicGrid button:nth-child(4n + 4) svg {
+  color: #089888;
+}
+.topicGrid button[aria-pressed="true"],
+.social .topicGrid button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.topicGrid button svg.topicCheck {
+  margin-left: auto;
+  color: var(--blue);
+  width: 15px;
+  stroke-width: 3;
+}
+.interestPanel > .topicGrid {
+  margin: 18px 0;
+}
+.interestPanel > p {
+  margin: 8px 0 16px;
+  font-size: 14px;
+}
+.interestPanel > p[role="status"] {
+  font-weight: 700;
+  color: var(--blue);
+}
+.social.setupPage {
+  display: grid;
+  place-items: center;
+  padding: calc(32px + env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-left))
+    calc(32px + env(safe-area-inset-bottom));
+  background: var(--soft);
+}
+.setupPanel {
+  width: min(100%, 514px);
+  padding: clamp(20px, 5vw, 36px);
+  box-shadow: 0 10px 60px #1627440a;
+}
+.setupBrand {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--blue);
+  letter-spacing: -1px;
+  font-size: 23px;
+  font-weight: 850;
+  margin-bottom: 25px;
+}
+.setupBrand img {
+  width: 32px;
+}
+.setupPanel h2 {
+  font-size: 28px;
+}
+.setupPanel form {
+  margin-top: 24px;
+}
+.social .setupPanel .later {
+  margin: 12px auto 0;
+  color: var(--muted);
+}
+.setupPanel .setupPhotos {
+  display: flex;
+  flex-direction: column;
+  margin: 24px 0 32px;
+  gap: 16px;
+}
+.setupPanel .avatarStep .coverWrap {
+  display: none;
+}
+.setupPanel .avatarStep .avatarWrap,
+.setupPanel .coverStep .coverWrap {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  margin: 0;
+  gap: 22px;
+  width: 100%;
+}
+.setupPanel .avatarStep .avatarWrap .avatar,
+.setupPanel .avatarStep .avatarWrap > button {
+  width: 142px;
+  height: 142px;
+  border: 0;
+  font-size: 40px;
+}
+.setupPanel .coverStep .avatarWrap {
+  display: none;
+}
+.setupPanel .setupPhotos .changePhoto {
+  position: static;
+  gap: 10px;
+  margin: 0;
+}
+.setupPanel .setupPhotos .pick {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 9px 14px;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--blue);
+  border: 1px solid var(--edge);
+}
+.setupPanel .setupPhotos .changePhoto button {
+  min-width: 42px;
+  min-height: 42px;
+}
+@media (max-width: 520px) {
+  .social.setupPage {
+    background: var(--paper);
+    display: block;
+    padding: calc(18px + env(safe-area-inset-top)) 16px
+      calc(18px + env(safe-area-inset-bottom));
+  }
+  .setupPanel {
+    border: none;
+    box-shadow: none;
+    padding: 6px 0;
+  }
+  .setupPanel h2 {
+    font-size: 25px;
+  }
+  .topicGrid {
+    gap: 7px;
+  }
+  .topicGrid button,
+  .social .topicGrid button {
+    padding: 7px;
+    gap: 6px;
+    min-height: 46px;
+    font-size: 12px;
+  }
+  .topicGrid svg.lucide {
+    width: 17px;
+  }
+  .entryMain:has(.topicGrid) {
+    padding-top: 20px;
+  }
+  .entryMain:has(.topicGrid) > .brand {
+    margin-bottom: 22px;
+  }
+  .entryMain:has(.topicGrid) .subtitle {
+    margin-bottom: 16px;
+  }
+  .entryMain:has(.topicGrid) h2 {
+    font-size: 26px;
+  }
+}
+@media (max-width: 370px) {
+  .topicGrid button svg.topicCheck {
+    display: none;
+  }
+  .topicGrid button,
+  .social .topicGrid button {
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+.steps progress {
+  height: 7px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: var(--edge);
+}
+.steps progress::-webkit-progress-bar {
+  background: var(--edge);
+}
+.steps progress::-webkit-progress-value {
+  background: var(--blue);
+  border-radius: 20px;
+}
+.steps progress::-moz-progress-bar {
+  background: var(--blue);
+  border-radius: 20px;
+}
+.authBox .back:has(button) {
+  justify-content: space-between;
+}
+.authBox .topicGrid + small {
+  margin-top: -4px;
+}
+.authBox fieldset {
+  min-width: 0;
+}

@@ -6,19 +6,14 @@ import {
   Bookmark,
   MessageCircle,
   Share2,
-  Heart,
   Send,
   Globe,
   LockKeyhole,
   Users,
 } from "lucide-react";
+import { Reactions, Totals } from "./Reactions";
 import { Gallery, usePhotos } from "./Photos";
-import {
-  FeedControls,
-  Why,
-  useFeedFeedback,
-  type Choice,
-} from "./FeedControls";
+import { Why, useFeedFeedback, type Choice } from "./FeedControls";
 import { api, cache } from "./api";
 import { Notice } from "./Auth";
 import {
@@ -58,13 +53,6 @@ type Reply = {
   created_at: string;
 };
 type Page = { items: Post[]; cursor: string | null };
-const emojis: Record<string, string> = {
-  like: "👍",
-  love: "❤️",
-  laugh: "😄",
-  wow: "😮",
-  sad: "😢",
-};
 
 export function Composer({
   edit,
@@ -305,7 +293,7 @@ function Card({
   const [comments, toggle] = useState(false),
     [mode, set] = useState("");
   const me = useMe(),
-    { run, notice } = useAction();
+    { run, notice, pending } = useAction();
   const path = "/posts/" + p.id;
   return (
     <article className="panel postCard">
@@ -316,11 +304,7 @@ function Card({
         <Content post={p} />
       )}
       <div className="row meta wrap">
-        {Object.entries(p.counts).map(([k, n]) => (
-          <span key={k}>
-            {emojis[k]} {n}
-          </span>
-        ))}
+        <Totals counts={p.counts} />
         <button onClick={() => toggle(!comments)}>
           {p.comments} {p.comments === 1 ? "comment" : "comments"}
         </button>
@@ -342,13 +326,11 @@ function Card({
         </div>
       </div>
       <div className="actions">
-        <button
-          className={p.reaction ? "selected" : ""}
-          onClick={() => set(mode === "react" ? "" : "react")}
-        >
-          {p.reaction ? emojis[p.reaction] : <Heart />}{" "}
-          <span>{p.reaction || "Like"}</span>
-        </button>
+        <Reactions
+          value={p.reaction}
+          pending={pending}
+          choose={(kind) => run(path + "/reaction/" + kind, "PUT")}
+        />
         <button onClick={() => toggle(!comments)}>
           <MessageCircle />
           <span>Comment</span>
@@ -365,36 +347,6 @@ function Card({
         </button>
       </div>
       {notice}
-      {mode === "react" && (
-        <div className="row wrap">
-          {Object.entries(emojis).map(([kind, emoji]) => (
-            <button
-              key={kind}
-              className={"emoji " + (kind === p.reaction ? "selected" : "")}
-              title={kind === p.reaction ? "Remove reaction" : kind}
-              onClick={() =>
-                run(
-                  path + "/reaction/" + (kind === p.reaction ? "none" : kind),
-                  "PUT",
-                  undefined,
-                  () => set(""),
-                )
-              }
-            >
-              {emoji}
-            </button>
-          ))}
-          {p.reaction && (
-            <button
-              onClick={() =>
-                run(path + "/reaction/none", "PUT", undefined, () => set(""))
-              }
-            >
-              Remove
-            </button>
-          )}
-        </div>
-      )}
       {mode === "share" && (
         <Composer share={p.original || p} close={() => set("")} />
       )}
@@ -415,15 +367,11 @@ export function Feed({
   photosOnly?: boolean;
 }) {
   const mine = useMe().person.id === author;
-  const [latest, setLatest] = useState(false);
-  const [friends, setFriends] = useState(false);
   const feedback = useFeedFeedback();
-  const tunable = !author && !item && !photosOnly && kind !== "saved";
-  const friendsOnly = tunable && kind === "home" && friends;
+  const timeline = !author && !item && !photosOnly && kind !== "saved";
   const path =
     "/feed?kind=" +
-    (friendsOnly ? "friends" : kind) +
-    (tunable && latest ? "&order=latest" : "") +
+    kind +
     (author ? "&author=" + author : "") +
     (photosOnly ? "&photos=true" : "") +
     (item ? "&item=" + item : "");
@@ -441,23 +389,14 @@ export function Feed({
   return (
     <>
       {(home || (mine && !photosOnly)) && (
-        <div
-          className={home ? "panel inlinePost" : "panel"}
-          hidden={friendsOnly}
-        >
+        <div className={home ? "panel inlinePost" : "panel"}>
           <Composer />
         </div>
       )}
       {!author && !item && (
-        <div className={tunable ? "row spread feedHeading" : "row spread"}>
+        <div className={timeline ? "row spread feedHeading" : "row spread"}>
           <h3>
-            {friendsOnly
-              ? "Friends’ posts"
-              : home
-                ? "Your feed"
-                : kind === "saved"
-                  ? "Saved posts"
-                  : "Discover"}
+            {home ? "Your feed" : kind === "saved" ? "Saved posts" : "Discover"}
           </h3>
           {kind !== "saved" && (
             <Link to={home ? "/discover" : "/feed"}>
@@ -466,29 +405,17 @@ export function Feed({
           )}
         </div>
       )}
-      {tunable && (
-        <FeedControls
-          home={home}
-          friends={friends}
-          setFriends={setFriends}
-          latest={latest}
-          setLatest={setLatest}
-          onSave={feedback.clear}
-        />
-      )}
       {feedback.notice}
       {!data ? (
         <State error={error} />
       ) : data.pages[0].items.length === 0 ? (
         <div className="panel empty">
           <h4>
-            {friendsOnly
-              ? "No posts from friends yet"
-              : home
-                ? "Your feed starts here"
-                : photosOnly
-                  ? "No photos yet"
-                  : "No posts yet"}
+            {home
+              ? "Your feed starts here"
+              : photosOnly
+                ? "No photos yet"
+                : "No posts yet"}
           </h4>
           {home && (
             <p>

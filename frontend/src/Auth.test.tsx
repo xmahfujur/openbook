@@ -15,7 +15,7 @@ function mount(path: string) {
   const fetcher = vi.fn(async (url: string, options: RequestInit) =>
     Response.json(
       url.endsWith("bootstrap")
-        ? { csrf: "test", minAge: 13 }
+        ? { csrf: "test", minAge: 13, topics: ["Sports", "Books"] }
         : { message: "Check your inbox" },
     ),
   );
@@ -29,7 +29,7 @@ function mount(path: string) {
   );
   return fetcher;
 }
-it("submits registration only after both steps and consent", async () => {
+it("submits registration only after topic selection and consent", async () => {
   const user = userEvent.setup(),
     send = mount("/register");
   for (const [label, value] of Object.entries({
@@ -44,6 +44,11 @@ it("submits registration only after both steps and consent", async () => {
   await user.click(screen.getByText("Continue"));
   await user.type(screen.getByLabelText("Date of birth"), "1999-05-10");
   await user.click(screen.getByRole("checkbox"));
+  await user.click(screen.getByText("Continue"));
+  expect(
+    (screen.getByText("Create account") as HTMLButtonElement).disabled,
+  ).toBe(true);
+  await user.click(screen.getByText("Books"));
   await user.click(screen.getByText("Create account"));
   expect(await screen.findByText("Check your inbox")).toBeTruthy();
   const req = send.mock.calls.at(-1)!;
@@ -52,6 +57,7 @@ it("submits registration only after both steps and consent", async () => {
     first_name: "Ada",
     terms: true,
     gender: null,
+    topics: ["Books"],
   });
 });
 it("reveals and conceals the password", async () => {

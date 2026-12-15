@@ -543,7 +543,9 @@ export function usePhotos(existing: string[] = [], max = 1) {
 export function ProfilePhotos({
   person,
   cover,
+  step,
 }: {
+  step?: "avatar" | "cover";
   person: Person;
   cover: string | null;
 }) {
@@ -554,14 +556,16 @@ export function ProfilePhotos({
   const [error, report] = useState("");
   const [busy, wait] = useState(false);
   function actions(mode: "avatar" | "cover", id: string | null) {
-    if (!mine) return null;
+    if (!mine || (step && step !== mode)) return null;
     const name = mode === "avatar" ? "profile picture" : "cover photo";
     return (
       <div className={"changePhoto " + mode + "Actions"}>
         {me.media && (
           <label className="pick">
             <Camera />
-            {mode === "cover" && (id ? "Change cover" : "Add cover")}
+            {step
+              ? (id ? "Change " : "Add ") + name
+              : mode === "cover" && (id ? "Change cover" : "Add cover")}
             <input
               type="file"
               accept={formats}
@@ -619,7 +623,11 @@ export function ProfilePhotos({
     );
   }
   return (
-    <div className="profilePhotos">
+    <div
+      className={
+        "profilePhotos" + (step ? " setupPhotos " + step + "Step" : "")
+      }
+    >
       <div className="coverWrap">
         {cover ? (
           <button

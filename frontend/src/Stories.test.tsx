@@ -118,7 +118,7 @@ it("offers five mobile destinations and creates a friends story with a selected 
     color: "sunset",
   });
   await user.click(screen.getByLabelText("View your story"));
-  await screen.findByText("A night out");
+  await within(screen.getByRole("dialog")).findByText("A night out");
   expect(screen.getByText("Viewers")).toBeTruthy();
   await user.click(screen.getByLabelText("Close story"));
   await user.click(screen.getByLabelText("Create"));
@@ -130,7 +130,9 @@ it("skips expired stories, marks visible ones seen and supports pause and like",
   await user.click(await screen.findByLabelText("View story by Jay Bell"));
   expect(screen.queryByLabelText(/by Expired/)).toBeNull();
   expect(screen.queryByText("Viewers")).toBeNull();
-  await screen.findByText("Hello from Jay");
+  expect(
+    within(screen.getByRole("dialog")).getByText("Hello from Jay"),
+  ).toBeTruthy();
   await user.click(screen.getByLabelText("Pause"));
   await user.click(screen.getByLabelText("Play"));
   await user.click(screen.getByLabelText("Like story"));

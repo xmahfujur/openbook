@@ -1,4 +1,5 @@
 import { ProfilePhotos } from "./Photos";
+import { Interests } from "./FeedControls";
 import { DeviceAlerts } from "./DeviceAlerts";
 import { useState, useEffect, type FormEvent } from "react";
 import { Sun, Moon, Monitor } from "lucide-react";
@@ -201,13 +202,20 @@ export function SettingsPage() {
       <div className="panel">
         <h3>Settings</h3>
         <nav className="tabs">
-          {["general", "privacy", "security", "account"].map((k) => (
-            <NavLink key={k} to={"/settings/" + k}>
-              {k}
-            </NavLink>
-          ))}
+          {["general", "interests", "privacy", "security", "account"].map(
+            (k) => (
+              <NavLink key={k} to={"/settings/" + k}>
+                {k}
+              </NavLink>
+            ),
+          )}
         </nav>
       </div>
+      {part === "interests" && (
+        <div className="panel">
+          <Interests />
+        </div>
+      )}
       {part === "general" && <Appearance />}
       {part === "general" && (
         <section className="panel">

@@ -1,9 +1,12 @@
 .storyRow {
+  --card: clamp(99px, 27vw, 118px);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   overflow-x: auto;
   scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 12px;
   overscroll-behavior-x: contain;
   padding: 16px;
   background: var(--paper);
@@ -11,91 +14,216 @@
   border: 1px solid var(--edge);
   min-width: 0;
 }
-.storyBubble {
+.storyCard,
+.social .findStories {
   position: relative;
   flex: none;
+  width: var(--card);
+  aspect-ratio: 0.63;
+  scroll-snap-align: start;
+  border-radius: 15px;
+  overflow: hidden;
+  isolation: isolate;
 }
-.social .storyBubble > button:first-child,
+.social .storyRow .storyCover,
+.social .storyRow .storyCover:not(.accent):hover {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  gap: 0;
+  background: var(--tone);
+  color: white;
+  border-radius: inherit;
+  text-align: left;
+  font-size: 13px;
+}
+.storyCard:focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.storyCover:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    #08102f29,
+    transparent 37%,
+    transparent 54%,
+    #040923ac
+  );
+  pointer-events: none;
+}
+.storyCover .storyThumb {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  transition: transform 0.25s;
+}
+.storyCover .avatar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 29px;
+  height: 29px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #397bff;
+  border: 1.5px solid white;
+  z-index: 1;
+  font-size: 10px;
+}
+.viewedStory .avatar {
+  box-shadow: 0 0 0 2px #aab3c0;
+}
+.storyNumber {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  z-index: 1;
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  text-align: center;
+  background: #07142a70;
+  font-size: 10px;
+}
+.storyLabel,
+.storyExcerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 1px 5px #0003;
+  white-space: pre-wrap;
+  z-index: 1;
+  overflow-wrap: anywhere;
+  font-weight: 750;
+  line-height: 1.28;
+}
+.storyLabel {
+  position: absolute;
+  bottom: 10px;
+  inset-inline: 9px;
+  -webkit-line-clamp: 2;
+}
+.storyExcerpt {
+  margin: 0 8px;
+  text-align: center;
+  font-size: 13px;
+  -webkit-line-clamp: 3;
+}
+.social .storyRow .emptyStory .storyCover .avatar {
+  width: 100%;
+  height: 72%;
+  border: 0;
+  box-shadow: none;
+  top: 0;
+  left: 0;
+  border-radius: 0;
+  font-size: 30px;
+}
+.emptyStory .storyLabel {
+  background: var(--soft);
+  text-shadow: none;
+  color: var(--ink);
+  bottom: 0;
+  inset-inline: 0;
+  height: 32%;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 2px 0;
+  font-size: 12px;
+}
+.social .storyRow .storyCard .addMoment,
+.social .storyRow .storyCard .addMoment:hover {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  min-height: 44px;
+  width: 44px;
+  padding: 0;
+  background: none;
+  z-index: 2;
+}
+.social .storyRow .storyCard:not(.emptyStory) .storyLabel {
+  right: 40px;
+}
+.social .storyRow .emptyStory .addMoment {
+  bottom: 32%;
+  right: 50%;
+  transform: translate(50%, 50%);
+}
+.social .storyRow .addMoment svg.lucide {
+  width: 29px;
+  height: 29px;
+  stroke-width: 2.6;
+  border: 2px solid white;
+  border-radius: 10px;
+  background: #205ff2;
+  color: white;
+  padding: 3px;
+}
+.social .storyRow .emptyStory .addMoment svg.lucide {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--soft);
+  border-radius: 12px;
+}
 .social .findStories {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  justify-content: center;
   align-items: center;
-  padding: 0;
-  gap: 7px;
-  color: var(--ink);
   font-size: 12px;
-  font-weight: 600;
-  width: 78px;
-  line-height: 1.5;
+  color: var(--blue);
   text-decoration: none;
-}
-.social .storyBubble > button:first-child:hover {
-  background: none;
-}
-.storyBubble > button:first-child > span:last-child {
-  max-width: 100%;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.storyRing {
-  display: grid;
-  place-items: center;
-  width: 74px;
-  height: 74px;
-  border-radius: 50%;
-}
-.storyRing.seen {
-  background: var(--line);
-}
-.storyRing.fresh {
-  background: linear-gradient(
-    140deg,
-    #00bdfa 3%,
-    #225fff 38%,
-    #913bf7 67%,
-    #ff5785 95%
-  );
-}
-.storyRing .avatar {
-  width: 68px;
-  height: 68px;
-  border: 3px solid var(--paper);
-  font-size: 20px;
-}
-.social .storyBubble .addMoment {
-  position: absolute;
-  right: -3px;
-  bottom: 17px;
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
-  padding: 0;
-  border-radius: 50%;
-  background: none;
-}
-.social .addMoment svg.lucide {
-  color: white;
-  background: #205ff2;
-  border: 2px solid var(--paper);
-  border-radius: 50%;
-  width: 25px;
-  height: 25px;
-  stroke-width: 3;
-  padding: 2px;
+  background: var(--tint);
+  border: 1px dashed var(--line);
 }
 .social .findStories svg.lucide {
-  width: 66px;
-  height: 66px;
-  border-radius: 50%;
-  background: var(--tint);
-  color: var(--blue);
-  padding: 19px;
-  margin: 4px;
+  width: 28px;
+  height: 28px;
 }
 .storyLoading {
-  color: var(--muted);
   font-size: 13px;
+  color: var(--muted);
+}
+.inbox .storyRow {
+  --card: 84px;
+  margin: 0 0 8px;
+  padding: 4px 6px 14px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--edge);
+  gap: 7px;
+}
+.inbox .storyRow .storyLabel,
+.inbox .storyRow .storyExcerpt,
+.inbox .storyRow .findStories {
+  font-size: 11px;
+}
+.inbox .storyRow .storyExcerpt {
+  -webkit-line-clamp: 2;
+}
+.inbox .storyRow .storyCover .avatar {
+  width: 23px;
+  height: 23px;
+}
+.inbox .storyRow .storyCard {
+  border-radius: 12px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .storyCover:hover .storyThumb {
+    transform: scale(1.05);
+  }
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -445,10 +573,11 @@ body:has(dialog[open]) {
 }
 @media (max-width: 830px), (pointer: coarse) and (max-width: 1024px) {
   .storyRow {
-    padding: 14px 12px 9px;
+    padding: 12px 12px 14px;
     gap: 10px;
     border-radius: 0;
     border: 0;
+    border-bottom: 1px solid var(--edge);
     scrollbar-width: none;
   }
   .storyRow::-webkit-scrollbar {
