@@ -340,3 +340,13 @@ body:has(.photoDialog[open]) {
     width: calc((100% - 7px) / 2);
   }
 }
+.preparingPhoto {
+  margin: 8px 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.chat > .preparingPhoto,
+.chat > p[role="alert"] {
+  max-height: 22dvh;
+  overflow: auto;
+}

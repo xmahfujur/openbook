@@ -154,7 +154,7 @@ export async function upload(file: File) {
   form.set("file", file);
   return (await api<{ id: string }>("/media", "POST", form)).id;
 }
-export const formats = "image/jpeg,image/png,image/webp";
+export const formats = "image/*";
 export function Report({ path }: { path: string }) {
   const { run, notice } = useAction();
   const [sent, set] = useState(false);

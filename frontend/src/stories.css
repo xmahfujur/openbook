@@ -141,8 +141,7 @@
   padding: 11px 2px 0;
   font-size: 12px;
 }
-.social .storyRow .storyCard .addMoment,
-.social .storyRow .storyCard .addMoment:hover {
+.social .storyRow .storyCard .addMoment {
   position: absolute;
   bottom: 0;
   right: 0;
@@ -151,6 +150,9 @@
   padding: 0;
   background: none;
   z-index: 2;
+}
+.social .storyRow .storyCard .addMoment:hover {
+  background: none;
 }
 .social .storyRow .storyCard:not(.emptyStory) .storyLabel {
   right: 40px;

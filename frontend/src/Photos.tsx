@@ -13,7 +13,7 @@ import {
 import { api, cache } from "./api";
 import { Avatar, formats, media, useMe, type Person } from "./common";
 import {
-  checkFiles,
+  preparePhoto,
   decode,
   draw,
   geometry,
@@ -423,18 +423,35 @@ export function usePhotos(existing: string[] = [], max = 1) {
   const [at, edit] = useState<number>();
   const [error, report] = useState("");
   const me = useMe();
-  function add(files: File[]) {
+  const [preparing, prepare] = useState(false);
+  async function add(input: HTMLInputElement) {
+    const files = Array.from(input.files || []);
     report("");
     if (!files.length) return;
     if (photos.length + files.length > max) {
+      input.value = "";
       report("Select up to " + max + " photos.");
       return;
     }
+    prepare(true);
     try {
-      checkFiles(files);
-      set([...photos, ...files]);
-    } catch (e) {
-      report((e as Error).message);
+      // Work sequentially to avoid decoding several camera-sized images at once.
+      const accepted: File[] = [];
+      const errors: string[] = [];
+      for (const file of files) {
+        try {
+          accepted.push(await preparePhoto(file));
+        } catch (e) {
+          errors.push(
+            (files.length > 1 ? file.name + ": " : "") + (e as Error).message,
+          );
+        }
+      }
+      set((current) => [...current, ...accepted]);
+      report(errors.join(" "));
+    } finally {
+      input.value = "";
+      prepare(false);
     }
   }
   function swap(i: number, other: number) {
@@ -444,6 +461,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
   }
   return {
     photos,
+    preparing,
     clear: () => {
       set([]);
       report("");
@@ -466,17 +484,19 @@ export function usePhotos(existing: string[] = [], max = 1) {
             type="file"
             aria-label="Add photo"
             multiple={max > 1}
-            disabled={busy}
+            disabled={busy || preparing}
             accept={formats}
-            onChange={(e) => {
-              add(Array.from(e.target.files || []));
-              e.target.value = "";
-            }}
+            onChange={(e) => void add(e.currentTarget)}
           />
         </label>
       ),
     tray: (busy: boolean) => (
       <>
+        {preparing && (
+          <p role="status" className="preparingPhoto">
+            Preparing photos…
+          </p>
+        )}
         {error && <p role="alert">{error}</p>}
         {photos.length > 0 && (
           <div className="photoTray">
@@ -488,7 +508,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
                     {i > 0 && (
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || preparing}
                         aria-label={"Move photo " + (i + 1) + " left"}
                         onClick={() => swap(i, i - 1)}
                       >
@@ -498,7 +518,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
                     {me.media && (
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || preparing}
                         aria-label={"Crop photo " + (i + 1)}
                         onClick={() => edit(i)}
                       >
@@ -507,7 +527,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
                     )}
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || preparing}
                       aria-label={"Remove photo " + (i + 1)}
                       onClick={() => {
                         set(photos.filter((_, j) => j !== i));
@@ -571,16 +591,19 @@ export function ProfilePhotos({
               accept={formats}
               aria-label={"Upload " + name}
               disabled={busy}
-              onChange={(e) => {
-                const photo = e.target.files?.[0];
-                e.target.value = "";
+              onChange={async (e) => {
+                const input = e.currentTarget;
+                const photo = input.files?.[0];
                 if (!photo) return;
                 report("");
+                wait(true);
                 try {
-                  checkFiles([photo]);
-                  open({ mode, photo });
+                  open({ mode, photo: await preparePhoto(photo) });
                 } catch (e) {
                   report((e as Error).message);
+                } finally {
+                  input.value = "";
+                  wait(false);
                 }
               }}
             />
@@ -661,6 +684,11 @@ export function ProfilePhotos({
         )}
         {actions("avatar", person.avatar)}
       </div>
+      {busy && (
+        <p role="status" className="preparingPhoto">
+          Updating photo…
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {view && <Viewer ids={[view]} close={() => show(undefined)} />}
       {edit && (

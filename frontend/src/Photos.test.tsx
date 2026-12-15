@@ -7,7 +7,7 @@ import { cache } from "./api";
 import { AccountContext, type Account } from "./common";
 import { ProfilePhotos } from "./Photos";
 import { Feed } from "./Feed";
-import { geometry, initial, checkFiles } from "./photoTools";
+import { geometry, initial, preparePhoto } from "./photoTools";
 
 const account = {
   person: { id: "1", username: "ana", name: "Ana Park", avatar: null },
@@ -41,9 +41,6 @@ it("keeps square and rotated cover crops within the image", () => {
   expect(crop.cropW).toBe(600);
   expect(crop.cropH).toBe(200);
   expect(crop.y).toBe(1);
-  expect(() =>
-    checkFiles([new File(["text"], "test.svg", { type: "image/svg+xml" })]),
-  ).toThrow(/JPEG/);
 });
 
 function mount(component: React.ReactNode) {
@@ -100,7 +97,10 @@ function mount(component: React.ReactNode) {
   );
   return calls;
 }
-const file = () => new File(["photo"], "photo.png", { type: "image/png" });
+const file = () =>
+  new File([new Uint8Array([0x89, 80, 78, 71, 13, 10, 26, 10])], "photo.png", {
+    type: "image/png",
+  });
 
 it("only uploads after crop confirmation and saves just the new cover", async () => {
   const calls = mount(<ProfilePhotos person={account.person} cover={null} />);
@@ -127,7 +127,7 @@ it("previews, reorders, crops and removes images before publishing", async () =>
   const calls = mount(<Feed />);
   const user = userEvent.setup();
   await user.upload(screen.getByLabelText("Add photo"), [file(), file()]);
-  expect(screen.getAllByAltText("Photo preview")).toHaveLength(2);
+  expect(await screen.findAllByAltText("Photo preview")).toHaveLength(2);
   await user.click(screen.getByLabelText("Move photo 2 left"));
   await user.click(screen.getByLabelText("Remove photo 2"));
   await user.click(screen.getByLabelText("Crop photo 1"));
@@ -141,4 +141,66 @@ it("previews, reorders, crops and removes images before publishing", async () =>
       ["/posts", { body: "", audience: "friends", images: ["asset"] }],
     ]),
   );
+});
+it("reads mobile photos by bytes when MIME type or filename is missing or wrong", async () => {
+  mount(<Feed />);
+  const bytes = new Uint8Array([255, 216, 255, 225]);
+  for (const type of [
+    "",
+    "application/octet-stream",
+    "image/heic",
+    "image/jpg",
+  ]) {
+    const photo = await preparePhoto(new File([bytes], "content", { type }));
+    expect(photo.type).toBe("image/jpeg");
+  }
+  expect(screen.getByLabelText("Add photo").getAttribute("accept")).toBe(
+    "image/*",
+  );
+});
+it("rejects unknown content and explains how to recover an empty cloud selection", async () => {
+  await expect(
+    preparePhoto(new File(["<svg/>"], "photo.jpg", { type: "image/jpeg" })),
+  ).rejects.toThrow(/JPEG/);
+  await expect(preparePhoto(new File([], "empty"))).rejects.toThrow(
+    /Google Photos/,
+  );
+});
+it("converts phone containers using the fallback only on native decode failure", async () => {
+  mount(<Feed />);
+  const close = vi.fn();
+  const heicTo = vi.fn(async () => ({ width: 1200, height: 900, close }));
+  vi.doMock("heic-to/csp", () => ({ heicTo }));
+  try {
+    const file = new File(
+      [new Uint8Array([0, 0, 0, 20]), "ftypmif1", new Uint8Array(4), "heic"],
+      "cloud",
+    );
+    expect((await preparePhoto(file)).type).toBe("image/webp");
+    expect(heicTo).not.toHaveBeenCalled();
+    vi.stubGlobal(
+      "Image",
+      class {
+        async decode() {
+          throw new Error("No native decoder");
+        }
+      },
+    );
+    expect((await preparePhoto(file)).type).toBe("image/webp");
+    expect(heicTo).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
+  } finally {
+    vi.doUnmock("heic-to/csp");
+  }
+});
+it("keeps a valid selection when one photo in the batch is unreadable", async () => {
+  const calls = mount(<Feed />);
+  const user = userEvent.setup();
+  await user.upload(screen.getByLabelText("Add photo"), [
+    file(),
+    new File(["invalid"], "broken.jpg", { type: "image/jpeg" }),
+  ]);
+  expect(await screen.findByAltText("Photo preview")).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toContain("broken.jpg");
+  expect(calls).toEqual([]);
 });

@@ -324,7 +324,11 @@ function Chat({ id, live }: { id: string; live: boolean }) {
       </div>
     );
   function submit() {
-    if ((draft.trim() || photos.photos.length) && !send.isPending)
+    if (
+      (draft.trim() || photos.photos.length) &&
+      !send.isPending &&
+      !photos.preparing
+    )
       send.mutate(draft.trim());
   }
   return (
@@ -446,7 +450,11 @@ function Chat({ id, live }: { id: string; live: boolean }) {
           type="submit"
           className="accent"
           aria-label="Send message"
-          disabled={(!draft.trim() && !photos.photos.length) || send.isPending}
+          disabled={
+            (!draft.trim() && !photos.photos.length) ||
+            send.isPending ||
+            photos.preparing
+          }
         >
           <Send />
         </button>

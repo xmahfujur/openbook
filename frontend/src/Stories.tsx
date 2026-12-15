@@ -25,7 +25,6 @@ import {
 import { api, base } from "./api";
 import { Avatar, Audience, type Person, useData, useMe, when } from "./common";
 import { usePhotos } from "./Photos";
-import { decode, initial, renderPhoto } from "./photoTools";
 
 export const CreateContext = createContext<() => void>(() => {});
 type Story = {
@@ -113,17 +112,13 @@ export function StoryEditor({ close }: { close: () => void }) {
   }, [file]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || pictures.preparing) return;
     setBusy(true);
     setError("");
     const data = new FormData(e.currentTarget);
     data.set("color", color);
     try {
-      if (file)
-        data.set(
-          "photo",
-          await renderPhoto(await decode(file), initial, "photo"),
-        );
+      if (file && typeof file !== "string") data.set("photo", file);
       await api("/stories", "POST", data);
       void client.invalidateQueries(storyQueries);
       close();
@@ -172,7 +167,10 @@ export function StoryEditor({ close }: { close: () => void }) {
             label="Story audience"
             value={me.privacy.audience === "private" ? "private" : "friends"}
           />
-          <button className="accent" disabled={busy || (!file && !text.trim())}>
+          <button
+            className="accent"
+            disabled={busy || pictures.preparing || (!file && !text.trim())}
+          >
             {busy ? "Sharing…" : "Share story"}
           </button>
         </div>

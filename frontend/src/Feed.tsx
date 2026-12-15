@@ -70,6 +70,7 @@ export function Composer({
   const photos = usePhotos(edit?.images, 6);
   async function post(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (photos.preparing || busy) return;
     const form = e.currentTarget,
       data = new FormData(form);
     const body = String(data.get("body")).trim(),
@@ -146,7 +147,7 @@ export function Composer({
             Cancel
           </button>
         )}
-        <button className="accent ml-auto" disabled={busy}>
+        <button className="accent ml-auto" disabled={busy || photos.preparing}>
           {busy ? "Saving…" : edit ? "Save" : share ? "Share" : "Post"}
           <Send />
         </button>
@@ -184,7 +185,7 @@ function Comments({ post }: { post: Post }) {
         className="row"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (uploading || pending) return;
+          if (uploading || pending || photos.preparing) return;
           const form = e.currentTarget;
           const body = String(new FormData(form).get("body")).trim();
           if (!body && !photos.photos.length) return;
@@ -217,7 +218,10 @@ function Comments({ post }: { post: Post }) {
           maxLength={1500}
         />
         {photos.pick(uploading || pending)}
-        <button aria-label="Send comment" disabled={pending || uploading}>
+        <button
+          aria-label="Send comment"
+          disabled={pending || uploading || photos.preparing}
+        >
           <Send />
         </button>
       </form>
