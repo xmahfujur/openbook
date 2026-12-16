@@ -9,9 +9,9 @@ from .access import blocked, friends, pair
 from .auth import Input
 from .community import Person, person
 from .models import Asset, Message, Profile, User
-from .realtime import changed
 from .push import deliver
-from .security import DB, Me, fail, limit, now
+from .realtime import changed
+from .security import DB, Me, enabled, fail, limit, now
 
 router = APIRouter(prefix="/messages")
 PAGE = 40
@@ -175,6 +175,7 @@ def history(uid: UUID, db: DB, me: Me, before: UUID | None = None) -> History:
 def send(
     uid: UUID, draft: Draft, req: Request, db: DB, me: Me, tasks: BackgroundTasks
 ) -> Item:
+    enabled(db, "messaging")
     limit(db, req, "message", str(me.id), 450)
     contact(db, me.id, uid, writing=True)
     if draft.image and not db.scalar(

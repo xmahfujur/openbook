@@ -20,7 +20,7 @@ from .config import settings
 from .db import Session
 from .media import MAX_BYTES, sanitize, serve_image, storage
 from .models import Event, Follow, Story, StoryView, User
-from .security import DB, Me, fail, limit, now
+from .security import DB, Me, enabled, fail, limit, now
 
 router = APIRouter(prefix="/stories")
 
@@ -77,6 +77,9 @@ def publish(
     caption: str = Form("", max_length=280),
     photo: UploadFile | None = None,
 ):
+    enabled(db, "stories")
+    if photo:
+        enabled(db, "uploads")
     caption = caption.strip()
     if not caption and not photo:
         fail("Add a photo or write something.", 422)

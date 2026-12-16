@@ -13,7 +13,7 @@ from .access import active, allowed, blocked, friends, visible
 from .cache import images
 from .config import settings
 from .models import Asset, Attachment, Comment, Message, Post, Privacy, Profile, Report
-from .security import DB, Me, fail, limit
+from .security import DB, Me, enabled, fail, limit, staff_role
 
 router = APIRouter()
 MAX_BYTES = 5 * 1024**2
@@ -60,14 +60,19 @@ def sanitize(raw):
 
 @router.post("/media")
 def upload(file: UploadFile, req: Request, db: DB, me: Me):
+    return store_upload(file, req, db, me.id, me.id)
+
+
+def store_upload(file, req, db, actor, owner):
+    enabled(db, "uploads")
     client = None if settings.imgbb_api_key else storage()
-    limit(db, req, "upload", str(me.id), 90)
+    limit(db, req, "upload", str(actor), 90)
     data = sanitize(file.file.read(MAX_BYTES + 1))
     name = uuid4().hex + ".webp"
     if client is None:
         url, delete = imgbb.store(name, data)
         row = Asset(
-            owner=me.id, object_key="imgbb/" + name, provider_url=url, delete_url=delete
+            owner=owner, object_key="imgbb/" + name, provider_url=url, delete_url=delete
         )
     else:
         key = "uploads/" + name
@@ -77,7 +82,7 @@ def upload(file: UploadFile, req: Request, db: DB, me: Me):
             Body=data,
             ContentType="image/webp",
         )
-        row = Asset(owner=me.id, object_key=key)
+        row = Asset(owner=owner, object_key=key)
     db.add(row)
     db.commit()
     if row.provider_url:
@@ -140,7 +145,9 @@ def download(aid: UUID, db: DB, me: Me):
                 .join(Attachment, Attachment.post_id == Report.post_id)
                 .where(~Report.resolved, Attachment.asset_id == aid)
             )
-            if me.role != "admin" or not db.scalar(reported):
+            if staff_role(me) not in ("owner", "moderator", "manager") or not db.scalar(
+                reported
+            ):
                 fail()
     key, url = asset.object_key, asset.provider_url
     db.close()

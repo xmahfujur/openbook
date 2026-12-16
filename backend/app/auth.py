@@ -36,7 +36,19 @@ from .models import (
     Verification,
 )
 from .providers import send
-from .security import COOKIE, DB, Me, cookie, csrf, digest, fail, limit, now, token
+from .security import (
+    COOKIE,
+    DB,
+    Me,
+    cookie,
+    csrf,
+    digest,
+    enabled,
+    fail,
+    limit,
+    now,
+    token,
+)
 
 router = APIRouter(prefix="/auth")
 hasher = PasswordHasher(memory_cost=32768, time_cost=3, parallelism=1)
@@ -238,6 +250,7 @@ def bootstrap(req: Request, res: Response):
 
 @router.post("/register", status_code=201)
 def register(data: Registration, req: Request, db: DB) -> Delivery:
+    enabled(db, "registration")
     limit(db, req, "register", data.email, 6)
     if db.scalar(select(User.id).where(User.username == data.username)) or db.scalar(
         select(Identity.user_id).where(Identity.email == data.email)

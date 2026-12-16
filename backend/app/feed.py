@@ -9,7 +9,18 @@ from sqlalchemy import func, or_, select, tuple_
 from .access import active, blocked, friends, visible
 from .community import Person, people
 from .discussion import CommentView, comment_rows, discussion
-from .models import Attachment, Comment, Follow, PhotoLike, Post, Reaction, Saved, User
+from .models import (
+    Attachment,
+    Comment,
+    FeaturePause,
+    FeedFeedback,
+    Follow,
+    PhotoLike,
+    Post,
+    Reaction,
+    Saved,
+    User,
+)
 from .ranking import ranked_page
 from .security import fail
 
@@ -36,6 +47,7 @@ class Story(BaseModel):
     comments: int
     can_comment: bool
     ai_label: bool
+    sponsored: bool
     original: "Story|None" = None
     reason: str | None = None
     feedback: str | None = None
@@ -80,7 +92,32 @@ def timeline(
     else:
         stmt = stmt.where(Post.audience == "public")
     if order == "ranked" and not (item or author or photos or kind == "saved"):
+        first = not cursor
         rows, cursor, reasons, feedback = ranked_page(db, me, kind, stmt, cursor)
+        # Only non-followed official pages need an extra Home placement. Followed
+        # posts are already candidates in the ranked cursor and must not repeat.
+        if first and kind == "home" and not db.get(FeaturePause, "promotions"):
+            promoted = db.scalar(
+                select(Post)
+                .join(User, User.id == Post.author)
+                .where(
+                    Post.sponsor_until > func.now(),
+                    ~Post.sponsor_paused,
+                    User.official,
+                    Post.audience == "public",
+                    visible(me),
+                    ~Post.author.in_(select(Follow.target).where(Follow.source == me)),
+                    ~Post.id.in_(
+                        select(FeedFeedback.post_id).where(
+                            FeedFeedback.user_id == me, FeedFeedback.choice == "less"
+                        )
+                    ),
+                )
+                .order_by(func.random())
+                .limit(1)
+            )
+            if promoted:
+                rows.insert(2, promoted)
         return hydrate(db, me, rows, cursor, reasons, feedback)
     if cursor:
         try:
@@ -213,6 +250,7 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
             can_comment=r.comment_scope == "everyone"
             or (r.comment_scope == "friends" and r.author in permitted),
             ai_label=r.ai_label,
+            sponsored=r.sponsor_until is not None,
             original=story(originals[r.original]) if r.original else None,
         )
 

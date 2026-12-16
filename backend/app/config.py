@@ -24,6 +24,21 @@ class Settings(BaseSettings):
     imgbb_api_key: str = Field(default="", repr=False)
     cross_site: bool = False
     admin_email: str = ""
+    console_origin: str = ""
+    render_external_url: str = ""
+
+    @property
+    def office_origin(self):
+        return (
+            self.console_origin
+            or self.render_external_url
+            or (
+                "https://openbook-api-0ts4.onrender.com"
+                if self.production
+                else "http://localhost:8000"
+            )
+        ).rstrip("/")
+
     sms_provider: str = ""
 
     @model_validator(mode="after")

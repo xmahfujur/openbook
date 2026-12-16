@@ -61,11 +61,21 @@ class User(Base):
     status = value("pending")
     role = value("member")
     blue_badge = C(Boolean, server_default="false", nullable=False)
+    official = C(Boolean, server_default="false", nullable=False)
+    staff_role = C(String(16))
     __table_args__ = (
         choices("status", "pending active suspended deactivated"),
         choices("role", "member admin"),
+        choices("staff_role", "manager moderator publisher developer"),
+        Check("NOT official OR (staff_role IS NULL AND role = 'member')"),
         Check("username ~ '^[a-z0-9_]{3,30}$'"),
     )
+
+
+class FeaturePause(Base):
+    __tablename__ = "feature_pauses"
+    feature = C(String(24), primary_key=True)
+    actor = ref(optional=True)
 
 
 class Profile(Base):
@@ -212,6 +222,8 @@ class Post(Base):
     profile_only = C(Boolean, server_default="false", nullable=False)
     comment_scope = C(String(12), server_default="everyone", nullable=False)
     ai_label = C(Boolean, server_default="false", nullable=False)
+    sponsor_until = C(DateTime(timezone=True))
+    sponsor_paused = C(Boolean, server_default="false", nullable=False)
     layout = C(String(16), server_default="collage", nullable=False)
     audience = value("friends")
     original = ref("posts")
@@ -221,6 +233,11 @@ class Post(Base):
         choices("audience"),
         choices("layout", "collage carousel"),
         choices("comment_scope", "everyone friends off"),
+        Index(
+            "ix_sponsorship",
+            "sponsor_until",
+            postgresql_where=sponsor_until.is_not(None),
+        ),
         Index("ix_timeline", "created_at", "id"),
         Index("ix_author_posts", "author", "created_at", "id"),
         Index(None, "original"),

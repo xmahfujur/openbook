@@ -29,6 +29,7 @@ export function Badge({ user }: { user: { verified?: boolean } }) {
   ) : null;
 }
 export type Person = {
+  official?: boolean;
   verified?: boolean;
   id: string;
   name: string;
@@ -49,6 +50,7 @@ export type Account = {
   has_interests?: boolean;
   person: Person;
   role: string;
+  staff_role?: string | null;
   status: string;
   email: string;
   privacy: Privacy;
@@ -115,6 +117,8 @@ export function media(id: string) {
   return base + "/media/" + id;
 }
 export function Avatar({ user }: { user: Person }) {
+  if (user.official && !user.avatar)
+    return <img className="avatar" alt="" src="/mark.svg?v=2" />;
   return user.avatar ? (
     <img
       className="avatar"

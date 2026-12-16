@@ -223,7 +223,10 @@ export function ProfilePage({ openMenu }: { openMenu?: () => void }) {
           {p.person.name}
           <Badge user={p.person} />
         </h3>
-        <p>@{name}</p>
+        <p>
+          @{name}
+          {p.person.official && " · Official OpenBook account"}
+        </p>
         {p.restricted ? (
           <p>Profile details are private.</p>
         ) : (

@@ -37,13 +37,15 @@ class Person(BaseModel):
     name: str
     avatar: UUID | None
     verified: bool
+    official: bool = False
 
 
 def person(u, p):
     return Person(
         id=u.id,
         username=u.username,
-        name=f"{p.first_name} {p.last_name}",
+        name=f"{p.first_name} {p.last_name}".strip(),
+        official=u.official,
         avatar=p.avatar,
         verified=u.blue_badge,
     )
@@ -109,6 +111,7 @@ def account(db: DB, me: Me):
         "has_interests": bool(prefs and prefs.topics),
         "person": person(me, p),
         "role": me.role,
+        "staff_role": me.staff_role,
         "status": me.status,
         "email": db.get(Identity, me.id).email,
         "details": values(

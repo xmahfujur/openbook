@@ -44,7 +44,7 @@ import { People, ProfilePage, Notifications } from "./People";
 import { SettingsPage, logout } from "./Settings";
 import { Feed } from "./Feed";
 import { Stories, Sheet } from "./Stories";
-import { Admin } from "./Admin";
+import { base } from "./api";
 import "./social.css";
 import { DeviceAlerts } from "./DeviceAlerts";
 import { OpenMessage, useMessages } from "./OpenMessage";
@@ -337,11 +337,15 @@ export function Social() {
                   <Settings />
                   Settings
                 </NavLink>
-                {me.role === "admin" && (
-                  <NavLink to="/admin">
+                {(me.role === "admin" || me.staff_role) && (
+                  <a
+                    href={new URL("/", base).href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     <Shield />
-                    Admin
-                  </NavLink>
+                    Admin console
+                  </a>
                 )}
                 <button onClick={logout}>
                   <LogOut />
@@ -390,13 +394,10 @@ export function Social() {
                   element={<ProfilePage openMenu={() => set(true)} />}
                 />
                 <Route path="settings/:part?" element={<SettingsPage />} />
-                {me.role === "admin" && (
-                  <Route path="admin" element={<Admin />} />
-                )}
                 <Route path="*" element={<Navigate to="/feed" replace />} />
               </Routes>
             </div>
-            {!messaging && location.pathname !== "/admin" && (
+            {!messaging && (
               <aside className="right">
                 <People small kind="discover" />
                 <Notifications small />

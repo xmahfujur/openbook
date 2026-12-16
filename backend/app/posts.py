@@ -28,7 +28,7 @@ from .models import (
     User,
 )
 from .profile_media import delete_post
-from .security import DB, Me, fail, now
+from .security import DB, Me, enabled, fail, now
 
 router = APIRouter()
 
@@ -163,6 +163,7 @@ def validate_images(db, owner, ids, pid=None):
 
 @router.post("/posts", status_code=201)
 def create(data: Publish, db: DB, me: Me):
+    enabled(db, "posting")
     if not (data.body.strip() or data.images or data.original):
         fail("Write a post or add an image.", 422)
     if data.original:
@@ -354,6 +355,7 @@ def like_comment(cid: UUID, liked: bool, db: DB, me: Me):
 @router.post("/posts/{pid}/comments")
 def comment(pid: UUID, data: Reply, db: DB, me: Me, tasks: BackgroundTasks):
     p = readable(db, me, pid)
+    enabled(db, "comments")
     if p.comment_scope == "off" or (
         p.comment_scope == "friends"
         and p.author != me.id

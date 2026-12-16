@@ -1,15 +1,43 @@
 import logging
+from pathlib import Path
 
 from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-from . import admin, auth, community, media, messages, posts, push, realtime, stories
+from . import (
+    admin,
+    auth,
+    community,
+    media,
+    messages,
+    office,
+    posts,
+    push,
+    realtime,
+    stories,
+)
 from .config import settings
 from .security import guard
 
 app = FastAPI(title="OpenBook", debug=False)
+console = Path(__file__).parent / "console"
+app.mount("/workspace", StaticFiles(directory=console), name="workspace")
+
+
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+def console_home():
+    return FileResponse(
+        console / "index.html",
+        headers={
+            "X-Frame-Options": "DENY",
+            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+        },
+    )
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_origin],
@@ -33,6 +61,7 @@ async def headers(request, call_next):
         {
             "Cache-Control": "no-store",
             "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
             "Referrer-Policy": "no-referrer",
         }
     )
@@ -55,5 +84,5 @@ def health():
 
 app.add_api_websocket_route("/api/v1/messages/ws", realtime.updates)
 
-for module in (auth, community, posts, media, admin, messages, push, stories):
+for module in (auth, community, posts, media, admin, messages, push, stories, office):
     app.include_router(module.router, prefix="/api/v1", dependencies=[Depends(guard)])

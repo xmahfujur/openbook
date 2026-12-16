@@ -36,6 +36,7 @@ export { Composer };
 export type Post = {
   can_comment?: boolean;
   ai_label?: boolean;
+  sponsored?: boolean;
   photo_kind?: "avatar" | "cover" | null;
   photo_likes?: Record<string, { count: number; liked: boolean }>;
   id: string;
@@ -70,7 +71,13 @@ function Content({
       <div className="row">
         <By
           user={p.author}
-          sub={when(p.created_at)}
+          sub={
+            (p.sponsored
+              ? "Sponsored · "
+              : p.author.official
+                ? "Official · "
+                : "") + when(p.created_at)
+          }
           activity={
             p.photo_kind === "avatar"
               ? "updated their profile picture"
@@ -100,7 +107,9 @@ function Content({
           </button>
         )}
       </div>
-      {p.ai_label && <small className="aiDisclosure">Created or edited with AI</small>}
+      {p.ai_label && (
+        <small className="aiDisclosure">Created or edited with AI</small>
+      )}
       {p.body && <p className="bodyText">{p.body}</p>}
       {p.images.length > 0 && <PostGallery posts={[p]} linked={linked} />}
       {p.original && (

@@ -134,7 +134,12 @@ export function PostViewer({
               </button>
               <By
                 user={post.author}
-                sub={post.created_at ? when(post.created_at) : status}
+                sub={
+                  post.created_at
+                    ? (post.sponsored ? "Sponsored · " : "") +
+                      when(post.created_at)
+                    : status
+                }
               />
               <span className="viewerIndex" aria-live="polite">
                 {at + 1} / {ids.length}

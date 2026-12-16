@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .config import settings
 from .db import database
-from .models import Audit, LoginSession, User
+from .models import Audit, FeaturePause, Identity, LoginSession, User
 
 DB = Annotated[Session, Depends(database)]
 COOKIE = "__Host-openbook" if settings.production else "openbook"
@@ -58,12 +58,23 @@ def csrf(req: Request, res: Response):
     return digest("csrf:" + nonce)
 
 
+def console_request(req: Request):
+    if req.headers.get("origin") != settings.office_origin:
+        return False
+    return req.url.path.startswith(
+        ("/api/v1/office/", "/api/v1/admin/")
+    ) or req.url.path in ("/api/v1/auth/login", "/api/v1/auth/logout")
+
+
 def guard(req: Request):
     if req.method in ("GET", "OPTIONS", "HEAD"):
         return
     nonce = req.cookies.get(COOKIE) or req.cookies.get(NONCE)
     if (
-        req.headers.get("origin") != settings.frontend_origin
+        (
+            req.headers.get("origin") != settings.frontend_origin
+            and not console_request(req)
+        )
         or not nonce
         or not secrets.compare_digest(
             req.headers.get("x-csrf-token", "").encode(),
@@ -96,13 +107,43 @@ def current(req: Request, db: DB):
 Me = Annotated[User, Depends(current)]
 
 
-def require_admin(me: Me):
-    if me.role != "admin":
-        fail("Administrator access required", 403)
+def staff_role(user):
+    return "owner" if user.role == "admin" else user.staff_role
+
+
+def staff(me: Me, db: DB):
+    if (
+        not staff_role(me)
+        or me.official
+        or not db.scalar(select(Identity.verified).where(Identity.user_id == me.id))
+    ):
+        fail("Team access required.", 403)
     return me
 
 
-Admin = Annotated[User, Depends(require_admin)]
+Staff = Annotated[User, Depends(staff)]
+
+
+def permission(*roles):
+    def check(me: Staff):
+        if staff_role(me) not in ("owner", *roles):
+            fail("This role does not have permission.", 403)
+        return me
+
+    return check
+
+
+Moderator = Annotated[User, Depends(permission("moderator", "manager"))]
+Publisher = Annotated[User, Depends(permission("publisher", "manager"))]
+Owner = Annotated[User, Depends(permission())]
+
+
+def enabled(db, feature):
+    if db.get(FeaturePause, feature):
+        fail(
+            "OpenBook has temporarily paused " + feature + ". Please try again later.",
+            503,
+        )
 
 
 def limit(db, req, action, identifier, maximum):

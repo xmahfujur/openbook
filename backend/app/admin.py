@@ -23,7 +23,7 @@ from .models import (
     User,
 )
 from .profile_media import delete_post
-from .security import DB, Admin, fail
+from .security import DB, Moderator, fail, staff_role
 from .stories import available
 from .stories import remove as remove_story
 
@@ -31,7 +31,7 @@ router = APIRouter(prefix="/admin")
 
 
 @router.get("")
-def dashboard(db: DB, me: Admin, q: str = "", offset: int = 0):
+def dashboard(db: DB, me: Moderator, q: str = "", offset: int = 0):
     users = db.execute(
         select(User, Profile)
         .join(Profile)
@@ -60,6 +60,15 @@ def dashboard(db: DB, me: Admin, q: str = "", offset: int = 0):
         .order_by(Report.created_at)
         .limit(40)
     ).all()
+    attachments = {}
+    ids = [p.id for _, _, p in reports if p]
+    if ids:
+        for pid, aid in db.execute(
+            select(Attachment.post_id, Attachment.asset_id)
+            .where(Attachment.post_id.in_(ids))
+            .order_by(Attachment.position)
+        ):
+            attachments.setdefault(pid, []).append(aid)
     return dict(
         stats=dict(
             members=count(db, User, User.status == "active"),
@@ -79,6 +88,8 @@ def dashboard(db: DB, me: Admin, q: str = "", offset: int = 0):
                 **values(u, "id username role status"),
                 name=f"{p.first_name} {p.last_name}",
                 verified=u.blue_badge,
+                official=u.official,
+                staff_role=staff_role(u),
             )
             for u, p in users
         ],
@@ -86,13 +97,7 @@ def dashboard(db: DB, me: Admin, q: str = "", offset: int = 0):
             dict(
                 username=u.username,
                 body=p.body if p else None,
-                images=list(
-                    db.scalars(
-                        select(Attachment.asset_id).where(Attachment.post_id == p.id)
-                    )
-                )
-                if p
-                else [],
+                images=attachments.get(r.post_id, []),
                 **values(r, "id subject reason post_id"),
             )
             for r, u, p in reports
@@ -102,13 +107,20 @@ def dashboard(db: DB, me: Admin, q: str = "", offset: int = 0):
             for m in db.scalars(
                 select(Moderation).order_by(Moderation.created_at.desc()).limit(50)
             )
-        ],
+        ]
+        if staff_role(me) in ("owner", "manager")
+        else [],
         audit=[
             values(a, "actor event created_at")
             for a in db.scalars(
-                select(Audit).order_by(Audit.created_at.desc()).limit(50)
+                select(Audit)
+                .where(Audit.actor.is_not(None))
+                .order_by(Audit.created_at.desc())
+                .limit(50)
             )
-        ],
+        ]
+        if me.role == "admin"
+        else [],
     )
 
 
@@ -127,7 +139,7 @@ def public_content(kind, viewer):
 
 
 @router.get("/content")
-def content(kind: ContentKind, db: DB, me: Admin, q: str = "", offset: int = 0):
+def content(kind: ContentKind, db: DB, me: Moderator, q: str = "", offset: int = 0):
     model, stmt = public_content(kind, me.id)
     body = Story.caption if kind == "story" else model.body
     term = q.strip().lstrip("@").lower()
@@ -171,7 +183,7 @@ def content(kind: ContentKind, db: DB, me: Admin, q: str = "", offset: int = 0):
 
 
 @router.delete("/content/{kind}/{uid}")
-def remove_content(kind: ContentKind, uid: UUID, db: DB, me: Admin):
+def remove_content(kind: ContentKind, uid: UUID, db: DB, me: Moderator):
     model, stmt = public_content(kind, me.id)
     row = db.scalar(stmt.where(model.id == uid).with_for_update(of=model))
     if not row:
@@ -199,7 +211,7 @@ def moderate(
     action: Literal["suspend", "restore", "remove", "resolve", "verify", "unverify"],
     uid: UUID,
     db: DB,
-    me: Admin,
+    me: Moderator,
 ):
     pid = None
     if action in ("remove", "resolve"):
@@ -215,9 +227,16 @@ def moderate(
         subject = report.subject
     elif action in ("verify", "unverify"):
         user = db.get(User, uid, with_for_update=True)
-        if not user or (
-            action == "verify"
-            and (user.status != "active" or not db.get(Identity, uid).verified)
+        if staff_role(me) not in ("owner", "manager"):
+            fail("Only managers and the owner can change badges.", 403)
+        if (
+            not user
+            or user.official
+            or (staff_role(user) and me.role != "admin")
+            or (
+                action == "verify"
+                and (user.status != "active" or not db.get(Identity, uid).verified)
+            )
         ):
             fail("An active account with a confirmed email is required.", 409)
         subject = user.id
@@ -226,7 +245,8 @@ def moderate(
         user = db.get(User, uid, with_for_update=True)
         if (
             not user
-            or user.role == "admin"
+            or staff_role(user)
+            or user.official
             or user.status != ("active" if action == "suspend" else "suspended")
         ):
             fail("Operation unavailable.", 409)

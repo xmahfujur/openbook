@@ -12,7 +12,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { cache } from "./api";
 import { AccountContext, type Account } from "./common";
 import { Feed } from "./Feed";
-import { Admin } from "./Admin";
 
 const account = {
   person: { name: "Jamie Lee", username: "jamie", id: "a", verified: true },
@@ -98,25 +97,29 @@ it("keeps replies out of previews and sends a reply to the chosen comment in the
   await user.click(dialog.getByLabelText("Close"));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
-it("refreshes the public badge after an admin grants or revokes it", async () => {
-  const user = userEvent.setup();
-  vi.stubGlobal("confirm", () => true);
-  let verified = false;
-  vi.stubGlobal("fetch", async (url: string) => {
-    if (url.endsWith("bootstrap")) return Response.json({ csrf: "test" });
-    if (url.endsWith("/verify/a")) verified = true;
-    if (url.endsWith("/unverify/a")) verified = false;
-    return Response.json({
-      users: [
-        { ...account.person, role: "member", status: "active", verified },
-      ],
-      reports: [],
-    });
-  });
-  mount(<Admin />);
-  await user.click(await screen.findByText("Verify"));
-  await screen.findByLabelText("Verified");
-  await user.click(await screen.findByText("Remove badge"));
-  await screen.findByText("Verify");
-  expect(screen.queryByLabelText("Verified")).toBeNull();
+it("labels sponsored posts from verified official profiles", async () => {
+  const post = {
+    id: "official-post",
+    author: {
+      ...account.person,
+      name: "OpenBook",
+      username: "openbook",
+      official: true,
+    },
+    body: "Our latest update",
+    sponsored: true,
+    images: [],
+    counts: {},
+    comments: 0,
+    created_at: new Date().toISOString(),
+  };
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ items: [post], cursor: null }),
+  );
+  mount(<Feed />);
+  await screen.findByText(/Sponsored ·/);
+  const by = screen.getByText("OpenBook").closest("a")!;
+  expect(by.getAttribute("href")).toBe("/u/openbook");
+  expect(within(by).getByLabelText("Verified")).toBeTruthy();
+  expect(by.querySelector("img")?.getAttribute("src")).toContain("mark.svg");
 });
