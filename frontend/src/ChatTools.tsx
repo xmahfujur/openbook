@@ -1,3 +1,4 @@
+import { capture } from "./capture";
 import { useEffect, useRef, useState } from "react";
 import {
   FileText,
@@ -138,7 +139,7 @@ export function Recorder({
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
         throw Error(tr("Recording is unavailable in this browser."));
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await capture();
       if (!live.current || record.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;

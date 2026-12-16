@@ -1,3 +1,4 @@
+import { capture } from "./capture";
 import { useState, useRef, useEffect } from "react";
 import { api } from "./api";
 import { Radio } from "lucide-react";
@@ -37,13 +38,10 @@ export function OpenLive({
     };
     async function start() {
       if (host) {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-          video: {
-            width: { ideal: 640 },
-            height: { ideal: 360 },
-            frameRate: { ideal: 20 },
-          },
+        stream = await capture({
+          width: { ideal: 640 },
+          height: { ideal: 360 },
+          frameRate: { ideal: 20 },
         });
         if (stopped) return end();
         video.current!.srcObject = stream;

@@ -1,3 +1,4 @@
+import { capture } from "./capture";
 import { useEffect, useRef, useState } from "react";
 import { Phone, PhoneOff, Video, VideoOff, Mic, MicOff, X } from "lucide-react";
 import { api } from "./api";
@@ -19,7 +20,10 @@ type Call = {
   offer?: Offer;
   pc?: RTCPeerConnection;
   local?: MediaStream;
-  other?: MediaStream;
+  audio?: MediaStream;
+  camera?: MediaStream;
+  starting?: boolean;
+  muted?: boolean;
   timer?: number;
   ended?: boolean;
 };
@@ -31,8 +35,76 @@ function stop(c: Call) {
   c.ended = true;
   clearTimeout(c.timer);
   c.local?.getTracks().forEach((t) => t.stop());
-  c.other?.getTracks().forEach((t) => t.stop());
+  c.audio?.getTracks().forEach((t) => t.stop());
+  c.camera?.getTracks().forEach((t) => t.stop());
   c.pc?.close();
+}
+// Audio remains mounted even if the camera stops, or the two tracks have different stream IDs.
+export function CallSound({ stream }: { stream: MediaStream }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [blocked, setBlocked] = useState(false);
+  const [waiting, wait] = useState(false);
+  function play() {
+    const el = ref.current;
+    if (!el || el.srcObject !== stream) return;
+    el.muted = false;
+    void el
+      .play()
+      .then(() => {
+        if (el.srcObject === stream) setBlocked(false);
+      })
+      .catch(() => {
+        if (el.srcObject === stream) setBlocked(true);
+      });
+  }
+  useEffect(() => {
+    const el = ref.current!;
+    const track = stream.getAudioTracks()[0];
+    el.srcObject = stream;
+    const resume = () => {
+      if (!document.hidden && el.paused) play();
+    };
+    const interrupted = () => {
+      if (el.srcObject === stream && el.paused) setBlocked(true);
+    };
+    const status = () => {
+      wait(track.muted || track.readyState === "ended");
+      if (!track.muted) resume();
+    };
+    track.addEventListener("mute", status);
+    track.addEventListener("unmute", status);
+    track.addEventListener("ended", status);
+    document.addEventListener("visibilitychange", resume);
+    el.addEventListener("pause", interrupted);
+    el.addEventListener("error", interrupted);
+    play();
+    return () => {
+      track.removeEventListener("mute", status);
+      track.removeEventListener("unmute", status);
+      track.removeEventListener("ended", status);
+      document.removeEventListener("visibilitychange", resume);
+      el.removeEventListener("pause", interrupted);
+      el.removeEventListener("error", interrupted);
+      el.pause();
+      el.srcObject = null;
+    };
+  }, [stream]);
+  return (
+    <>
+      <audio
+        ref={ref}
+        className="callSound"
+        onPlaying={() => setBlocked(false)}
+      />
+      {blocked ? (
+        <button className="callFix" onClick={play}>
+          {tr("Enable sound")}
+        </button>
+      ) : (
+        waiting && <span role="status">{tr("Waiting for audio…")}</span>
+      )}
+    </>
+  );
 }
 function Media({
   stream,
@@ -44,6 +116,7 @@ function Media({
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const el = ref.current!;
+    el.muted = true;
     el.srcObject = stream;
     void el.play().catch(() => {});
     return () => {
@@ -53,7 +126,7 @@ function Media({
   return (
     <video
       controls={!local}
-      muted={local}
+      muted
       playsInline
       autoPlay
       className={local ? "myCamera" : "theirCamera"}
@@ -97,6 +170,50 @@ export function Calls({ self }: { self: Identity }) {
   const [muted, mute] = useState(false),
     [hidden, hide] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
+  const [, refresh] = useState(0);
+  const [micProblem, setMicProblem] = useState("");
+  const [switching, switchMic] = useState(false);
+  function watchMic(c: Call, track: MediaStreamTrack) {
+    const update = () => {
+      if (current.current !== c || !c.local?.getAudioTracks().includes(track))
+        return;
+      setMicProblem(
+        track.muted || track.readyState === "ended"
+          ? tr("Microphone interrupted.")
+          : "",
+      );
+    };
+    track.onended = track.onmute = track.onunmute = update;
+    update();
+  }
+  async function retryMic(c: Call) {
+    if (!c.pc || !c.local || switching) return;
+    const sender = c.pc.getSenders().find((s) => s.track?.kind === "audio");
+    if (!sender) return;
+    switchMic(true);
+    let stream: MediaStream | undefined;
+    try {
+      stream = await capture();
+      if (c.ended) return;
+      const track = stream.getAudioTracks()[0];
+      track.enabled = !c.muted;
+      await sender.replaceTrack(track);
+      if (c.ended) return;
+      c.local.getAudioTracks().forEach((t) => {
+        c.local!.removeTrack(t);
+        t.stop();
+      });
+      c.local.addTrack(track);
+      stream = undefined;
+      watchMic(c, track);
+      refresh((n) => n + 1);
+    } catch (error) {
+      if (!c.ended) setMicProblem((error as Error).message);
+    } finally {
+      stream?.getTracks().forEach((t) => t.stop());
+      if (!c.ended) switchMic(false);
+    }
+  }
   useEffect(() => {
     function finish(c: Call, kind?: "end" | "decline", notice = "") {
       if (c !== current.current) return;
@@ -116,35 +233,42 @@ export function Calls({ self }: { self: Identity }) {
       warn("");
       mute(false);
       hide(false);
+      switchMic(false);
+      setMicProblem("");
     }
     async function connect(c: Call) {
+      if (c.starting || c.ended) return;
+      c.starting = true;
       try {
-        set("Connecting…");
-        if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection)
+        set(
+          c.video ? "Starting microphone and camera…" : "Starting microphone…",
+        );
+        if (!window.RTCPeerConnection)
           throw Error(
             tr(
               "Calls need camera or microphone access in a supported browser.",
             ),
           );
-        const local = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-          video: c.video
-            ? { facingMode: "user", width: { ideal: 640 } }
-            : false,
-        });
+        const local = await capture(
+          c.video ? { facingMode: "user", width: { ideal: 640 } } : false,
+        );
         if (c.ended) {
           local.getTracks().forEach((t) => t.stop());
           return;
         }
         c.local = local;
+        watchMic(c, local.getAudioTracks()[0]);
+        set("Connecting…");
+        refresh((n) => n + 1);
         const iceServers = await api<RTCIceServer[]>("/chat/ice");
         if (c.ended) return;
         const pc = (c.pc = new RTCPeerConnection({ iceServers }));
-        pc.ontrack = (e) => {
-          if (!c.ended) {
-            c.other = e.streams[0];
-            set("Connecting…");
-          }
+        pc.ontrack = ({ track }) => {
+          if (c.ended) return;
+          // RTCTrackEvent.streams may be empty. Never replace an audio track with video.
+          if (track.kind === "audio") c.audio = new MediaStream([track]);
+          else if (c.video) c.camera = new MediaStream([track]);
+          refresh((n) => n + 1);
         };
         pc.onconnectionstatechange = () => {
           if (c.ended) return;
@@ -293,15 +417,33 @@ export function Calls({ self }: { self: Identity }) {
       }}
     >
       <div className="callStage" data-video={c.video}>
-        {c.other && <Media stream={c.other} />}
+        {c.camera && <Media stream={c.camera} />}
         {c.video && c.local && !hidden && <Media stream={c.local} local />}
         <div className="caller">
-          {(!c.video || !c.other) && <Avatar user={peer} />}
+          {(!c.video || !c.camera) && <Avatar user={peer} />}
           <strong>{peer.name}</strong>
           <small>
             {tr(c.video ? "Video call" : "Voice call")} · {tr(phase)}
           </small>
         </div>
+        {!incoming && (
+          <div className="callAudioControls">
+            {c.audio && <CallSound stream={c.audio} />}
+            {micProblem && (
+              <>
+                <span role="alert">{micProblem}</span>
+                <button
+                  className="callFix"
+                  disabled={switching || !c.pc}
+                  onClick={() => retryMic(c)}
+                >
+                  {tr("Reconnect microphone")}
+                </button>
+              </>
+            )}
+            {muted && <span>{tr("Microphone muted")}</span>}
+          </div>
+        )}
         <div className="callButtons">
           {incoming ? (
             <button aria-label={tr("Answer")} onClick={() => act("accept")}>
@@ -311,9 +453,11 @@ export function Calls({ self }: { self: Identity }) {
             <>
               <button
                 disabled={!c.local}
+                aria-pressed={muted}
                 aria-label={tr(muted ? "Unmute" : "Mute")}
                 onClick={() => {
                   c.local?.getAudioTracks().forEach((t) => (t.enabled = muted));
+                  c.muted = !muted;
                   mute(!muted);
                 }}
               >
@@ -322,6 +466,7 @@ export function Calls({ self }: { self: Identity }) {
               {c.video && (
                 <button
                   disabled={!c.local}
+                  aria-pressed={hidden}
                   aria-label={tr("Toggle camera")}
                   onClick={() => {
                     c.local

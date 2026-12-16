@@ -10,6 +10,14 @@ Open Messages. Use the key icon to reveal your private recovery key and store it
 - Use the microphone to record, stop and review a voice note. Use the photo or document button to attach a file. Tap a received attachment to decrypt it locally. Only open documents you trust.
 - Chat settings control your pin, theme and wallpaper. The disappearing timer applies to everyone for new messages sent after the change. Choose one minute, one hour, one day or one week. Expiry starts at send time. The API excludes expired items and files, then removes stored expired rows when the room list is fetched. Unsend and expiry cannot erase screenshots, downloads or backups.
 
+## Call audio
+
+OpenBook asks to use the microphone when you start or answer a voice call or record a voice note. Video calls and live broadcasts also request the camera. No access is requested when opening the inbox. Check both the browser's site permissions and your device's app permissions if access was denied.
+
+- If you see **Enable sound**, tap it to start playback. Check your call or media volume and connected headphones.
+- If your microphone is interrupted, select **Reconnect microphone**. OpenBook requests a new microphone track for the current call and preserves your mute setting.
+- Ending a call releases its tracks. The browser controls whether to remember permissions.
+
 ## Privacy and recovery
 
 Each browser keeps a private Curve25519 key in IndexedDB per account. Use trusted devices. Logging out leaves the chat key in browser storage so you can sign in again. Clearing site data removes it. Losing both the browser data and the recovery key loses access to the encrypted history. A compromised key puts past traffic at risk. If you suspect a compromise, reset the key on a clean browser and tell your contacts to check the new public key.

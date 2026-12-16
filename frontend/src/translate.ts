@@ -2,6 +2,25 @@ import { locale } from "./device";
 
 // Keys are UI copy. Member content and API identifiers stay unchanged.
 const bn: Record<string, string> = {
+  "Enable sound": "শব্দ চালু করুন",
+  "Microphone interrupted.": "মাইক্রোফোনের সংযোগে সমস্যা হয়েছে।",
+  "Microphone muted": "মাইক্রোফোন বন্ধ আছে",
+  "Reconnect microphone": "মাইক্রোফোন আবার চালু করুন",
+  "Waiting for audio…": "শব্দের অপেক্ষায়…",
+  "Starting microphone…": "মাইক্রোফোন চালু হচ্ছে…",
+  "Starting microphone and camera…": "মাইক্রোফোন ও ক্যামেরা চালু হচ্ছে…",
+  "Open OpenBook over HTTPS in Chrome or Safari to use your microphone.":
+    "মাইক্রোফোন ব্যবহার করতে Chrome বা Safari-তে HTTPS দিয়ে OpenBook খুলুন।",
+  "Allow microphone and camera access for OpenBook in your browser’s site settings and device permissions, then try again.":
+    "ব্রাউজারের সাইট সেটিংস ও ডিভাইসের অনুমতি থেকে OpenBook-এর জন্য মাইক্রোফোন ও ক্যামেরা চালু করে আবার চেষ্টা করুন।",
+  "Allow microphone access for OpenBook in your browser’s site settings and device permissions, then try again.":
+    "ব্রাউজারের সাইট সেটিংস ও ডিভাইসের অনুমতি থেকে OpenBook-এর জন্য মাইক্রোফোন চালু করে আবার চেষ্টা করুন।",
+  "Check that your microphone and camera are connected.":
+    "মাইক্রোফোন ও ক্যামেরার সংযোগ পরীক্ষা করুন।",
+  "No microphone found. Connect a microphone and try again.":
+    "মাইক্রোফোন পাওয়া যায়নি। সংযোগ দিয়ে আবার চেষ্টা করুন।",
+  "Your device may be busy. Close other calls or recordings and try again.":
+    "অন্য কোনো কল বা রেকর্ডিং চললে তা বন্ধ করে আবার চেষ্টা করুন।",
   "Feed order": "ফিডের ক্রম",
   Personalized: "আপনার পছন্দ অনুযায়ী",
   "Sign in with a passkey": "পাসকি দিয়ে লগ ইন করুন",
