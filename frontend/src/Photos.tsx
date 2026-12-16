@@ -1,3 +1,7 @@
+import { tr } from "./translate";
+import { useDevice } from "./device";
+import type { Post } from "./Feed";
+import { useLove } from "./Love";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -47,6 +51,7 @@ function Dialog({
       className="photoDialog"
       ref={ref}
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         close();
       }}
@@ -61,7 +66,7 @@ function Dialog({
     >
       <div className="photoTop">
         <strong>{title}</strong>
-        <button type="button" aria-label="Close" onClick={close}>
+        <button type="button" aria-label={tr("Close")} onClick={close}>
           <X />
         </button>
       </div>
@@ -85,10 +90,10 @@ export function Editor({
   const [audience, setAudience] = useState<string>();
   const title =
     mode === "avatar"
-      ? "Profile picture"
+      ? tr("Profile picture")
       : mode === "cover"
-        ? "Cover photo"
-        : "Edit photo";
+        ? tr("Cover photo")
+        : tr("Edit photo");
   const start = {
     ...initial,
     ratio: mode === "avatar" ? 1 : mode === "cover" ? 3 : 0,
@@ -155,13 +160,15 @@ export function Editor({
       }}
     >
       <div className="photoWorkspace">
-        {!image && !error && <span>Preparing photo…</span>}
+        {!image && !error && <span>{tr("Preparing photo…")}</span>}
         {image && (
           <canvas
             ref={canvas}
             tabIndex={0}
             className={mode === "avatar" ? "roundCrop" : ""}
-            aria-label="Crop preview. Drag or use arrow keys to move the photo."
+            aria-label={tr(
+              "Crop preview. Drag or use arrow keys to move the photo.",
+            )}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = {
@@ -208,9 +215,9 @@ export function Editor({
         )}
       </div>
       <div className="photoTools">
-        <p>Drag to position the photo. Use the slider to zoom.</p>
+        <p>{tr("Drag to position the photo. Use the slider to zoom.")}</p>
         <label>
-          Zoom{" "}
+          {tr("Zoom")}{" "}
           <input
             type="range"
             min="1"
@@ -224,18 +231,18 @@ export function Editor({
         <div className="photoBar">
           {mode === "photo" && (
             <select
-              aria-label="Crop shape"
+              aria-label={tr("Crop shape")}
               disabled={!image || busy}
               value={t.ratio}
               onChange={(e) =>
                 change({ ratio: Number(e.target.value), x: 0, y: 0, zoom: 1 })
               }
             >
-              <option value={0}>Original</option>
-              <option value={1}>Square</option>
-              <option value={0.8}>Portrait</option>
-              <option value={9 / 16}>Story (9:16)</option>
-              <option value={16 / 9}>Wide</option>
+              <option value={0}>{tr("Original")}</option>
+              <option value={1}>{tr("Square")}</option>
+              <option value={0.8}>{tr("Portrait")}</option>
+              <option value={9 / 16}>{tr("Story (9:16)")}</option>
+              <option value={16 / 9}>{tr("Wide")}</option>
             </select>
           )}
           <button
@@ -243,31 +250,31 @@ export function Editor({
             onClick={() => change({ turn: (t.turn + 1) % 4, x: 0, y: 0 })}
           >
             <RotateCw />
-            Rotate
+            {tr("Rotate")}
           </button>
           <button type="button" onClick={() => change(start)}>
-            Reset
+            {tr("Reset")}
           </button>
         </div>
         {mode !== "photo" && (
           <div className="profilePublish">
             <label>
-              Post this update to
+              {tr("Post this update to")}
               <select
-                aria-label="Photo update audience"
+                aria-label={tr("Photo update audience")}
                 value={audience ?? me.privacy.audience}
                 disabled={busy}
                 onChange={(e) => setAudience(e.target.value)}
               >
-                <option value="public">Everyone</option>
-                <option value="friends">Friends</option>
-                <option value="private">Only me</option>
+                <option value="public">{tr("Everyone")}</option>
+                <option value="friends">{tr("Friends")}</option>
+                <option value="private">{tr("Only me")}</option>
               </select>
             </label>
             <p>
-              Saving creates a post on your timeline.
+              {tr("Saving creates a post on your timeline.")}
               {mode === "cover"
-                ? " Your profile privacy also applies to the cover."
+                ? tr(" Your profile privacy also applies to the cover.")
                 : ""}
             </p>
           </div>
@@ -275,14 +282,15 @@ export function Editor({
         {mode !== "photo" && me.imgbb && <p>{hostingNote}</p>}
         {mode === "avatar" && (
           <p>
-            The full square photo is visible to members who can see your profile
-            picture.
+            {tr(
+              "The full square photo is visible to members who can see your profile picture.",
+            )}
           </p>
         )}
         {error && <p role="alert">{error}</p>}
         <div className="photoBar">
           <button type="button" disabled={busy} onClick={close}>
-            Cancel
+            {tr("Cancel")}
           </button>
           <button
             type="button"
@@ -290,7 +298,11 @@ export function Editor({
             disabled={!image || busy}
             onClick={apply}
           >
-            {busy ? "Saving…" : mode === "photo" ? "Apply crop" : "Save photo"}
+            {busy
+              ? tr("Saving…")
+              : mode === "photo"
+                ? tr("Apply crop")
+                : tr("Save photo")}
           </button>
         </div>
       </div>
@@ -315,7 +327,9 @@ export function Viewer({
   return (
     <Dialog
       title={
-        ids.length > 1 ? "Photo " + (at + 1) + " of " + ids.length : "Photo"
+        ids.length > 1
+          ? tr("Photo ") + (at + 1) + " of " + ids.length
+          : tr("Photo")
       }
       close={close}
       move={move}
@@ -324,20 +338,20 @@ export function Viewer({
         <img
           src={media(ids[at])}
           crossOrigin="use-credentials"
-          alt={"Photo " + (at + 1)}
+          alt={tr("Photo ") + (at + 1)}
         />
         {ids.length > 1 && (
           <>
             <button
               type="button"
-              aria-label="Previous photo"
+              aria-label={tr("Previous photo")}
               onClick={() => move(-1)}
             >
               <ChevronLeft />
             </button>
             <button
               type="button"
-              aria-label="Next photo"
+              aria-label={tr("Next photo")}
               onClick={() => move(1)}
             >
               <ChevronRight />
@@ -348,10 +362,10 @@ export function Viewer({
       {usePhoto && (
         <div className="photoBar photoReuse">
           <button type="button" onClick={() => usePhoto(ids[at], "avatar")}>
-            Use as profile picture
+            {tr("Use as profile picture")}
           </button>
           <button type="button" onClick={() => usePhoto(ids[at], "cover")}>
-            Use as cover
+            {tr("Use as cover")}
           </button>
         </div>
       )}
@@ -382,7 +396,11 @@ function Carousel({ children, count }: { children: ReactNode; count: number }) {
     });
   }
   return (
-    <div className="postCarousel" aria-label="Photo carousel" role="group">
+    <div
+      className="postCarousel"
+      aria-label={tr("Photo carousel")}
+      role="group"
+    >
       <div
         className="slideTrack"
         ref={track}
@@ -399,7 +417,7 @@ function Carousel({ children, count }: { children: ReactNode; count: number }) {
         <button
           className="pagePhoto backPhoto"
           type="button"
-          aria-label="Previous photo"
+          aria-label={tr("Previous photo")}
           onClick={() => jump(slide - 1)}
         >
           <ChevronLeft />
@@ -409,7 +427,7 @@ function Carousel({ children, count }: { children: ReactNode; count: number }) {
         <button
           className="pagePhoto nextPhoto"
           type="button"
-          aria-label="Next photo"
+          aria-label={tr("Next photo")}
           onClick={() => jump(slide + 1)}
         >
           <ChevronRight />
@@ -420,7 +438,7 @@ function Carousel({ children, count }: { children: ReactNode; count: number }) {
           <button
             key={i}
             type="button"
-            aria-label={"Go to photo " + (i + 1)}
+            aria-label={tr("Go to photo ") + (i + 1)}
             aria-pressed={slide === i}
             onClick={() => jump(i)}
           />
@@ -436,6 +454,7 @@ export type ViewerProps = {
   usePhoto?: (photo: string, mode: "avatar" | "cover") => void;
 };
 export function Gallery({
+  posts = [],
   initial,
   renderViewer,
   layout,
@@ -447,6 +466,7 @@ export function Gallery({
   alt: string;
   own?: boolean;
   layout?: Layout;
+  posts?: Post[];
   initial?: number;
   renderViewer?: (props: ViewerProps) => ReactNode;
 }) {
@@ -456,12 +476,24 @@ export function Gallery({
     mode: "avatar" | "cover";
   }>();
   const me = useMe();
+  const love = useLove(posts);
+  const saver = useDevice("saver") === "on";
+  const [loaded, load] = useState(false);
+  if (saver && !loaded && at === undefined)
+    return (
+      <button className="loadPhotos" onClick={() => load(true)}>
+        <ImagePlus />
+        {tr("Load photos (")}
+        {ids.length})
+      </button>
+    );
   const tiles = ids.map((id, i) => (
     <button
       type="button"
       key={id}
-      onClick={() => set(i)}
-      aria-label={"View photo " + (i + 1)}
+      className="loveTile"
+      onClick={(e) => love.activate(e, id, () => set(i))}
+      aria-label={tr("View photo ") + (i + 1)}
     >
       <img
         crossOrigin="use-credentials"
@@ -469,10 +501,12 @@ export function Gallery({
         src={media(id)}
         alt={alt}
       />
+      {love.heart(id)}
     </button>
   ));
   return (
     <>
+      {love.notice}
       {layout === "carousel" && ids.length > 1 ? (
         <Carousel count={ids.length}>{tiles}</Carousel>
       ) : (
@@ -524,7 +558,7 @@ export function Preview({ photo }: { photo: Photo }) {
   }, [photo]);
   return (
     <img
-      alt="Photo preview"
+      alt={tr("Photo preview")}
       crossOrigin={typeof photo === "string" ? "use-credentials" : undefined}
       src={typeof photo === "string" ? media(photo) : url || undefined}
     />
@@ -543,7 +577,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
     if (!files.length) return;
     if (replaceIndex === undefined && photos.length + files.length > max) {
       input.value = "";
-      report("Select up to " + max + " photos.");
+      report(tr("Select up to ") + max + " photos.");
       return;
     }
     prepare(true);
@@ -581,6 +615,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
   }
   return {
     photos,
+    restore: set,
     preparing,
     add,
     swap,
@@ -608,10 +643,10 @@ export function usePhotos(existing: string[] = [], max = 1) {
       photos.length < max && (
         <label className="pick photoPick">
           <ImagePlus />
-          {label || (max > 1 ? "Photo" : null)}
+          {label || (max > 1 ? tr("Photo") : null)}
           <input
             type="file"
-            aria-label="Add photo"
+            aria-label={tr("Add photo")}
             multiple={max > 1}
             disabled={busy || preparing}
             accept={formats}
@@ -623,7 +658,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
       <>
         {preparing && (
           <p role="status" className="preparingPhoto">
-            Preparing photos…
+            {tr("Preparing photos…")}
           </p>
         )}
         {error && <p role="alert">{error}</p>}
@@ -636,11 +671,11 @@ export function usePhotos(existing: string[] = [], max = 1) {
                   {max > 1 && me.media && (
                     <label className="pick replaceTile">
                       <ImagePlus />
-                      Replace
+                      {tr("Replace")}
                       <input
                         type="file"
                         accept={formats}
-                        aria-label={"Replace photo " + (i + 1)}
+                        aria-label={tr("Replace photo ") + (i + 1)}
                         disabled={busy || preparing}
                         onChange={(e) => void add(e.currentTarget, i)}
                       />
@@ -651,7 +686,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
                       <button
                         type="button"
                         disabled={busy || preparing}
-                        aria-label={"Move photo " + (i + 1) + " left"}
+                        aria-label={tr("Move photo ") + (i + 1) + " left"}
                         onClick={() => swap(i, i - 1)}
                       >
                         <ChevronLeft />
@@ -661,7 +696,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
                       <button
                         type="button"
                         disabled={busy || preparing}
-                        aria-label={"Crop photo " + (i + 1)}
+                        aria-label={tr("Crop photo ") + (i + 1)}
                         onClick={() => edit(i)}
                       >
                         <Crop />
@@ -670,7 +705,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
                     <button
                       type="button"
                       disabled={busy || preparing}
-                      aria-label={"Remove photo " + (i + 1)}
+                      aria-label={tr("Remove photo ") + (i + 1)}
                       onClick={() => {
                         set(photos.filter((_, j) => j !== i));
                         report("");

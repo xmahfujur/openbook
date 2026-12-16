@@ -1,3 +1,4 @@
+import { tr } from "./translate";
 import {
   BookOpen,
   Camera,
@@ -51,7 +52,7 @@ export function TopicPicker({
   disabled?: boolean;
 }) {
   return (
-    <div role="group" aria-label="Interests" className="topicGrid">
+    <div role="group" aria-label={tr("Interests")} className="topicGrid">
       {options.map((name) => {
         const Icon = icons[name] || Sparkles;
         const chosen = topics.includes(name);
@@ -68,7 +69,7 @@ export function TopicPicker({
             }
           >
             <Icon />
-            <span>{name}</span>
+            <span>{tr(name)}</span>
             {chosen && <Check className="topicCheck" />}
           </button>
         );

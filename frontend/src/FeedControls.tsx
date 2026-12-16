@@ -1,3 +1,4 @@
+import { tr } from "./translate";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Minus, Check } from "lucide-react";
@@ -53,14 +54,14 @@ export function useFeedFeedback() {
     notice: mutation.error ? (
       <div role="alert" className="feedbackNote">
         {mutation.error.message}
-        <button onClick={() => mutation.reset()}>Dismiss</button>
+        <button onClick={() => mutation.reset()}>{tr("Dismiss")}</button>
       </div>
     ) : (
       last && (
         <div className="feedbackNote" role="status">
           {last.choice === "more"
-            ? "We’ll show more like this."
-            : "We’ll show fewer like this."}
+            ? tr("We’ll show more like this.")
+            : tr("We’ll show fewer like this.")}
           <button
             disabled={mutation.isPending}
             onClick={() => {
@@ -70,9 +71,9 @@ export function useFeedFeedback() {
               );
             }}
           >
-            Undo
+            {tr("Undo")}
           </button>
-          <button onClick={() => remember(undefined)}>Done</button>
+          <button onClick={() => remember(undefined)}>{tr("Done")}</button>
         </div>
       )
     ),
@@ -89,8 +90,8 @@ export function Why({
   if (!post.reason || post.reason === "own") return null;
   return (
     <details className="rankingReason">
-      <summary>Why this post?</summary>
-      <p>{reasons[post.reason] || reasons.recent}</p>
+      <summary>{tr("Why this post?")}</summary>
+      <p>{tr(reasons[post.reason] || reasons.recent)}</p>
       <div className="row wrap">
         {(["more", "less"] as const).map((choice) => (
           <button
@@ -112,7 +113,9 @@ export function Why({
             ) : (
               <Minus />
             )}
-            {choice === "more" ? "Show more like this" : "Show less like this"}
+            {choice === "more"
+              ? tr("Show more like this")
+              : tr("Show less like this")}
           </button>
         ))}
       </div>
@@ -146,10 +149,11 @@ export function Interests({ onDone }: { onDone?: () => void }) {
   if (!data) return <State error={error} />;
   return (
     <section className="interestPanel">
-      <h3>Choose your interests</h3>
+      <h3>{tr("Choose your interests")}</h3>
       <p>
-        Pick topics you’d like to see in your feed. You can change these anytime
-        in Settings.
+        {tr(
+          "Pick topics you’d like to see in your feed. You can change these anytime in Settings.",
+        )}
       </p>
       <TopicPicker
         options={data.options}
@@ -161,15 +165,16 @@ export function Interests({ onDone }: { onDone?: () => void }) {
         }}
       />
       <p>
-        Only you can see your picks. Reactions, saves, comments and shares also
-        guide your feed.
+        {tr(
+          "Only you can see your picks. Reactions, saves, comments and shares also guide your feed.",
+        )}
       </p>
       {save.error && <p role="alert">{save.error.message}</p>}
       {save.isSuccess && (
         <p role="status">
           {save.variables
-            ? "Learning reset. Choose topics to start again."
-            : "Interests saved."}
+            ? tr("Learning reset. Choose topics to start again.")
+            : tr("Interests saved.")}
         </p>
       )}
       <div className="row wrap">
@@ -179,13 +184,15 @@ export function Interests({ onDone }: { onDone?: () => void }) {
             onClick={() => {
               if (
                 confirm(
-                  "Clear interests and feed feedback? Your likes, saves, shares and comments will stay.",
+                  tr(
+                    "Clear interests and feed feedback? Your likes, saves, shares and comments will stay.",
+                  ),
                 )
               )
                 save.mutate(true);
             }}
           >
-            Reset learning
+            {tr("Reset learning")}
           </button>
         )}
         <button
@@ -193,7 +200,7 @@ export function Interests({ onDone }: { onDone?: () => void }) {
           disabled={save.isPending || topics.length === 0}
           onClick={() => save.mutate(false)}
         >
-          {save.isPending ? "Saving…" : "Save interests"}
+          {save.isPending ? tr("Saving…") : tr("Save interests")}
         </button>
       </div>
     </section>

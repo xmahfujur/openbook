@@ -1,4 +1,7 @@
+import { tr } from "./translate";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useSwipe, SheetGrip } from "./Experience";
+import { useDevice } from "./device";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -63,6 +66,8 @@ export function Sheet({
       ref={ref}
       aria-label={title}
       onCancel={(e) => {
+        // A file picker also emits cancel when dismissed. Keep the draft open.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         if (!busy) close();
       }}
@@ -70,11 +75,12 @@ export function Sheet({
         if (e.target === ref.current && !busy) close();
       }}
     >
+      {!viewer && !customHeader && <SheetGrip close={close} busy={busy} />}
       <div className={viewer ? "stage" : "sheetBody"}>
         {!viewer && !customHeader && (
           <div className="sheetTitle">
             <h3>{title}</h3>
-            <button disabled={busy} onClick={close} aria-label="Close">
+            <button disabled={busy} onClick={close} aria-label={tr("Close")}>
               <X />
             </button>
           </div>
@@ -92,29 +98,33 @@ function Viewers({ id }: { id: string }) {
   );
   return (
     <div className="viewList">
-      <strong>Viewed by</strong>
+      <strong>{tr("Viewed by")}</strong>
       {!data
-        ? error?.message || "Loading…"
+        ? error?.message || tr("Loading…")
         : data.length === 0
           ? offset
-            ? "No more views."
-            : "No views yet."
+            ? tr("No more views.")
+            : tr("No views yet.")
           : data.map(({ person, liked }) => (
               <div key={person.id} className="row">
                 <Avatar user={person} />
                 {person.name}
                 <Badge user={person} />
                 {liked && (
-                  <Heart aria-label="Liked" fill="#fc416e" color="#fc416e" />
+                  <Heart
+                    aria-label={tr("Liked")}
+                    fill="#fc416e"
+                    color="#fc416e"
+                  />
                 )}
               </div>
             ))}
       <div className="row">
         {offset > 0 && (
-          <button onClick={() => set(offset - 50)}>Previous</button>
+          <button onClick={() => set(offset - 50)}>{tr("Previous")}</button>
         )}
         {data?.length === 50 && (
-          <button onClick={() => set(offset + 50)}>More</button>
+          <button onClick={() => set(offset + 50)}>{tr("More")}</button>
         )}
       </div>
     </div>
@@ -148,7 +158,7 @@ function Slide({
     [viewers, toggle] = useState(false),
     [busy, wait] = useState(false),
     [error, report] = useState("");
-  const touch = useRef<number | null>(null);
+  const swipe = useSwipe(step, viewers || busy);
   const index = sequence.findIndex((s) => s.id === item.id);
   const stopped = paused || hidden || !ready || busy || viewers || !!error;
   useEffect(() => {
@@ -185,7 +195,7 @@ function Slide({
     return () => window.removeEventListener("keydown", onKey);
   }, [step, viewers]);
   async function act() {
-    if (mine && !confirm("Delete this story?")) return;
+    if (mine && !confirm(tr("Delete this story?"))) return;
     wait(true);
     report("");
     try {
@@ -211,28 +221,17 @@ function Slide({
     }
   }
   return (
-    <div
-      className={"slide tone " + item.color}
-      onTouchStart={(e) => {
-        touch.current = viewers ? null : e.touches[0].clientX;
-      }}
-      onTouchEnd={(e) => {
-        if (touch.current === null) return;
-        const dx = e.changedTouches[0].clientX - touch.current;
-        if (Math.abs(dx) > 45) step(dx < 0 ? 1 : -1);
-        touch.current = null;
-      }}
-    >
+    <div className={"slide tone " + item.color} {...swipe}>
       {!failed && item.photo && (
         <img
           className="storyPhoto"
           src={base + path + "/photo"}
           crossOrigin="use-credentials"
-          alt={"Story by " + item.author.name}
+          alt={tr("Story by ") + item.author.name}
           onLoad={() => show(true)}
           onError={() => {
             fail(true);
-            report("Photo unavailable.");
+            report(tr("Photo unavailable."));
           }}
         />
       )}
@@ -255,21 +254,21 @@ function Slide({
         <Link to={"/u/" + item.author.username} onClick={close}>
           <Avatar user={item.author} />
           <span>
-            {mine ? "Your story" : item.author.name}
+            {mine ? tr("Your story") : item.author.name}
             {!mine && <Badge user={item.author} />}
             <small>
               {when(item.created_at)} ·{" "}
-              {item.audience === "private" ? "Only me" : item.audience}
+              {item.audience === "private" ? tr("Only me") : tr(item.audience)}
             </small>
           </span>
         </Link>
         <button
-          aria-label={paused ? "Play" : "Pause"}
+          aria-label={paused ? tr("Play") : tr("Pause")}
           onClick={() => pause(!paused)}
         >
           {paused ? <Play /> : <Pause />}
         </button>
-        <button aria-label="Close story" onClick={close}>
+        <button aria-label={tr("Close story")} onClick={close}>
           <X />
         </button>
       </div>
@@ -278,14 +277,14 @@ function Slide({
           className={"storyText" + (item.photo ? " caption" : "")}
           onClick={() => pause(!paused)}
         >
-          {ready ? item.caption : "Loading photo…"}
+          {ready ? item.caption : tr("Loading photo…")}
         </div>
       )}
       <div className="stepZones">
-        <button aria-label="Previous story" onClick={() => step(-1)}>
+        <button aria-label={tr("Previous story")} onClick={() => step(-1)}>
           <ChevronLeft />
         </button>
-        <button aria-label="Next story" onClick={() => step(1)}>
+        <button aria-label={tr("Next story")} onClick={() => step(1)}>
           <ChevronRight />
         </button>
       </div>
@@ -296,18 +295,22 @@ function Slide({
           <>
             <button aria-expanded={viewers} onClick={() => toggle(!viewers)}>
               <Eye />
-              Viewers
+              {tr("Viewers")}
             </button>
-            <button aria-label="Delete story" disabled={busy} onClick={act}>
+            <button
+              aria-label={tr("Delete story")}
+              disabled={busy}
+              onClick={act}
+            >
               <Trash2 />
             </button>
           </>
         ) : (
           <>
-            {!error && <span>Author can see your view</span>}
+            {!error && <span>{tr("Author can see your view")}</span>}
             <button
               disabled={!ready || failed || busy}
-              aria-label={liked ? "Unlike story" : "Like story"}
+              aria-label={liked ? tr("Unlike story") : tr("Like story")}
               aria-pressed={liked}
               onClick={act}
             >
@@ -324,6 +327,7 @@ function Slide({
 }
 
 export function Stories({ zone }: { zone: "home" | "public" }) {
+  const saving = useDevice("saver") === "on";
   const user = useMe().person,
     create = useContext(CreateContext).story;
   const { data, error, refetch } = useData<Story[]>("/stories?zone=" + zone);
@@ -366,7 +370,7 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
     set(active[Math.max(0, pos)]);
   }
   return (
-    <section className="storyRow" aria-label="Stories">
+    <section className="storyRow" aria-label={tr("Stories")}>
       {ranked.map((setOfStories, i) => {
         const mine = i === 0,
           author = mine ? user : setOfStories[0].author;
@@ -386,9 +390,9 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
               aria-label={
                 mine
                   ? has
-                    ? "View your story"
-                    : "Create story"
-                  : "View story by " + author.name
+                    ? tr("View your story")
+                    : tr("Create story")
+                  : tr("View story by ") + author.name
               }
               onClick={() => {
                 if (!has) {
@@ -399,7 +403,7 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
                 set((first || setOfStories[0]).id);
               }}
             >
-              {preview?.photo && (
+              {!saving && preview?.photo && (
                 <img
                   loading="lazy"
                   className="storyThumb"
@@ -417,7 +421,11 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
               )}
               <Avatar user={author} />
               <span className="storyLabel">
-                {mine ? (has ? "Your story" : "Create story") : author.name}
+                {mine
+                  ? has
+                    ? tr("Your story")
+                    : tr("Create story")
+                  : author.name}
                 {!mine && <Badge user={author} />}
               </span>
               {has && setOfStories.length > 1 && (
@@ -427,7 +435,7 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
             {mine && (
               <button
                 className="addMoment"
-                aria-label="Add to story"
+                aria-label={tr("Add to story")}
                 onClick={create}
               >
                 <Plus />
@@ -437,10 +445,10 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
         );
       })}
       {error ? (
-        <button onClick={() => refetch()}>Retry stories</button>
+        <button onClick={() => refetch()}>{tr("Retry stories")}</button>
       ) : !data ? (
         <span className="storyLoading" role="status">
-          Loading stories…
+          {tr("Loading stories…")}
         </span>
       ) : (
         ranked.length === 1 && (
@@ -449,12 +457,12 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
             to={zone === "home" ? "/friends/discover" : "/feed"}
           >
             {zone === "home" ? <UserRoundPlus /> : <CirclePlus />}
-            {zone === "home" ? "Find friends" : "Home feed"}
+            {zone === "home" ? tr("Find friends") : tr("Home feed")}
           </Link>
         )
       )}
       {selected && (
-        <Sheet viewer title="Story" close={close}>
+        <Sheet viewer title={tr("Story")} close={close}>
           <Slide
             key={selected.id}
             item={selected}

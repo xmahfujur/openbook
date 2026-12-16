@@ -118,7 +118,7 @@ def account(db: DB, me: Me):
         "status": me.status,
         "email": db.get(Identity, me.id).email,
         "details": values(
-            p, "first_name last_name bio location website birthday avatar cover"
+            p, "first_name last_name bio location website birthday avatar cover profile_theme accent"
         ),
         "privacy": values(
             db.get(Privacy, me.id), "audience visibility friends requests discoverable"
@@ -185,6 +185,19 @@ def edit(data: Edit, db: DB, me: Me):
     save_unique(db)
 
 
+class ProfileStyle(Input):
+    profile_theme: Literal["classic", "aurora", "dots", "stripes"]
+    accent: Literal["blue", "violet", "teal", "rose", "amber", "indigo"]
+
+
+@router.put("/profile/style")
+def style(data: ProfileStyle, db: DB, me: Me):
+    p = db.get(Profile, me.id, with_for_update=True)
+    p.profile_theme = data.profile_theme
+    p.accent = data.accent
+    db.commit()
+
+
 class Photo(Input):
     image: UUID | None
     audience: Literal["public", "friends", "private"] | None = None
@@ -227,7 +240,7 @@ def profile(username: str, db: DB, me: Me):
     }
     if can(rules.visibility):
         result.update(
-            values(p, "bio location website cover"),
+            values(p, "bio location website cover profile_theme accent"),
             joined=other.created_at,
             followers=count(db, Follow, Follow.target == uid),
             posts=count(

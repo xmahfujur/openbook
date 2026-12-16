@@ -1,3 +1,5 @@
+import { locale } from "./device";
+import { tr } from "./translate";
 import { useEffect, useState } from "react";
 import { BellRing, Download } from "lucide-react";
 import { api } from "./api";
@@ -8,10 +10,23 @@ interface InstallEvent extends Event {
 }
 let installEvent: InstallEvent | undefined;
 export function setupApp() {
-  if ("serviceWorker" in navigator && window.isSecureContext)
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    const sync = () =>
+      void navigator.serviceWorker.ready
+        .then((reg) =>
+          reg.active?.postMessage({
+            type: "language",
+            value: locale() === "bn-BD" ? "bn" : "en",
+          }),
+        )
+        .catch(() => {});
+    window.addEventListener("openbook:device", sync);
+    navigator.serviceWorker.addEventListener("controllerchange", sync);
     void navigator.serviceWorker
       .register("/sw.js", { updateViaCache: "none" })
+      .then(sync)
       .catch(() => {});
+  }
   window.addEventListener("beforeinstallprompt", (e) => {
     installEvent = e as InstallEvent;
     window.dispatchEvent(new Event("installready"));
@@ -40,12 +55,13 @@ function Install() {
         set(undefined);
       }}
     >
-      <Download /> Install OpenBook
+      <Download /> {tr("Install OpenBook")}
     </button>
   ) : (
     <p>
-      On Android, open OpenBook in Chrome and choose <b>Add to Home screen</b>{" "}
-      in the menu, then <b>Install</b>.
+      {tr("On Android, open OpenBook in Chrome and choose")}{" "}
+      <b>{tr("Add to Home screen")}</b> {tr("in the menu, then")}{" "}
+      <b>{tr("Install")}</b>.
     </p>
   );
 }
@@ -82,7 +98,7 @@ export function DeviceAlerts() {
     }
     void check()
       .catch(() => {
-        if (!stopped) report("Could not check alerts. Try again.");
+        if (!stopped) report(tr("Could not check alerts. Try again."));
       })
       .finally(() => {
         if (!stopped) setBusy(false);
@@ -98,14 +114,18 @@ export function DeviceAlerts() {
     try {
       if (!enabled && (await Notification.requestPermission()) !== "granted") {
         report(
-          "Permission was not granted. You can still see alerts in OpenBook.",
+          tr(
+            "Permission was not granted. You can still see alerts in OpenBook.",
+          ),
         );
         return;
       }
       const reg = await navigator.serviceWorker.getRegistration();
       if (!reg?.active)
         throw new Error(
-          "OpenBook is still preparing notifications. Try again in a moment.",
+          tr(
+            "OpenBook is still preparing notifications. Try again in a moment.",
+          ),
         );
       let sub = await reg.pushManager.getSubscription();
       if (enabled) {
@@ -143,7 +163,7 @@ export function DeviceAlerts() {
       report(
         e instanceof Error
           ? e.message
-          : "Unable to change device alerts. Please retry.",
+          : tr("Unable to change device alerts. Please retry."),
       );
     } finally {
       setBusy(false);
@@ -151,23 +171,28 @@ export function DeviceAlerts() {
   }
   return (
     <section className="panel deviceAlerts">
-      <h4>Notifications on this device</h4>
+      <h4>{tr("Notifications on this device")}</h4>
       {!supported ? (
         <p>
-          Open this site in Chrome to enable phone or desktop notifications.
+          {tr(
+            "Open this site in Chrome to enable phone or desktop notifications.",
+          )}
         </p>
       ) : blocked ? (
         <p>
-          Notifications are blocked. Allow them in your browser’s site settings
-          and reopen OpenBook.
+          {tr(
+            "Notifications are blocked. Allow them in your browser’s site settings and reopen OpenBook.",
+          )}
         </p>
       ) : (
         <>
           <p>
             {enabled
-              ? "Alerts are on for this session."
-              : "Get alerts for messages and new activity, even when OpenBook is closed."}{" "}
-            Message contents stay hidden.
+              ? tr("Alerts are on for this session.")
+              : tr(
+                  "Get alerts for messages and new activity, even when OpenBook is closed.",
+                )}{" "}
+            {tr("Message contents stay hidden.")}
           </p>
           <button
             type="button"
@@ -177,10 +202,10 @@ export function DeviceAlerts() {
           >
             <BellRing />
             {busy
-              ? "Please wait…"
+              ? tr("Please wait…")
               : enabled
-                ? "Turn off notifications"
-                : "Enable notifications"}
+                ? tr("Turn off notifications")
+                : tr("Enable notifications")}
           </button>
           {enabled && (
             <button
@@ -192,7 +217,9 @@ export function DeviceAlerts() {
                 setBusy(true);
                 try {
                   await api("/push/test", "POST");
-                  setTest("Test sent. Check your device’s notification panel.");
+                  setTest(
+                    tr("Test sent. Check your device’s notification panel."),
+                  );
                 } catch (e) {
                   report((e as Error).message);
                 } finally {
@@ -200,7 +227,7 @@ export function DeviceAlerts() {
                 }
               }}
             >
-              Send test notification
+              {tr("Send test notification")}
             </button>
           )}
           {test && <p role="status">{test}</p>}

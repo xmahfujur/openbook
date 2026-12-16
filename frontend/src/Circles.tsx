@@ -1,3 +1,4 @@
+import { tr } from "./translate";
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CirclePlus, Pencil, Trash2 } from "lucide-react";
@@ -33,13 +34,13 @@ export function FriendsPicker({
     <div className="friendPick">
       <input
         type="search"
-        placeholder="Find a friend"
-        aria-label="Find a friend"
+        placeholder={tr("Find a friend")}
+        aria-label={tr("Find a friend")}
         value={q}
         onChange={(e) => search(e.target.value)}
       />
       <small>
-        {ids.length} of {max} selected
+        {ids.length} {tr("of")} {max} {tr("selected")}
       </small>
       {!friends ? (
         <State error={error} />
@@ -66,14 +67,14 @@ export function FriendsPicker({
               />
             </label>
           ))}
-          {!friends.length && <small>No matching friends.</small>}
+          {!friends.length && <small>{tr("No matching friends.")}</small>}
           {hasNextPage && (
             <button
               type="button"
               disabled={isFetchingNextPage}
               onClick={() => void fetchNextPage()}
             >
-              Load more friends
+              {tr("Load more friends")}
             </button>
           )}
         </div>
@@ -89,9 +90,9 @@ export function Circles() {
   return (
     <>
       <p>
-        Use a circle as your audience in Post settings. Changing membership also
-        changes access to earlier circle posts. Only you see the circle name and
-        list.
+        {tr(
+          "Use a circle as your audience in Post settings. Changing membership also changes access to earlier circle posts. Only you see the circle name and list.",
+        )}
       </p>
       {draft ? (
         <form
@@ -107,11 +108,11 @@ export function Circles() {
           }}
         >
           <label>
-            Circle name
+            {tr("Circle name")}
             <input
               required
               maxLength={50}
-              placeholder="Family, classmates, close friends…"
+              placeholder={tr("Family, classmates, close friends…")}
               value={draft.name || ""}
               onChange={(e) => set({ ...draft, name: e.target.value })}
             />
@@ -122,34 +123,38 @@ export function Circles() {
           />
           <div className="row">
             <button type="button" onClick={() => set(undefined)}>
-              Cancel
+              {tr("Cancel")}
             </button>
             <button className="accent" disabled={pending}>
-              Save circle
+              {tr("Save circle")}
             </button>
           </div>
         </form>
       ) : (
         <>
           <button className="accent" onClick={() => set({})}>
-            <CirclePlus /> New circle
+            <CirclePlus /> {tr("New circle")}
           </button>
           {data.map((c) => (
             <div className="spaceRow" key={c.id}>
               <div>
                 <b>{c.name}</b>
-                <small>{c.members.length} friends</small>
+                <small>
+                  {c.members.length} {tr("friends")}
+                </small>
               </div>
-              <button aria-label={"Edit " + c.name} onClick={() => set(c)}>
+              <button aria-label={tr("Edit ") + c.name} onClick={() => set(c)}>
                 <Pencil />
               </button>
               <button
                 disabled={pending}
-                aria-label={"Delete " + c.name}
+                aria-label={tr("Delete ") + c.name}
                 onClick={() => {
                   if (
                     confirm(
-                      "Delete this circle? Its posts become visible only to you.",
+                      tr(
+                        "Delete this circle? Its posts become visible only to you.",
+                      ),
                     )
                   )
                     run("/spaces/circles/" + c.id, "DELETE");

@@ -1,3 +1,4 @@
+import { tr } from "./translate";
 import { useEffect, useId, useRef, useState } from "react";
 import { ThumbsUp } from "lucide-react";
 
@@ -116,7 +117,11 @@ export function Totals({ counts }: { counts: Record<string, number> }) {
         .filter(([k, n]) => names[k] && n > 0)
         .sort((a, b) => b[1] - a[1])
         .map(([k, n]) => (
-          <span key={k} aria-label={names[k] + " " + n} title={names[k]}>
+          <span
+            key={k}
+            aria-label={tr(names[k]) + " " + n}
+            title={tr(names[k])}
+          >
             <Art kind={k} />
             {n}
           </span>
@@ -164,24 +169,26 @@ export function Reactions({
         disabled={pending}
         aria-expanded={open}
         aria-label={
-          value ? "Change reaction, " + names[value] : "React to post"
+          value
+            ? tr("Change reaction, ") + tr(names[value])
+            : tr("React to post")
         }
         onClick={() => toggle(!open)}
       >
-        {value ? <Art kind={value} /> : <ThumbsUp />}
-        <span>{value ? names[value] : "Like"}</span>
+        {value ? <Art key={value} kind={value} /> : <ThumbsUp />}
+        <span>{value ? tr(names[value]) : tr("Like")}</span>
       </button>
       {open && (
         <div
           role="group"
-          aria-label="Choose a reaction"
+          aria-label={tr("Choose a reaction")}
           className="reactionPalette"
         >
           {Object.entries(names).map(([k, name]) => (
             <button
               key={k}
               type="button"
-              aria-label={name}
+              aria-label={tr(name)}
               aria-pressed={value === k}
               onClick={() => {
                 choose(k === value ? "none" : k);
@@ -190,7 +197,7 @@ export function Reactions({
               }}
             >
               <Art kind={k} />
-              {name}
+              {tr(name)}
             </button>
           ))}
           {value && (
@@ -202,7 +209,7 @@ export function Reactions({
                 button.current?.focus();
               }}
             >
-              Remove reaction
+              {tr("Remove reaction")}
             </button>
           )}
         </div>

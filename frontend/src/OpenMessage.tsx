@@ -1,3 +1,6 @@
+import { locale } from "./device";
+import { tr } from "./translate";
+import { useCopy, draftKey, discardDraft, useDraftFiles } from "./drafts";
 import { Stories } from "./Stories";
 import { sharedPost } from "./postLinks";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -9,7 +12,8 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { ArrowLeft, MessageCircle, Send } from "lucide-react";
-import { Link, NavLink, useParams } from "react-router-dom";
+import { useSwipe } from "./Experience";
+import { Link, NavLink, useParams, useNavigate } from "react-router-dom";
 import { api, base, Failure } from "./api";
 import { Avatar, Badge, By, State, type Person, useMe, when } from "./common";
 import "./messages.css";
@@ -19,7 +23,8 @@ function MessageText({ body }: { body: string }) {
   const path = sharedPost(body);
   return path ? (
     <Link className="postInChat" to={path}>
-      {path.includes("?photo=") ? "View photo" : "View post"} on OpenBook ↗
+      {path.includes("?photo=") ? tr("View photo") : tr("View post")}{" "}
+      {tr("on OpenBook ↗")}
     </Link>
   ) : (
     body
@@ -118,13 +123,13 @@ export function useMessages(account?: string) {
 }
 
 function clock(time: string) {
-  return new Date(time).toLocaleTimeString(undefined, {
+  return new Date(time).toLocaleTimeString(locale(), {
     hour: "numeric",
     minute: "2-digit",
   });
 }
 function day(time: string) {
-  return new Date(time).toLocaleDateString(undefined, {
+  return new Date(time).toLocaleDateString(locale(), {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -138,7 +143,17 @@ export function OpenMessage({ live }: { live: boolean }) {
   const { data, error } = useQuery({
     queryKey: ["messages", account, "inbox"],
     queryFn: () => api<Conversation[]>("/messages"),
-    gcTime: 0,
+    gcTime: 60000,
+    staleTime: 4000,
+  });
+  const navigate = useNavigate();
+  const swipe = useSwipe((delta) => {
+    if (!data || !id) return;
+    const i = data.findIndex((c) => c.friend.id === id);
+    if (i < 0) return;
+    const target = data[i + delta];
+    if (target) navigate("/messages/" + target.friend.id, { replace: true });
+    else if (delta < 0) navigate("/messages");
   });
   const term = search.trim().toLowerCase();
   const contacts = data?.filter(({ friend }) =>
@@ -146,28 +161,28 @@ export function OpenMessage({ live }: { live: boolean }) {
   );
 
   return (
-    <section className={"panel messenger" + (id ? " inChat" : "")}>
+    <section {...swipe} className={"panel messenger" + (id ? " inChat" : "")}>
       <div className="inbox">
         <div className="inboxTop">
           <h3>OpenMessage</h3>
           <input
-            aria-label="Search friends"
-            placeholder="Search friends"
+            aria-label={tr("Search friends")}
+            placeholder={tr("Search friends")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <nav aria-label="Conversations">
+        <nav aria-label={tr("Conversations")}>
           {!term && <Stories zone="home" />}
           {!data || error ? (
             <State error={error} />
           ) : !data.length ? (
             <p>
-              Add a friend to start chatting.{" "}
-              <Link to="/friends/discover">Find people</Link>
+              {tr("Add a friend to start chatting.")}{" "}
+              <Link to="/friends/discover">{tr("Find people")}</Link>
             </p>
           ) : !contacts?.length ? (
-            <p>No matching friends.</p>
+            <p>{tr("No matching friends.")}</p>
           ) : (
             contacts.map(({ friend, unread, preview, sent, latest }) => (
               <NavLink
@@ -185,7 +200,7 @@ export function OpenMessage({ live }: { live: boolean }) {
                   <Badge user={friend} />
                   <small>
                     {preview
-                      ? (sent ? "You · " : "") + preview
+                      ? (sent ? tr("You · ") : "") + preview
                       : "@" + friend.username}
                   </small>
                 </span>
@@ -194,7 +209,7 @@ export function OpenMessage({ live }: { live: boolean }) {
                     <time title={when(latest)}>
                       {day(latest) === day(new Date().toISOString())
                         ? clock(latest)
-                        : new Date(latest).toLocaleDateString(undefined, {
+                        : new Date(latest).toLocaleDateString(locale(), {
                             month: "short",
                             day: "numeric",
                           })}
@@ -202,8 +217,9 @@ export function OpenMessage({ live }: { live: boolean }) {
                   )}
                   {unread > 0 && (
                     <span
+                      key={unread}
                       className="messageCount"
-                      aria-label={unread + " unread"}
+                      aria-label={unread + tr(" unread")}
                     >
                       {unread}
                     </span>
@@ -219,8 +235,8 @@ export function OpenMessage({ live }: { live: boolean }) {
       ) : (
         <div className="chatIntro">
           <MessageCircle />
-          <h3>Your conversations</h3>
-          <p>Choose a friend to start a private chat.</p>
+          <h3>{tr("Your conversations")}</h3>
+          <p>{tr("Choose a friend to start a private chat.")}</p>
         </div>
       )}
     </section>
@@ -232,8 +248,13 @@ function Chat({ id, live }: { id: string; live: boolean }) {
   const path = "/messages/" + encodeURIComponent(id);
   const valid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
   const client = useQueryClient();
-  const [draft, setDraft] = useState("");
+  const key = draftKey(account, id);
+  const {
+    copy: { text: draft },
+    save,
+  } = useCopy(key);
   const photos = usePhotos();
+  const recovery = useDraftFiles(key, photos.photos, photos.restore);
   const [bottom, setBottom] = useState(true);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -266,7 +287,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
         image: (await photos.upload())[0],
       }),
     onSuccess: () => {
-      setDraft("");
+      discardDraft(key);
       photos.clear();
       stick.current = true;
       setBottom(true);
@@ -319,7 +340,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
   const back = (
     <Link
       className="chatBack"
-      aria-label="Back to conversations"
+      aria-label={tr("Back to conversations")}
       to="/messages"
     >
       <ArrowLeft />
@@ -330,7 +351,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
       <div className="chatStatus">
         {back}
         {denied ? (
-          <p>This conversation is unavailable.</p>
+          <p>{tr("This conversation is unavailable.")}</p>
         ) : (
           <State error={error} />
         )}
@@ -340,7 +361,8 @@ function Chat({ id, live }: { id: string; live: boolean }) {
     if (
       (draft.trim() || photos.photos.length) &&
       !send.isPending &&
-      !photos.preparing
+      !photos.preparing &&
+      !recovery.loading
     )
       send.mutate(draft.trim());
   }
@@ -349,12 +371,12 @@ function Chat({ id, live }: { id: string; live: boolean }) {
       <div className="row chatHead">
         {back}
         <By user={latest.friend} />
-        {!live && <small role="status">Reconnecting…</small>}
+        {!live && <small role="status">{tr("Reconnecting…")}</small>}
       </div>
       <div
         className="chatLog"
         role="log"
-        aria-label="Messages"
+        aria-label={tr("Messages")}
         ref={log}
         onScroll={(e) => {
           const el = e.currentTarget;
@@ -371,7 +393,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
               void fetchNextPage();
             }}
           >
-            {isFetchingNextPage ? "Loading…" : "Earlier messages"}
+            {isFetchingNextPage ? tr("Loading…") : tr("Earlier messages")}
           </button>
         )}
         {!items.length && (
@@ -381,7 +403,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
               {latest.friend.name}
               <Badge user={latest.friend} />
             </h4>
-            <p>Send your first message below.</p>
+            <p>{tr("Send your first message below.")}</p>
           </div>
         )}
         {items.map((m, i) => {
@@ -393,7 +415,9 @@ function Chat({ id, live }: { id: string; live: boolean }) {
               )}
               <div className={mine ? "bubble mine" : "bubble"}>
                 <div>
-                  {m.image && <Gallery ids={[m.image]} alt="Chat photo" />}
+                  {m.image && (
+                    <Gallery ids={[m.image]} alt={tr("Chat photo")} />
+                  )}
                   {m.image && m.body === "📷 Photo" ? null : (
                     <MessageText body={m.body} />
                   )}
@@ -402,7 +426,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
                   <time title={when(m.created_at)}>{clock(m.created_at)}</time>
                   {mine &&
                     i === items.length - 1 &&
-                    (m.read_at ? " · Seen" : " · Sent")}
+                    (m.read_at ? tr(" · Seen") : tr(" · Sent"))}
                 </small>
               </div>
             </div>
@@ -416,7 +440,7 @@ function Chat({ id, live }: { id: string; live: boolean }) {
             log.current!.scrollTop = log.current!.scrollHeight;
           }}
         >
-          Jump to latest
+          {tr("Jump to latest")}
         </button>
       )}
       {error && (
@@ -431,11 +455,18 @@ function Chat({ id, live }: { id: string; live: boolean }) {
             markRead(unread);
           }}
         >
-          Retry read receipt
+          {tr("Retry read receipt")}
         </button>
       )}
       {send.error && <p role="alert">{send.error.message}</p>}
-      {photos.tray(send.isPending)}
+      {recovery.error && (
+        <p role="alert">
+          {tr(
+            "Couldn’t save or restore draft photos. Check attachments before sending.",
+          )}
+        </p>
+      )}
+      {photos.tray(send.isPending || recovery.loading)}
       <form
         className="chatForm"
         onSubmit={(e) => {
@@ -443,16 +474,16 @@ function Chat({ id, live }: { id: string; live: boolean }) {
           submit();
         }}
       >
-        {photos.pick(send.isPending)}
+        {photos.pick(send.isPending || recovery.loading)}
         <textarea
-          aria-label="Message"
-          placeholder="Write a message…"
+          aria-label={tr("Message")}
+          placeholder={tr("Write a message…")}
           rows={2}
           maxLength={2000}
           ref={input}
           value={draft}
           readOnly={send.isPending}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => save({ text: e.target.value })}
           onKeyDown={(e) => {
             if (
               e.key === "Enter" &&
@@ -467,11 +498,12 @@ function Chat({ id, live }: { id: string; live: boolean }) {
         <button
           type="submit"
           className="accent"
-          aria-label="Send message"
+          aria-label={tr("Send message")}
           disabled={
             (!draft.trim() && !photos.photos.length) ||
             send.isPending ||
-            photos.preparing
+            photos.preparing ||
+            recovery.loading
           }
         >
           <Send />

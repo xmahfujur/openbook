@@ -1,3 +1,5 @@
+import { tr } from "./translate";
+import { Language } from "./Preferences";
 import { postPath } from "./postLinks";
 import {
   useEffect,
@@ -38,31 +40,37 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Brand />
         <div className="intro">
           <h1>
-            Stay close to
+            {tr("Stay close to")}
             <br />
             <span>
-              your people.
+              {tr("your people.")}
               <svg viewBox="0 0 360 20" aria-hidden="true">
                 <path d="M4 17Q160 -9 354 13Q168 3 4 20Z" fill="#518afa" />
               </svg>
             </span>
           </h1>
           <p>
-            Share everyday moments and keep up with the people who matter most.
+            {tr(
+              "Share everyday moments and keep up with the people who matter most.",
+            )}
           </p>
         </div>
         <img
           className="scenery"
           src="/friends.png"
-          alt="Four friends together overlooking the bay"
+          alt={tr("Four friends together overlooking the bay")}
         />
       </aside>
       <main className="entryMain">
         <Brand />
-        <section className="authBox">{children}</section>
+        <section className="authBox">
+          {children}
+          <Language />
+        </section>
         <footer>
-          © {new Date().getFullYear()} OpenBook <Link to="/terms">Terms</Link>
-          <Link to="/privacy">Privacy</Link>
+          © {new Date().getFullYear()} OpenBook{" "}
+          <Link to="/terms">{tr("Terms")}</Link>
+          <Link to="/privacy">{tr("Privacy")}</Link>
         </footer>
       </main>
     </div>
@@ -91,7 +99,7 @@ export function Field({ label, icon, ...rest }: Props) {
         {secret && (
           <button
             type="button"
-            aria-label={show ? "Hide password" : "Show password"}
+            aria-label={show ? tr("Hide password") : tr("Show password")}
             onClick={() => toggle(!show)}
           >
             {show ? <EyeOff /> : <Eye />}
@@ -106,19 +114,22 @@ export function Password() {
   return (
     <>
       <Field
-        label="New password"
+        label={tr("New password")}
         type="password"
         name="password"
         autoComplete="new-password"
-        placeholder="Create a password"
+        placeholder={tr("Create a password")}
         minLength={12}
         maxLength={128}
         pattern={passwordRule}
-        title="Use 12–128 characters, uppercase, lowercase, number and symbol"
+        title={tr(
+          "Use 12–128 characters, uppercase, lowercase, number and symbol",
+        )}
       />
       <small>
-        Use 12–128 characters with upper and lowercase letters, a number and a
-        symbol.
+        {tr(
+          "Use 12–128 characters with upper and lowercase letters, a number and a symbol.",
+        )}
       </small>
     </>
   );
@@ -137,10 +148,10 @@ export function Result({ result }: { result: Delivery }) {
       <p role="status">{result.message}</p>
       {result.preview && (
         <a className="primary" href={result.preview}>
-          Open local email preview <ArrowRight />
+          {tr("Open local email preview")} <ArrowRight />
         </a>
       )}
-      <Link to="/login">Back to log in</Link>
+      <Link to="/login">{tr("Back to log in")}</Link>
     </div>
   );
 }
@@ -222,7 +233,7 @@ export function Auth() {
       return;
     }
     if (signup && !topics.length) {
-      setError("Select at least one interest.");
+      setError(tr("Select at least one interest."));
       return;
     }
     const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<
@@ -265,16 +276,16 @@ export function Auth() {
       wait(false);
     }
   }
-  const [heading, subtitle, action] = copy[path];
+  const [heading, subtitle, action] = copy[path].map((s) => tr(s));
   return (
     <Layout>
       <h2>
         {result
           ? signup
-            ? "Verify your email"
-            : "Next steps"
+            ? tr("Verify your email")
+            : tr("Next steps")
           : signup && step === 3
-            ? "What do you enjoy?"
+            ? tr("What do you enjoy?")
             : heading}
       </h2>
       {result ? (
@@ -282,27 +293,32 @@ export function Auth() {
           <Result result={result} />
           {signup && (
             <p>
-              After verifying your email, log in to add your profile picture,
-              cover photo and bio.
+              {tr(
+                "After verifying your email, log in to add your profile picture, cover photo and bio.",
+              )}
             </p>
           )}
-          {signup && <Link to="/resend">Request a new link</Link>}
+          {signup && <Link to="/resend">{tr("Request a new link")}</Link>}
         </>
       ) : (
         <>
           <p className="subtitle">
             {signup && step === 3
-              ? "Choose one or more topics to personalize your feed. You can change them in Settings."
+              ? tr(
+                  "Choose one or more topics to personalize your feed. You can change them in Settings.",
+                )
               : subtitle}
           </p>
           {signup && (
             <div className="steps">
-              <b>Step {step} of 3</b>{" "}
+              <b>
+                {tr("Step")} {step} {tr("of 3")}
+              </b>{" "}
               {step === 1
-                ? "Account details"
+                ? tr("Account details")
                 : step === 2
-                  ? "About you"
-                  : "Your interests"}
+                  ? tr("About you")
+                  : tr("Your interests")}
               <progress max="3" value={step} />
             </div>
           )}
@@ -310,26 +326,27 @@ export function Auth() {
             {login && (
               <>
                 <Field
-                  label="Email or username"
+                  label={tr("Email or username")}
                   icon="email"
                   name="identifier"
                   autoComplete="username"
                   maxLength={254}
-                  placeholder="Enter your email or username"
+                  placeholder={tr("Enter your email or username")}
                 />
                 <Field
-                  label="Password"
+                  label={tr("Password")}
                   type="password"
                   name="password"
                   autoComplete="current-password"
-                  placeholder="Enter your password"
+                  placeholder={tr("Enter your password")}
                   maxLength={128}
                 />
                 <div className="split">
                   <label>
-                    <input type="checkbox" name="remember" /> Remember me
+                    <input type="checkbox" name="remember" />{" "}
+                    {tr("Remember me")}
                   </label>
-                  <Link to="/forgot">Forgot password?</Link>
+                  <Link to="/forgot">{tr("Forgot password?")}</Link>
                 </div>
               </>
             )}
@@ -340,25 +357,25 @@ export function Auth() {
                     {["First", "Last"].map((word) => (
                       <Field
                         key={word}
-                        label={word + " name"}
+                        label={tr(word + " name")}
                         name={word.toLowerCase() + "_name"}
                         maxLength={50}
                         pattern={String.raw`(?=.*\S)[^<>]+`}
-                        placeholder={word + " name"}
+                        placeholder={tr(word + " name")}
                       />
                     ))}
                   </div>
                   <Field
-                    label="Username"
+                    label={tr("Username")}
                     icon="username"
                     name="username"
-                    placeholder="Choose a username"
+                    placeholder={tr("Choose a username")}
                     pattern="[a-z0-9_]{3,30}"
-                    title="3–30 lowercase letters, numbers or underscores"
+                    title={tr("3–30 lowercase letters, numbers or underscores")}
                     maxLength={30}
                   />
                   <Field
-                    label="Email address"
+                    label={tr("Email address")}
                     icon="email"
                     name="email"
                     type="email"
@@ -375,40 +392,47 @@ export function Auth() {
                 <div className="stack">
                   <Field
                     type="date"
-                    label="Date of birth"
+                    label={tr("Date of birth")}
                     name="birthday"
                     min={dateLimit(120)}
                     max={dateLimit(age)}
                   />
-                  <small>Private to you. You must be at least {age}.</small>
+                  <small>
+                    {tr("Private to you. You must be at least")} {age}.
+                  </small>
                   <Field
                     type="tel"
-                    label="Mobile number (optional)"
+                    label={tr("Mobile number (optional)")}
                     placeholder="+880…"
                     name="mobile"
                     required={false}
                     pattern={String.raw`\+[1-9][0-9]{7,14}`}
-                    title="Include country code, e.g. +880 followed by your number, without spaces"
+                    title={tr(
+                      "Include country code, e.g. +880 followed by your number, without spaces",
+                    )}
                   />
                   <label>
-                    Gender (optional)
+                    {tr("Gender (optional)")}
                     <select name="gender">
-                      <option value="">Select gender</option>
+                      <option value="">{tr("Select gender")}</option>
                       {["Woman", "Man", "Non-binary", "Prefer not to say"].map(
                         (g) => (
-                          <option key={g}>{g}</option>
+                          <option key={g} value={g}>
+                            {tr(g)}
+                          </option>
                         ),
                       )}
                     </select>
                   </label>
                   <label>
-                    <input type="checkbox" required name="terms" /> I accept the{" "}
+                    <input type="checkbox" required name="terms" />{" "}
+                    {tr("I accept the")}{" "}
                     <Link to="/terms" target="_blank">
-                      Terms
+                      {tr("Terms")}
                     </Link>{" "}
-                    and{" "}
+                    {tr("and")}{" "}
                     <Link to="/privacy" target="_blank">
-                      Privacy Policy
+                      {tr("Privacy Policy")}
                     </Link>
                     .
                   </label>
@@ -432,18 +456,19 @@ export function Auth() {
                       cache.refetchQueries({ queryKey: ["config"] })
                     }
                   >
-                    Reload interests
+                    {tr("Reload interests")}
                   </button>
                 )}
                 <small>
-                  Only you can see these choices. Next, verify your email to set
-                  up your photos.
+                  {tr(
+                    "Only you can see these choices. Next, verify your email to set up your photos.",
+                  )}
                 </small>
               </>
             )}
             {["forgot", "resend"].includes(path) && (
               <Field
-                label="Email address"
+                label={tr("Email address")}
                 name="email"
                 type="email"
                 icon="email"
@@ -453,30 +478,32 @@ export function Auth() {
             {path === "reset" && <Password />}
             <Notice text={error} />
             {error && (login || path === "verify") && (
-              <Link to="/resend">Request a verification link</Link>
+              <Link to="/resend">{tr("Request a verification link")}</Link>
             )}
             <button
               className="primary"
               disabled={busy || (signup && step === 3 && !topics.length)}
             >
               {busy
-                ? "Connecting…"
+                ? tr("Connecting…")
                 : signup && step < 3
-                  ? "Continue"
+                  ? tr("Continue")
                   : reactivate
-                    ? "Reactivate and log in"
+                    ? tr("Reactivate and log in")
                     : action}{" "}
               {signup && step === 3 ? <Check /> : <ArrowRight />}
             </button>
             {busy && (
-              <small>Starting the server can take up to a minute.</small>
+              <small>
+                {tr("Starting the server can take up to a minute.")}
+              </small>
             )}
           </form>
           {login ? (
             <>
-              <div className="divider">or</div>
+              <div className="divider">{tr("or")}</div>
               <Link className="outline" to="/register">
-                <UserRoundPlus /> Create new account
+                <UserRoundPlus /> {tr("Create new account")}
               </Link>
             </>
           ) : (
@@ -489,14 +516,16 @@ export function Auth() {
                     setError("");
                   }}
                 >
-                  <ArrowLeft /> Back
+                  <ArrowLeft /> {tr("Back")}
                 </button>
               ) : signup ? (
-                "Already have an account? "
+                tr("Already have an account? ")
               ) : (
                 ""
               )}
-              <Link to="/login">{signup ? "Log in" : "Back to log in"}</Link>
+              <Link to="/login">
+                {signup ? tr("Log in") : tr("Back to log in")}
+              </Link>
             </div>
           )}
         </>
@@ -508,68 +537,61 @@ export function Legal({ privacy }: { privacy: boolean }) {
   return (
     <Layout>
       <ShieldCheck size={36} color="#2163ef" />
-      <h2>{privacy ? "Privacy Policy" : "Terms of use"}</h2>
+      <h2>{privacy ? tr("Privacy Policy") : tr("Terms of use")}</h2>
       <div className="stack">
         {privacy ? (
           <>
             <p>
-              OpenBook stores your account details, social connections, content
-              and login records to run and secure the service. Your birthday,
-              phone and email are private. Your name and username identify you
-              in interactions. Public posts are visible to signed-in members.
+              {tr(
+                "OpenBook stores your account details, social connections, content and login records to run and secure the service. Your birthday, phone and email are private. Your name and username identify you in interactions. Public posts are visible to signed-in members.",
+              )}
             </p>
             <p>
-              OpenMessage stores your messages and read receipts on the server.
-              Only the two participants can open a chat in the app while they
-              are friends. Blocking or unfriending hides the history. It becomes
-              available again if you become friends again. Messages do not use
-              end-to-end encryption.
+              {tr(
+                "OpenMessage stores your messages and read receipts on the server. Only the two participants can open a chat in the app while they are friends. Blocking or unfriending hides the history. It becomes available again if you become friends again. Messages do not use end-to-end encryption.",
+              )}
             </p>
             <p>
-              ImgBB hosts uploaded photos, including photos in conversations.
-              OpenBook checks access in the app. Anyone with a direct ImgBB link
-              can view a photo. Removing a photo or deleting your account does
-              not automatically remove the hosted copy.
+              {tr(
+                "ImgBB hosts uploaded photos, including photos in conversations. OpenBook checks access in the app. Anyone with a direct ImgBB link can view a photo. Removing a photo or deleting your account does not automatically remove the hosted copy.",
+              )}
             </p>
             <p>
-              Stories are available for 24 hours. When you view or like a story,
-              the author can see your name and reaction. Early deletion removes
-              access in OpenBook. The hosted photo can remain until it expires.
+              {tr(
+                "Stories are available for 24 hours. When you view or like a story, the author can see your name and reaction. Early deletion removes access in OpenBook. The hosted photo can remain until it expires.",
+              )}
             </p>
             <p>
-              Your feed uses your selected topics, feedback and recent
-              reactions, comments, saves and shares to rank posts. Choose Latest
-              to browse by time. Use Interests to reset learning without
-              removing those interactions.
+              {tr(
+                "Your feed uses your selected topics, feedback and recent reactions, comments, saves and shares to rank posts. Choose Latest to browse by time. Use Interests to reset learning without removing those interactions.",
+              )}
             </p>
             <p>
-              When you enable device alerts, we store your browser’s push
-              subscription for your signed-in session and send generic alerts
-              via its push provider. You can turn them off in Notifications.
+              {tr(
+                "When you enable device alerts, we store your browser’s push subscription for your signed-in session and send generic alerts via its push provider. You can turn them off in Notifications.",
+              )}
             </p>
             <p>
-              We use essential cookies. Configured email and storage providers
-              process messages and uploads. You can change audiences, block
-              people and delete your account in Settings. Security records and
-              storage backups may persist after deletion.
+              {tr(
+                "We use essential cookies. Configured email and storage providers process messages and uploads. You can change audiences, block people and delete your account in Settings. Security records and storage backups may persist after deletion.",
+              )}
             </p>
           </>
         ) : (
           <>
             <p>
-              Use your own details and meet the minimum age shown at signup and
-              the age required in your region. Keep your password private.
+              {tr(
+                "Use your own details and meet the minimum age shown at signup and the age required in your region. Keep your password private.",
+              )}
             </p>
             <p>
-              Only share content you have permission to post. You keep ownership
-              and grant OpenBook permission to host and display it to your
-              audience. Harassment, impersonation, spam and unlawful material
-              are prohibited. Moderators may review reports, remove posts and
-              suspend accounts.
+              {tr(
+                "Only share content you have permission to post. You keep ownership and grant OpenBook permission to host and display it to your audience. Harassment, impersonation, spam and unlawful material are prohibited. Moderators may review reports, remove posts and suspend accounts.",
+              )}
             </p>
           </>
         )}
-        <Link to="/">Return to OpenBook</Link>
+        <Link to="/">{tr("Return to OpenBook")}</Link>
       </div>
     </Layout>
   );

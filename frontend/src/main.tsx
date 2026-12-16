@@ -16,6 +16,7 @@ import "./postMedia.css";
 import "./profileMedia.css";
 import "./creation.css";
 import "./spaces.css";
+import "./experience.css";
 setupApp();
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>

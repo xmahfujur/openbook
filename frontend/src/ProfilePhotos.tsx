@@ -1,3 +1,4 @@
+import { tr } from "./translate";
 import { useState } from "react";
 import { Camera, Crop, Expand, Trash2, ImagePlus } from "lucide-react";
 import { Avatar, formats, media, useMe, useData, type Person } from "./common";
@@ -48,10 +49,10 @@ function ProfileViewer({
       profileOptions={options}
       status={
         error
-          ? "Couldn’t load the discussion."
+          ? tr("Couldn’t load the discussion.")
           : !data
-            ? "Loading post…"
-            : names[kind]
+            ? tr("Loading post…")
+            : tr(names[kind])
       }
     />
   );
@@ -75,21 +76,21 @@ export function ProfilePhotos({
   const [busy, wait] = useState(false);
   const images = { avatar: person.avatar, cover };
   function upload(mode: Kind) {
-    const name = names[mode];
+    const name = tr(names[mode]);
     return (
       <label className="pick">
         {images[mode] ? <ImagePlus /> : <Camera />}
         {step
-          ? (images[mode] ? "Change " : "Add ") + name
+          ? (images[mode] ? tr("Change ") : tr("Add ")) + name
           : images[mode]
-            ? "Replace " + name
+            ? tr("Replace ") + name
             : mode === "cover"
-              ? "Add cover"
+              ? tr("Add cover")
               : null}
         <input
           type="file"
           accept={formats}
-          aria-label={"Upload " + name}
+          aria-label={tr("Upload ") + name}
           disabled={busy}
           onChange={async (e) => {
             const input = e.currentTarget,
@@ -123,15 +124,15 @@ export function ProfilePhotos({
             aria-haspopup="dialog"
             aria-label={
               mode === "avatar"
-                ? "Profile picture options"
-                : "Cover photo options"
+                ? tr("Profile picture options")
+                : tr("Cover photo options")
             }
             onClick={() => choose(mode)}
           >
             <Camera />
             {step
-              ? "Change " + names[mode]
-              : mode === "cover" && <span>Edit cover</span>}
+              ? tr("Change ") + tr(names[mode])
+              : mode === "cover" && <span>{tr("Edit cover")}</span>}
           </button>
         ) : (
           me.media && upload(mode)
@@ -142,8 +143,8 @@ export function ProfilePhotos({
   async function remove(kind: Kind) {
     if (
       !confirm(
-        "Remove your " +
-          names[kind] +
+        tr("Remove your ") +
+          tr(names[kind]) +
           " from your profile? Published updates will stay on your timeline until you delete them.",
       )
     )
@@ -177,7 +178,7 @@ export function ProfilePhotos({
               className="cover"
               crossOrigin="use-credentials"
               src={media(cover)}
-              alt="View cover photo"
+              alt={tr("View cover photo")}
             />
           </button>
         ) : (
@@ -189,7 +190,7 @@ export function ProfilePhotos({
         {person.avatar ? (
           <button
             type="button"
-            aria-label="View profile picture"
+            aria-label={tr("View profile picture")}
             onClick={() => show("avatar")}
           >
             <Avatar user={person} />
@@ -201,7 +202,7 @@ export function ProfilePhotos({
       </div>
       {busy && (
         <p role="status" className="preparingPhoto">
-          Updating photo…
+          {tr("Updating photo…")}
         </p>
       )}
       {error && <p role="alert">{error}</p>}
@@ -216,7 +217,7 @@ export function ProfilePhotos({
       )}
       {menu && images[menu] && (
         <Sheet
-          title={menu === "avatar" ? "Profile picture" : "Cover photo"}
+          title={menu === "avatar" ? tr("Profile picture") : tr("Cover photo")}
           close={() => choose(undefined)}
         >
           <div className="photoChoices">
@@ -228,7 +229,7 @@ export function ProfilePhotos({
                 }}
               >
                 <Expand />
-                View {names[menu]}
+                {tr("View")} {tr(names[menu])}
               </button>
             )}
             {me.media && upload(menu)}
@@ -241,12 +242,12 @@ export function ProfilePhotos({
                 }}
               >
                 <Crop />
-                Crop {names[menu]}
+                {tr("Crop")} {tr(names[menu])}
               </button>
             )}
             <button className="danger" onClick={() => void remove(menu)}>
               <Trash2 />
-              Remove {names[menu]}
+              {tr("Remove")} {tr(names[menu])}
             </button>
           </div>
         </Sheet>

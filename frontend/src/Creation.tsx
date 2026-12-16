@@ -1,4 +1,12 @@
-import { useRef, useState, type RefObject, type ReactNode } from "react";
+import { tr } from "./translate";
+import { draftKey, useCopy, discardDraft, useDraftFiles } from "./drafts";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+  type ReactNode,
+} from "react";
 import {
   ArrowLeft,
   Camera,
@@ -50,7 +58,7 @@ export function Scheduled() {
   const [busy, lock] = useState(false);
   if (!data?.length) return null;
   async function cancel(id: string) {
-    if (busy || !confirm("Cancel this scheduled post?")) return;
+    if (busy || !confirm(tr("Cancel this scheduled post?"))) return;
     lock(true);
     report("");
     try {
@@ -64,17 +72,20 @@ export function Scheduled() {
   }
   return (
     <details className="scheduledList">
-      <summary>Scheduled posts ({data.length})</summary>
+      <summary>
+        {tr("Scheduled posts (")}
+        {data.length})
+      </summary>
       {data.map((p) => (
         <div key={p.id} className="row spread">
           <div>
             <strong>{when(p.created_at)}</strong>
             <small>
-              {p.audience} · {p.body.slice(0, 60) || "Photo post"}
+              {tr(p.audience)} · {p.body.slice(0, 60) || tr("Photo post")}
             </small>
           </div>
           <button disabled={busy} onClick={() => void cancel(p.id)}>
-            Cancel post
+            {tr("Cancel post")}
           </button>
         </div>
       ))}
@@ -127,47 +138,55 @@ export function Creation({
   const me = useMe();
   const limit = story ? 1 : 6;
   const pictures = usePhotos([], limit);
-  const { photos, preparing } = pictures;
+  const key = story ? "" : draftKey(me.person.id);
+  const { copy, save } = useCopy(key);
+  const { photos } = pictures;
+  const recovery = useDraftFiles(key, photos, pictures.restore);
+  const preparing = pictures.preparing || recovery.loading;
   const camera = useRef<HTMLInputElement>(null);
   const [review, setReview] = useState(!!draft?.review);
-  const [text, write] = useState(draft?.body || "");
+  const [text, write] = useState(draft?.body ?? copy.text);
   const [audience, choose] = useState<string>(
     draft?.audience ||
+      copy.audience ||
       (story && me.privacy.audience !== "private"
         ? "friends"
         : me.privacy.audience),
   );
   const { data: circles } = useData<Circle[]>("/spaces/circles", !story);
-  const [guests, invite] = useState<string[]>([]);
+  const [guests, invite] = useState<string[]>(copy.guests || []);
   const [picking, openPicker] = useState(false);
   const circleId = audience.startsWith("circle:")
     ? audience.slice(7)
     : undefined;
   const audienceLabel = circleId
-    ? circles?.find((c) => c.id === circleId)?.name || "Circle"
-    : audiences[audience];
-  const [scope, setScope] = useState("everyone");
-  const [ai, disclose] = useState(false);
+    ? circles?.find((c) => c.id === circleId)?.name || tr("Circle")
+    : tr(audiences[audience] || "Only me");
+  const [scope, setScope] = useState(copy.scope || "everyone");
+  const [ai, disclose] = useState(!!copy.ai);
   const [alsoStory, crosspost] = useState(false);
-  const [later, schedule] = useState(false);
-  const [time, setTime] = useState("");
+  const [later, schedule] = useState(!!copy.later);
+  const [time, setTime] = useState(copy.time || "");
   const [color, paint] = useState("ocean");
-  const [layout, setLayout] = useState<Layout>("collage");
+  const [layout, setLayout] = useState<Layout>(copy.layout || "collage");
   const [index, select] = useState(0);
   const [editing, edit] = useState(false);
   const [busy, lock] = useState(false);
   const [error, report] = useState("");
   const [progress, track] = useState(0);
   const [result, done] = useState("");
+  useEffect(() => {
+    if (key) save({ text, audience, scope, ai, guests, layout, later, time });
+  }, [key, text, audience, scope, ai, guests, layout, later, time]);
   const photo = photos[index];
   const full = photos.length >= limit;
-  const title = story ? "New story" : "New post";
+  const title = story ? tr("New story") : tr("New post");
   const heading = result
-    ? "Post saved"
+    ? tr("Post saved")
     : review
       ? story
-        ? "Story settings"
-        : "Post settings"
+        ? tr("Story settings")
+        : tr("Post settings")
       : title;
   const AudienceIcon =
     audience === "friends"
@@ -209,7 +228,7 @@ export function Creation({
     }
     const publishAt = later ? new Date(time) : undefined;
     if (publishAt && !(publishAt.getTime() > Date.now())) {
-      report("Choose a date and time in the future.");
+      report(tr("Choose a date and time in the future."));
       return;
     }
     lock(true);
@@ -233,10 +252,11 @@ export function Creation({
           ai_label: ai,
           publish_at: publishAt?.toISOString(),
         });
+        discardDraft(key);
         draft?.posted();
         if (publishAt) {
           done(
-            "Scheduled for " +
+            tr("Scheduled for ") +
               publishAt.toLocaleString() +
               ". You can cancel it under Create → Scheduled posts.",
           );
@@ -247,7 +267,7 @@ export function Creation({
             await sendStory(copyText);
           } catch (e) {
             done(
-              "Your post was shared. The story could not be shared. " +
+              tr("Your post was shared. The story could not be shared. ") +
                 (e as Error).message,
             );
             return;
@@ -265,7 +285,7 @@ export function Creation({
   }
   const audiencePicker = (
     <select
-      aria-label={story ? "Story audience" : "Post audience"}
+      aria-label={story ? tr("Story audience") : tr("Post audience")}
       value={audience}
       onChange={(e) => {
         choose(e.target.value);
@@ -275,14 +295,14 @@ export function Creation({
     >
       {Object.entries(audiences).map(([key, label]) => (
         <option key={key} value={key}>
-          {label}
+          {tr(label)}
         </option>
       ))}
       {!story &&
         Array.isArray(circles) &&
         circles.map((c) => (
           <option key={c.id} value={"circle:" + c.id}>
-            Circle · {c.name}
+            {tr("Circle ·")} {c.name}
           </option>
         ))}
     </select>
@@ -291,12 +311,12 @@ export function Creation({
     <div className="draftTools">
       <button disabled={preparing} onClick={() => picker.current?.click()}>
         <Images />
-        {full ? "Replace" : photo ? "Add media" : "Gallery"}
+        {full ? tr("Replace") : photo ? tr("Add media") : tr("Gallery")}
       </button>
       <button
         disabled={preparing}
         onClick={() => camera.current?.click()}
-        aria-label={full ? "Replace using camera" : "Camera"}
+        aria-label={full ? tr("Replace using camera") : tr("Camera")}
       >
         <Camera />
       </button>
@@ -306,7 +326,7 @@ export function Creation({
             disabled={preparing}
             className="ml-auto"
             onClick={() => edit(true)}
-            aria-label="Edit photo"
+            aria-label={tr("Edit photo")}
           >
             <Pencil />
           </button>
@@ -316,7 +336,7 @@ export function Creation({
               pictures.remove(index);
               select(Math.max(0, index - 1));
             }}
-            aria-label="Remove photo"
+            aria-label={tr("Remove photo")}
           >
             <Trash2 />
           </button>
@@ -329,7 +349,7 @@ export function Creation({
       <div className="createFlow">
         <div className="draftBar">
           <button
-            aria-label={review && !result ? "Back" : "Close"}
+            aria-label={review && !result ? tr("Back") : tr("Close")}
             disabled={busy}
             onClick={back}
           >
@@ -338,7 +358,7 @@ export function Creation({
           <h3>{heading}</h3>
           {result ? (
             <button className="accent" onClick={close}>
-              Done
+              {tr("Done")}
             </button>
           ) : (
             <button
@@ -347,14 +367,14 @@ export function Creation({
               onClick={() => void share()}
             >
               {busy
-                ? "Saving…"
+                ? tr("Saving…")
                 : !review
-                  ? "Next"
+                  ? tr("Next")
                   : story
-                    ? "Share story"
+                    ? tr("Share story")
                     : later
-                      ? "Schedule"
-                      : "Share"}
+                      ? tr("Schedule")
+                      : tr("Share")}
             </button>
           )}
         </div>
@@ -368,7 +388,7 @@ export function Creation({
             {review ? (
               <fieldset className="publishOptions" disabled={busy}>
                 <Setting
-                  title={story ? "Story audience" : "Post audience"}
+                  title={story ? tr("Story audience") : tr("Post audience")}
                   description={audienceLabel}
                   icon={<AudienceIcon />}
                 >
@@ -377,15 +397,17 @@ export function Creation({
                 </Setting>
                 {story ? (
                   <p>
-                    Visible for 24 hours. Only you can see who viewed or liked
-                    your story.
+                    {tr(
+                      "Visible for 24 hours. Only you can see who viewed or liked your story.",
+                    )}
                   </p>
                 ) : (
                   <>
                     {circleId && (
                       <p>
-                        Only you and current members of this circle can see the
-                        post.
+                        {tr(
+                          "Only you and current members of this circle can see the post.",
+                        )}
                       </p>
                     )}
                     <details
@@ -394,18 +416,22 @@ export function Creation({
                       onToggle={(e) => openPicker(e.currentTarget.open)}
                     >
                       <summary>
-                        <Users /> Invite collaborators{" "}
+                        <Users /> {tr("Invite collaborators")}{" "}
                         {guests.length > 0 && "(" + guests.length + ")"}
                       </summary>
                       {audience !== "public" || later ? (
-                        <p>Choose Public and Publish now to invite friends.</p>
+                        <p>
+                          {tr(
+                            "Choose Public and Publish now to invite friends.",
+                          )}
+                        </p>
                       ) : (
                         picking && (
                           <>
                             <p>
-                              Your post goes live immediately. Friends who
-                              accept can edit its caption and show it on their
-                              profiles.
+                              {tr(
+                                "Your post goes live immediately. Friends who accept can edit its caption and show it on their profiles.",
+                              )}
                             </p>
                             <FriendsPicker
                               ids={guests}
@@ -417,36 +443,38 @@ export function Creation({
                       )}
                     </details>
                     <Setting
-                      title="Who can comment"
+                      title={tr("Who can comment")}
                       description={
                         scope === "everyone"
-                          ? "Everyone who can see this post"
+                          ? tr("Everyone who can see this post")
                           : scope === "friends"
-                            ? "Friends and me"
-                            : "Comments off"
+                            ? tr("Friends and me")
+                            : tr("Comments off")
                       }
                       icon={<MessageCircle />}
                     >
                       <select
-                        aria-label="Who can comment"
+                        aria-label={tr("Who can comment")}
                         value={scope}
                         onChange={(e) => setScope(e.target.value)}
                       >
                         <option value="everyone">
-                          Everyone who can see this post
+                          {tr("Everyone who can see this post")}
                         </option>
-                        <option value="friends">Friends and me</option>
-                        <option value="off">Comments off</option>
+                        <option value="friends">{tr("Friends and me")}</option>
+                        <option value="off">{tr("Comments off")}</option>
                       </select>
                       <ChevronRight />
                     </Setting>
                     <Setting
-                      title="Scheduling options"
-                      description={later ? "Schedule for later" : "Publish now"}
+                      title={tr("Scheduling options")}
+                      description={
+                        later ? tr("Schedule for later") : tr("Publish now")
+                      }
                       icon={<Clock3 />}
                     >
                       <select
-                        aria-label="Scheduling options"
+                        aria-label={tr("Scheduling options")}
                         value={later ? "later" : "now"}
                         onChange={(e) => {
                           schedule(e.target.value === "later");
@@ -455,14 +483,16 @@ export function Creation({
                           report("");
                         }}
                       >
-                        <option value="now">Publish now</option>
-                        <option value="later">Schedule for later</option>
+                        <option value="now">{tr("Publish now")}</option>
+                        <option value="later">
+                          {tr("Schedule for later")}
+                        </option>
                       </select>
                       <ChevronRight />
                     </Setting>
                     {later && (
                       <label className="scheduleTime">
-                        Publish in your local time
+                        {tr("Publish in your local time")}
                         <input
                           type="datetime-local"
                           value={time}
@@ -474,16 +504,18 @@ export function Creation({
                       </label>
                     )}
                     <Setting
-                      title="Share to story"
+                      title={tr("Share to story")}
                       icon={<CirclePlus />}
                       description={
                         circleId
-                          ? "Circle posts stay inside your circle."
+                          ? tr("Circle posts stay inside your circle.")
                           : later
-                            ? "Available when publishing now."
+                            ? tr("Available when publishing now.")
                             : !canCopy
-                              ? "Stories can contain up to 280 characters including the AI label."
-                              : "Share a separate copy of your " +
+                              ? tr(
+                                  "Stories can contain up to 280 characters including the AI label.",
+                                )
+                              : tr("Share a separate copy of your ") +
                                 (photo ? "first photo and caption" : "text") +
                                 " with the same audience for 24 hours."
                       }
@@ -491,21 +523,23 @@ export function Creation({
                       <input
                         type="checkbox"
                         role="switch"
-                        aria-label="Share to story"
+                        aria-label={tr("Share to story")}
                         disabled={!canCopy}
                         checked={alsoStory && canCopy}
                         onChange={(e) => crosspost(e.target.checked)}
                       />
                     </Setting>
                     <Setting
-                      title="Add AI label"
+                      title={tr("Add AI label")}
                       icon={<Sparkles />}
-                      description="Tell people this post was created or edited with AI."
+                      description={tr(
+                        "Tell people this post was created or edited with AI.",
+                      )}
                     >
                       <input
                         type="checkbox"
                         role="switch"
-                        aria-label="Add AI label"
+                        aria-label={tr("Add AI label")}
                         checked={ai}
                         onChange={(e) => {
                           disclose(e.target.checked);
@@ -544,7 +578,7 @@ export function Creation({
                       type="file"
                       ref={picker}
                       accept={formats}
-                      aria-label="Choose photos"
+                      aria-label={tr("Choose photos")}
                       multiple={!story && !full}
                       onChange={(e) => void add(e.currentTarget)}
                     />
@@ -554,7 +588,7 @@ export function Creation({
                       ref={camera}
                       accept={formats}
                       capture="environment"
-                      aria-label="Take a photo"
+                      aria-label={tr("Take a photo")}
                       onChange={(e) => void add(e.currentTarget)}
                     />
                   </>
@@ -572,9 +606,9 @@ export function Creation({
                     >
                       {photo && <Preview photo={photo} />}
                       <textarea
-                        aria-label="Story text"
+                        aria-label={tr("Story text")}
                         placeholder={
-                          photo ? "Add a caption…" : "Write your story…"
+                          photo ? tr("Add a caption…") : tr("Write your story…")
                         }
                         maxLength={280}
                         rows={photo ? 2 : 4}
@@ -583,7 +617,7 @@ export function Creation({
                       />
                     </div>
                     {tools}
-                    <div className="row swatches" aria-label="Background">
+                    <div className="row swatches" aria-label={tr("Background")}>
                       {colors.map((c) => (
                         <button
                           key={c}
@@ -597,10 +631,35 @@ export function Creation({
                   </div>
                 ) : (
                   <>
+                    {(text || photos.length > 0) && (
+                      <div className="draftHint">
+                        <small>
+                          {photos.length
+                            ? tr("Draft with photos")
+                            : tr("Draft on this device")}
+                        </small>
+                        <button
+                          disabled={preparing}
+                          onClick={() => {
+                            discardDraft(key);
+                            close();
+                          }}
+                        >
+                          {tr("Discard draft")}
+                        </button>
+                      </div>
+                    )}
+                    {recovery.error && (
+                      <p role="alert">
+                        {tr(
+                          "Couldn’t save or restore draft photos. Check attachments before sending.",
+                        )}
+                      </p>
+                    )}
                     <textarea
                       className="draftCaption"
-                      aria-label="Post text"
-                      placeholder="What’s on your mind?"
+                      aria-label={tr("Post text")}
+                      placeholder={tr("What’s on your mind?")}
                       maxLength={5000}
                       rows={photo ? 3 : 6}
                       value={text}
@@ -616,12 +675,12 @@ export function Creation({
                       <>
                         <div
                           className="draftStrip"
-                          aria-label="Selected photos"
+                          aria-label={tr("Selected photos")}
                         >
                           {photos.map((p, i) => (
                             <button
                               key={i}
-                              aria-label={"Photo " + (i + 1)}
+                              aria-label={tr("Photo ") + (i + 1)}
                               aria-pressed={index === i}
                               onClick={() => select(i)}
                             >
@@ -632,7 +691,7 @@ export function Creation({
                         </div>
                         <div className="draftOrder">
                           <button
-                            aria-label="Move photo earlier"
+                            aria-label={tr("Move photo earlier")}
                             disabled={preparing || !index}
                             onClick={() => {
                               pictures.swap(index, index - 1);
@@ -641,9 +700,9 @@ export function Creation({
                           >
                             <ChevronLeft />
                           </button>
-                          {index + 1} of {photos.length}
+                          {index + 1} {tr("of")} {photos.length}
                           <button
-                            aria-label="Move photo later"
+                            aria-label={tr("Move photo later")}
                             disabled={preparing || index === photos.length - 1}
                             onClick={() => {
                               pictures.swap(index, index + 1);
@@ -655,21 +714,21 @@ export function Creation({
                           <div
                             className="layoutChoice"
                             role="group"
-                            aria-label="Photo layout"
+                            aria-label={tr("Photo layout")}
                           >
                             <button
                               aria-pressed={layout === "collage"}
                               onClick={() => setLayout("collage")}
                             >
                               <LayoutGrid />
-                              Collage
+                              {tr("Collage")}
                             </button>
                             <button
                               aria-pressed={layout === "carousel"}
                               onClick={() => setLayout("carousel")}
                             >
                               <GalleryHorizontal />
-                              Carousel
+                              {tr("Carousel")}
                             </button>
                           </div>
                         </div>
@@ -678,15 +737,17 @@ export function Creation({
                   </>
                 )}
                 {preparing ? (
-                  <p role="status">Preparing photos…</p>
+                  <p role="status">{tr("Preparing photos…")}</p>
                 ) : pictures.error ? (
                   <p role="alert">{pictures.error}</p>
                 ) : (
                   !photo &&
                   me.media && (
                     <p>
-                      {story ? "Choose one photo" : "Select up to six photos"}{" "}
-                      or share text only.
+                      {story
+                        ? tr("Choose one photo")
+                        : tr("Select up to six photos")}{" "}
+                      {tr("or share text only.")}
                     </p>
                   )
                 )}
@@ -704,7 +765,7 @@ export function Creation({
         )}
         {progress > 0 && (
           <p role="status">
-            Uploading photo {progress} of {photos.length}…
+            {tr("Uploading photo")} {progress} {tr("of")} {photos.length}…
           </p>
         )}
         {error && <p role="alert">{error}</p>}

@@ -90,6 +90,8 @@ class Profile(Base):
     mobile = C(String(16))
     bio = C(String(300), default="")
     location = C(String(100), default="")
+    profile_theme = C(String(12), server_default="classic", nullable=False)
+    accent = C(String(12), server_default="blue", nullable=False)
     website = C(String(500), default="")
     avatar = ref("media_assets", optional=True)
     cover = ref("media_assets", optional=True)

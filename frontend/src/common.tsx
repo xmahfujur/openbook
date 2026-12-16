@@ -1,4 +1,7 @@
+import { tr } from "./translate";
 import { createContext, useContext, useState } from "react";
+import { Skeleton } from "./Experience";
+import { locale, useDevice } from "./device";
 import { Link } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api, base, cache } from "./api";
@@ -8,11 +11,11 @@ export function Badge({ user }: { user: { verified?: boolean } }) {
   return user.verified ? (
     <svg
       role="img"
-      aria-label="Verified"
+      aria-label={tr("Verified")}
       className="verifiedMark"
       viewBox="0 0 24 24"
     >
-      <title>Verified by OpenBook</title>
+      <title>{tr("Verified by OpenBook")}</title>
       <polygon
         fill="#1683fc"
         points="24.00 12.00 22.09 14.70 22.39 18.00 19.39 19.39 18.00 22.39 14.70 22.09 12.00 24.00 9.30 22.09 6.00 22.39 4.61 19.39 1.61 18.00 1.91 14.70 0.00 12.00 1.91 9.30 1.61 6.00 4.61 4.61 6.00 1.61 9.30 1.91 12.00 0.00 14.70 1.91 18.00 1.61 19.39 4.61 22.39 6.00 22.09 9.30"
@@ -58,6 +61,8 @@ export type Account = {
   imgbb?: boolean;
   mail: boolean;
   details: {
+    profile_theme?: string;
+    accent?: string;
     first_name: string;
     last_name: string;
     birthday: string;
@@ -105,21 +110,20 @@ export function State({ error }: { error: Error | null }) {
   return error ? (
     <>
       <Notice text={error.message} />
-      <button onClick={() => cache.refetchQueries()}>Try again</button>
+      <button onClick={() => cache.refetchQueries()}>{tr("Try again")}</button>
     </>
   ) : (
-    <p role="status">
-      Loading OpenBook… The server may take a minute to start.
-    </p>
+    <Skeleton />
   );
 }
 export function media(id: string) {
   return base + "/media/" + id;
 }
 export function Avatar({ user }: { user: Person }) {
+  const saver = useDevice("saver");
   if (user.official && !user.avatar)
     return <img className="avatar" alt="" src="/mark.svg?v=2" />;
-  return user.avatar ? (
+  return user.avatar && saver !== "on" ? (
     <img
       className="avatar"
       src={media(user.avatar)}
@@ -158,7 +162,7 @@ export function By({
   );
 }
 export const when = (s: string) =>
-  new Date(s).toLocaleString(undefined, {
+  new Date(s).toLocaleString(locale(), {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -177,9 +181,13 @@ export function Audience({
     <label>
       {label}
       <select name={name} defaultValue={value}>
-        <option value="public">{request ? "Everyone" : "Public"}</option>
-        {!request && <option value="friends">Friends</option>}
-        <option value="private">{request ? "Nobody" : "Only me"}</option>
+        <option value="public">
+          {request ? tr("Everyone") : tr("Public")}
+        </option>
+        {!request && <option value="friends">{tr("Friends")}</option>}
+        <option value="private">
+          {request ? tr("Nobody") : tr("Only me")}
+        </option>
       </select>
     </label>
   );
@@ -188,7 +196,7 @@ export const storageNote =
   "Media storage is not configured. You can still publish text posts.";
 export async function upload(file: File) {
   if (file.size > 5 * 1024 ** 2)
-    throw new Error("Images must be 5 MB or smaller.");
+    throw new Error(tr("Images must be 5 MB or smaller."));
   const form = new FormData();
   form.set("file", file);
   return (await api<{ id: string }>("/media", "POST", form)).id;
@@ -200,16 +208,16 @@ export function Report({ path }: { path: string }) {
   return (
     <>
       {sent ? (
-        <span>Reported</span>
+        <span>{tr("Reported")}</span>
       ) : (
         <button
           onClick={() => {
-            const reason = prompt("Why are you reporting this?")?.trim();
+            const reason = prompt(tr("Why are you reporting this?"))?.trim();
             if (reason)
               run("/reports/" + path, "POST", { reason }, () => set(true));
           }}
         >
-          Report
+          {tr("Report")}
         </button>
       )}
       {notice}

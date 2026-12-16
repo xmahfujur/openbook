@@ -1,3 +1,4 @@
+import { tr } from "./translate";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -49,7 +50,7 @@ type Controls = {
 };
 function elapsed(date: string) {
   const minutes = Math.floor((Date.now() - Date.parse(date)) / 60000);
-  if (minutes < 1) return "Just now";
+  if (minutes < 1) return tr("Just now");
   if (minutes < 60) return minutes + "m";
   if (minutes < 1440) return Math.floor(minutes / 60) + "h";
   return Math.floor(minutes / 1440) + "d";
@@ -107,7 +108,9 @@ function Comment({
                 {row.body}
               </p>
             )}
-            {row.image && <Gallery ids={[row.image]} alt="Comment photo" />}
+            {row.image && (
+              <Gallery ids={[row.image]} alt={tr("Comment photo")} />
+            )}
           </div>
           <div className="commentTools">
             <time dateTime={row.created_at} title={when(row.created_at)}>
@@ -118,20 +121,20 @@ function Comment({
               aria-pressed={row.liked}
               onClick={() => run(path + "/like?liked=" + !row.liked, "PUT")}
             >
-              Like
+              {tr("Like")}
             </button>
             {controls.can_comment !== false && (
-              <button onClick={respond}>Reply</button>
+              <button onClick={respond}>{tr("Reply")}</button>
             )}
             {!preview && me.person.id === row.author.id && (
               <button
                 disabled={pending}
                 onClick={() => {
-                  if (confirm("Delete this comment and its replies?"))
+                  if (confirm(tr("Delete this comment and its replies?")))
                     run(path, "DELETE");
                 }}
               >
-                Delete
+                {tr("Delete")}
               </button>
             )}
             {row.likes > 0 && (
@@ -153,10 +156,10 @@ function Comment({
           >
             <CornerDownRight />
             {expanded
-              ? "Hide replies"
-              : "View " +
+              ? tr("Hide replies")
+              : tr("View ") +
                 row.replies +
-                (row.replies === 1 ? " reply" : " replies")}
+                tr(row.replies === 1 ? " reply" : " replies")}
           </button>
           {expanded && (
             <Branch controls={controls} parent={row} order="newest" />
@@ -193,7 +196,8 @@ function Branch({
       {!parent && !rows.length && (
         <div className="emptyComments">
           <MessageCircle />
-          <strong>No comments yet</strong>Start the conversation.
+          <strong>{tr("No comments yet")}</strong>
+          {tr("Start the conversation.")}
         </div>
       )}
       {rows.map((row) => (
@@ -202,7 +206,7 @@ function Branch({
       {error && <State error={error} />}
       {hasNextPage && (
         <button disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
-          View more {parent ? "replies" : "comments"}
+          {tr("View more")} {tr(parent ? "replies" : "comments")}
         </button>
       )}
     </div>
@@ -239,15 +243,15 @@ export function CommentDialog({
         <div className="discussionPost">{children}</div>
         <div className="discussionHeading">
           <select
-            aria-label="Sort comments"
+            aria-label={tr("Sort comments")}
             value={order}
             onChange={(e) => sort(e.target.value)}
           >
-            <option value="relevant">Most relevant</option>
-            <option value="newest">Newest first</option>
+            <option value="relevant">{tr("Most relevant")}</option>
+            <option value="newest">{tr("Newest first")}</option>
           </select>
           <span>
-            {post.comments} {post.comments === 1 ? "comment" : "comments"}
+            {post.comments} {tr(post.comments === 1 ? "comment" : "comments")}
           </span>
         </div>
         <Branch
@@ -268,7 +272,7 @@ export function CommentDialog({
       </div>
       {post.can_comment === false ? (
         <p className="closedDiscussion">
-          The author has limited who can comment.
+          {tr("The author has limited who can comment.")}
         </p>
       ) : (
         <form
@@ -303,11 +307,11 @@ export function CommentDialog({
             <div className="replyTarget">
               <CornerDownRight />
               <span>
-                Replying to <strong>{target.author.name}</strong>
+                {tr("Replying to")} <strong>{target.author.name}</strong>
               </span>
               <button
                 type="button"
-                aria-label="Cancel reply"
+                aria-label={tr("Cancel reply")}
                 disabled={busy}
                 onClick={() => reply(undefined)}
               >
@@ -326,8 +330,8 @@ export function CommentDialog({
                 readOnly={busy}
                 placeholder={
                   target
-                    ? "Reply to " + target.author.name + "…"
-                    : "Write a comment…"
+                    ? tr("Reply to ") + target.author.name + "…"
+                    : tr("Write a comment…")
                 }
                 maxLength={1500}
                 onKeyDown={(e) => {
@@ -342,7 +346,7 @@ export function CommentDialog({
                 }}
               />
               {photos.pick(locked)}
-              <button disabled={locked} aria-label="Send comment">
+              <button disabled={locked} aria-label={tr("Send comment")}>
                 <Send />
               </button>
             </div>
@@ -370,7 +374,7 @@ export function Discussion({
         <div className="commentPreview">
           {post.comments > post.previews.length && (
             <button className="allComments" onClick={() => toggle(true)}>
-              View all {post.comments} comments
+              {tr("View all")} {post.comments} {tr("comments")}
             </button>
           )}
           {post.previews.map((row) => (

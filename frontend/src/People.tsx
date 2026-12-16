@@ -1,3 +1,5 @@
+import { locale } from "./device";
+import { tr } from "./translate";
 import { useState } from "react";
 import {
   Link,
@@ -36,6 +38,8 @@ type Profile = {
   website: string;
   location: string;
   cover: string;
+  accent?: string;
+  profile_theme?: string;
   joined: string;
 };
 type Activity = {
@@ -61,19 +65,21 @@ function Connect({ user, kind }: { user: Person; kind: string }) {
     block: ["block"],
   };
   const labels: Record<string, string> = {
-    accept: "Accept",
-    reject: "Decline",
-    cancel: "Cancel request",
-    remove: "Unfriend",
-    request: "Add friend",
-    follow: "Follow",
-    unfollow: "Unfollow",
-    block: "Block",
-    unblock: "Unblock",
+    accept: tr("Accept"),
+    reject: tr("Decline"),
+    cancel: tr("Cancel request"),
+    remove: tr("Unfriend"),
+    request: tr("Add friend"),
+    follow: tr("Follow"),
+    unfollow: tr("Unfollow"),
+    block: tr("Block"),
+    unblock: tr("Unblock"),
   };
   return (
     <>
-      {kind === "friends" && <Link to={"/messages/" + user.id}>Message</Link>}
+      {kind === "friends" && (
+        <Link to={"/messages/" + user.id}>{tr("Message")}</Link>
+      )}
       {choices[kind]?.map((action) => (
         <button
           key={action}
@@ -112,7 +118,7 @@ export function People({
   kind?: string;
 }) {
   const { tab } = useParams(),
-    [params] = useSearchParams(),
+    [params, setParams] = useSearchParams(),
     [page, set] = useState(0);
   const kind = override || tab || "friends";
   const q = params.get("q") || "";
@@ -127,18 +133,24 @@ export function People({
       page * 40,
   );
   const tabs: Record<string, string> = {
-    friends: "My friends",
-    received: "Requests",
-    sent: "Sent",
-    following: "Following",
-    discover: "Find people",
-    blocked: "Blocked",
+    friends: tr("My friends"),
+    received: tr("Requests"),
+    sent: tr("Sent"),
+    following: tr("Following"),
+    discover: tr("Find people"),
+    blocked: tr("Blocked"),
   };
   return (
     <section className="panel">
       <div className="row spread">
-        <h4>{small ? "People you may know" : owner ? "Friends" : "People"}</h4>
-        {small && <Link to="/friends/discover">See all</Link>}
+        <h4>
+          {small
+            ? tr("People you may know")
+            : owner
+              ? tr("Friends")
+              : tr("People")}
+        </h4>
+        {small && <Link to="/friends/discover">{tr("See all")}</Link>}
       </div>
       {!small && !owner && (
         <>
@@ -150,13 +162,22 @@ export function People({
             ))}
           </nav>
           {kind === "discover" && (
-            <form className="row" onSubmit={() => set(0)}>
+            <form
+              className="row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                set(0);
+                setParams({
+                  q: String(new FormData(e.currentTarget).get("q") || ""),
+                });
+              }}
+            >
               <input
                 name="q"
                 defaultValue={q}
-                placeholder="Search by username"
+                placeholder={tr("Search by username")}
               />
-              <button>Search</button>
+              <button>{tr("Search")}</button>
             </form>
           )}
         </>
@@ -164,7 +185,7 @@ export function People({
       {!data ? (
         <State error={error} />
       ) : data.length === 0 ? (
-        <p>No members to show.</p>
+        <p>{tr("No members to show.")}</p>
       ) : (
         data.slice(0, small ? 4 : 40).map((u) => (
           <div key={u.id} className="entryRow">
@@ -178,7 +199,7 @@ export function People({
             {!small && !owner && (
               <div className="row wrap">
                 {kind === "discover" ? (
-                  <Link to={"/u/" + u.username}>View profile</Link>
+                  <Link to={"/u/" + u.username}>{tr("View profile")}</Link>
                 ) : (
                   <Connect user={u} kind={kind} />
                 )}
@@ -189,9 +210,11 @@ export function People({
       )}
       {!small && (
         <div className="row">
-          {page > 0 && <button onClick={() => set(page - 1)}>Previous</button>}
+          {page > 0 && (
+            <button onClick={() => set(page - 1)}>{tr("Previous")}</button>
+          )}
           {data?.length === 40 && (
-            <button onClick={() => set(page + 1)}>Next</button>
+            <button onClick={() => set(page + 1)}>{tr("Next")}</button>
           )}
         </div>
       )}
@@ -212,13 +235,17 @@ export function ProfilePage({ openMenu }: { openMenu?: () => void }) {
       {mine && (
         <div className="profileTools">
           <strong>@{name}</strong>
-          <Link to="/settings">Settings</Link>
-          <button aria-label="Menu" onClick={openMenu}>
+          <Link to="/settings">{tr("Settings")}</Link>
+          <button aria-label={tr("Menu")} onClick={openMenu}>
             <Menu />
           </button>
         </div>
       )}
-      <section className="panel profile">
+      <section
+        className="panel profile styledProfile"
+        data-pattern={p.profile_theme}
+        data-accent={p.accent}
+      >
         <ProfilePhotos person={p.person} cover={p.cover} />
         <h3>
           {p.person.name}
@@ -229,7 +256,7 @@ export function ProfilePage({ openMenu }: { openMenu?: () => void }) {
           {p.person.official && " · Official OpenBook account"}
         </p>
         {p.restricted ? (
-          <p>Profile details are private.</p>
+          <p>{tr("Profile details are private.")}</p>
         ) : (
           <>
             <p className="bodyText">{p.bio}</p>
@@ -248,27 +275,34 @@ export function ProfilePage({ openMenu }: { openMenu?: () => void }) {
                   rel="noreferrer"
                 >
                   <Link2 />
-                  Website
+                  {tr("Website")}
                 </a>
               )}
-              <CalendarDays /> Joined {new Date(p.joined).toLocaleDateString()}
+              <CalendarDays /> {tr("Joined")}{" "}
+              {new Date(p.joined).toLocaleDateString(locale())}
             </div>
           </>
         )}
         <div className="row wrap">
           {p.showFriends && (
-            <button onClick={() => set(!list)}>{p.friends} friends</button>
+            <button onClick={() => set(!list)}>
+              {p.friends} {tr("friends")}
+            </button>
           )}
           {!p.restricted && (
             <>
-              <span>{p.followers} followers</span>
-              <span>{p.posts} posts</span>
+              <span>
+                {p.followers} {tr("followers")}
+              </span>
+              <span>
+                {p.posts} {tr("posts")}
+              </span>
             </>
           )}
         </div>
         <div className="row wrap">
           {mine ? (
-            <Link to="/settings">Edit profile</Link>
+            <Link to="/settings">{tr("Edit profile")}</Link>
           ) : (
             <>
               {(p.canRequest || p.relation !== "none") && (
@@ -294,14 +328,14 @@ export function ProfilePage({ openMenu }: { openMenu?: () => void }) {
           className={!photos ? "selected" : ""}
           onClick={() => setPhotos(false)}
         >
-          Posts
+          {tr("Posts")}
         </button>
         <button
           aria-pressed={photos}
           className={photos ? "selected" : ""}
           onClick={() => setPhotos(true)}
         >
-          Photos
+          {tr("Photos")}
         </button>
       </div>
       <Feed author={p.person.id} photosOnly={photos} />
@@ -318,12 +352,12 @@ export function Notifications({ small = false }: { small?: boolean }) {
   return (
     <section className="panel">
       <div className="row spread">
-        <h4>{small ? "Recent activity" : "Notifications"}</h4>
+        <h4>{small ? tr("Recent activity") : tr("Notifications")}</h4>
         {small ? (
-          <Link to="/notifications">See all</Link>
+          <Link to="/notifications">{tr("See all")}</Link>
         ) : (
           <button onClick={() => run("/notifications/read")}>
-            Mark all read
+            {tr("Mark all read")}
           </button>
         )}
       </div>
@@ -331,7 +365,7 @@ export function Notifications({ small = false }: { small?: boolean }) {
       {!data ? (
         <State error={error} />
       ) : !data.length ? (
-        <p>You’re all caught up.</p>
+        <p>{tr("You’re all caught up.")}</p>
       ) : (
         data.slice(0, small ? 4 : 40).map((n) => (
           <div key={n.id} className={"entryRow " + (!n.read ? "unread" : "")}>
@@ -342,12 +376,12 @@ export function Notifications({ small = false }: { small?: boolean }) {
               }}
             >
               {n.actor.name}
-              <Badge user={n.actor} /> {n.kind}
+              <Badge user={n.actor} /> {tr(n.kind)}
               <small>{when(n.created_at)}</small>
             </Link>
             {!small && !n.read && (
               <button onClick={() => run("/notifications/read?item=" + n.id)}>
-                Mark read
+                {tr("Mark read")}
               </button>
             )}
           </div>
@@ -355,9 +389,11 @@ export function Notifications({ small = false }: { small?: boolean }) {
       )}
       {!small && (
         <>
-          {page > 0 && <button onClick={() => set(page - 1)}>Previous</button>}
+          {page > 0 && (
+            <button onClick={() => set(page - 1)}>{tr("Previous")}</button>
+          )}
           {data?.length === 40 && (
-            <button onClick={() => set(page + 1)}>Next</button>
+            <button onClick={() => set(page + 1)}>{tr("Next")}</button>
           )}
         </>
       )}

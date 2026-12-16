@@ -4,6 +4,7 @@ import {
   render,
   screen,
   cleanup,
+  fireEvent,
   waitFor,
   within,
 } from "@testing-library/react";
@@ -212,4 +213,33 @@ it("opens the device picker during the tap and preserves text when the picker is
       },
     ]),
   );
+});
+it("keeps the composer open on file picker cancel and restores an unsent post", async () => {
+  const user = userEvent.setup();
+  const open = async () => {
+    await user.click(await screen.findByLabelText("Create"));
+    await user.click(screen.getByRole("button", { name: /Post Publish/ }));
+  };
+  await open();
+  fireEvent(
+    screen.getByLabelText("Choose photos"),
+    new Event("cancel", { bubbles: true }),
+  );
+  await user.type(screen.getByLabelText("Post text"), "Private note");
+  await user.selectOptions(screen.getByLabelText("Post audience"), "private");
+  await user.click(within(screen.getByRole("dialog")).getByLabelText("Close"));
+  await open();
+  expect(
+    (screen.getByLabelText("Post text") as HTMLTextAreaElement).value,
+  ).toBe("Private note");
+  expect(
+    (screen.getByLabelText("Post audience") as HTMLSelectElement).value,
+  ).toBe("private");
+  await user.click(
+    within(screen.getByRole("dialog")).getByText("Discard draft"),
+  );
+  await open();
+  expect(
+    (screen.getByLabelText("Post text") as HTMLTextAreaElement).value,
+  ).toBe("");
 });

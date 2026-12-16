@@ -1,3 +1,5 @@
+import { tr } from "./translate";
+import { draftKey, useCopy, discardDraft } from "./drafts";
 import { useState, useContext, type FormEvent } from "react";
 import { CreateContext } from "./createContext";
 import { ImagePlus, GalleryHorizontal, LayoutGrid, Send } from "lucide-react";
@@ -23,13 +25,15 @@ export function Composer({
   const me = useMe();
   const startPost = useContext(CreateContext).post;
   const launch = !edit && !share && startPost;
+  const key = launch ? draftKey(me.person.id) : "";
+  const { copy, save } = useCopy(key);
   function open(form: HTMLFormElement, review = false) {
     const data = new FormData(form);
     const body = String(data.get("body"));
     if (launch)
       launch({
         body,
-        audience: String(data.get("audience")),
+        audience: copy.audience || String(data.get("audience")),
         review: review && !!body.trim(),
         posted: () => form.reset(),
       });
@@ -48,7 +52,7 @@ export function Composer({
     const body = String(data.get("body")).trim(),
       audience = data.get("audience");
     if (!body && !photos.photos.length && !share && !edit?.original) {
-      setError("Write something or attach an image.");
+      setError(tr("Write something or attach an image."));
       return;
     }
     setBusy(true);
@@ -84,8 +88,21 @@ export function Composer({
     }
   }
   return (
-    <form className="composer" onSubmit={post}>
-      {share && <h4>Share {share.author.name}’s post</h4>}
+    <form
+      className="composer"
+      onSubmit={post}
+      onChange={(e) => {
+        const el = e.target;
+        if (launch && el instanceof HTMLSelectElement && el.name === "audience")
+          save({ audience: el.value });
+      }}
+    >
+      {share && (
+        <h4>
+          {tr("Share")} {share.author.name}
+          {tr("’s post")}
+        </h4>
+      )}
       <div className="row start">
         <Avatar user={me.person} />
         <textarea
@@ -94,23 +111,49 @@ export function Composer({
           rows={2}
           placeholder={
             share
-              ? "Add a thought…"
-              : "What’s on your mind, " + me.details.first_name + "?"
+              ? tr("Add a thought…")
+              : tr("What’s on your mind, ") + me.details.first_name + "?"
           }
-          defaultValue={edit?.body}
+          {...(launch
+            ? {
+                value: copy.text,
+                onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                  save({
+                    text: e.target.value,
+                    audience:
+                      copy.audience ||
+                      String(new FormData(e.target.form!).get("audience")),
+                  }),
+              }
+            : { defaultValue: edit?.body })}
           maxLength={5000}
         />
       </div>
+      {launch && (copy.text || copy.media) && (
+        <div className="draftHint">
+          <small>
+            {copy.media ? tr("Draft with photos") : tr("Draft on this device")}
+          </small>
+          <button type="button" onClick={() => discardDraft(key)}>
+            {tr("Discard draft")}
+          </button>
+        </div>
+      )}
       {edit?.photo_kind ? (
         <p className="editPhotoNote">
-          Edit the caption and audience here. To change the photo, use the
-          camera button on your profile.
+          {tr(
+            "Edit the caption and audience here. To change the photo, use the camera button on your profile.",
+          )}
         </p>
       ) : (
         photos.tray(busy)
       )}
       {photos.photos.length > 1 && (
-        <div className="layoutChoice" role="group" aria-label="Photo layout">
+        <div
+          className="layoutChoice"
+          role="group"
+          aria-label={tr("Photo layout")}
+        >
           <button
             type="button"
             disabled={busy}
@@ -118,7 +161,7 @@ export function Composer({
             onClick={() => chooseLayout("collage")}
           >
             <LayoutGrid />
-            Collage
+            {tr("Collage")}
           </button>
           <button
             type="button"
@@ -127,13 +170,13 @@ export function Composer({
             onClick={() => chooseLayout("carousel")}
           >
             <GalleryHorizontal />
-            Carousel
+            {tr("Carousel")}
           </button>
         </div>
       )}
       {progress > 0 && (
         <p role="status">
-          Preparing photo {progress} of {photos.photos.length}…
+          {tr("Preparing photo")} {progress} {tr("of")} {photos.photos.length}…
         </p>
       )}
       <Notice text={error} />
@@ -141,35 +184,47 @@ export function Composer({
         {edit?.photo_kind ? null : me.media ? (
           launch ? (
             <button type="button" onClick={(e) => open(e.currentTarget.form!)}>
-              <ImagePlus /> Photo
+              <ImagePlus /> {tr("Photo")}
             </button>
           ) : (
             photos.pick(busy)
           )
         ) : (
           <button type="button" onClick={() => setError(storageNote)}>
-            <ImagePlus /> Photo
+            <ImagePlus /> {tr("Photo")}
           </button>
         )}
-        {edit?.circle ? (
+        {launch && copy.audience?.startsWith("circle:") ? (
+          <>
+            <input name="audience" type="hidden" value={copy.audience} />
+            <small>{tr("Circle audience")}</small>
+          </>
+        ) : edit?.circle ? (
           <>
             <input type="hidden" name="audience" value="private" />
-            <small>Circle audience</small>
+            <small>{tr("Circle audience")}</small>
           </>
         ) : (
           <Audience
             name="audience"
-            value={edit?.audience || me.privacy.audience}
-            label="Audience"
+            key={copy.audience || "default"}
+            value={copy.audience || edit?.audience || me.privacy.audience}
+            label={tr("Audience")}
           />
         )}
         {close && (
           <button type="button" disabled={busy} onClick={close}>
-            Cancel
+            {tr("Cancel")}
           </button>
         )}
         <button className="accent ml-auto" disabled={busy || photos.preparing}>
-          {busy ? "Saving…" : edit ? "Save" : share ? "Share" : "Post"}
+          {busy
+            ? tr("Saving…")
+            : edit
+              ? tr("Save")
+              : share
+                ? tr("Share")
+                : tr("Post")}
           <Send />
         </button>
       </div>

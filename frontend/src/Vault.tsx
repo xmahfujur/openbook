@@ -1,3 +1,4 @@
+import { tr } from "./translate";
 import { useEffect, useState, useCallback, type FormEvent } from "react";
 import { LockKeyhole, Trash2 } from "lucide-react";
 import { api } from "./api";
@@ -58,7 +59,7 @@ async function photo(file: File) {
     const src = canvas.toDataURL("image/jpeg", 0.8);
     if (src.length < 1250000) return src;
   }
-  throw Error("Choose a smaller image.");
+  throw Error(tr("Choose a smaller image."));
 }
 
 type Setup = { salt: string; proof: string };
@@ -80,7 +81,7 @@ export function Vault() {
     const values = new FormData(e.currentTarget);
     const password = String(values.get("password"));
     if (!setup && password !== values.get("again")) {
-      warn("Passphrases must match.");
+      warn(tr("Passphrases must match."));
       return;
     }
     lock(true);
@@ -91,7 +92,7 @@ export function Vault() {
       const next = await derive(password, salt);
       if (setup) {
         if ((await unseal(next, setup.proof).catch(() => "")) !== marker)
-          throw Error("Incorrect passphrase or damaged vault.");
+          throw Error(tr("Incorrect passphrase or damaged vault."));
       } else {
         const config = { salt, proof: await seal(next, marker) };
         await api(path, "POST", config);
@@ -105,33 +106,34 @@ export function Vault() {
     }
   }
   const close = useCallback(() => unlock(undefined), []);
-  if (!crypto.subtle) return <p>OpenVault needs a secure HTTPS connection.</p>;
+  if (!crypto.subtle)
+    return <p>{tr("OpenVault needs a secure HTTPS connection.")}</p>;
   if (key) return <Unlocked secret={key} close={close} />;
   return (
     <>
       <p>
-        Notes and photos are encrypted in your browser. Only someone with your
-        passphrase can open them. OpenBook cannot recover a forgotten
-        passphrase.
+        {tr(
+          "Notes and photos are encrypted in your browser. Only someone with your passphrase can open them. OpenBook cannot recover a forgotten passphrase.",
+        )}
       </p>
       {setup === undefined ? (
-        <small>Checking vault…</small>
+        <small>{tr("Checking vault…")}</small>
       ) : (
         <form className="spaceForm" onSubmit={enter}>
           <label>
-            Vault passphrase
+            {tr("Vault passphrase")}
             <input
               type="password"
               name="password"
               required
               minLength={12}
               autoComplete={setup ? "current-password" : "new-password"}
-              placeholder="At least 12 characters"
+              placeholder={tr("At least 12 characters")}
             />
           </label>
           {!setup && (
             <label>
-              Confirm passphrase
+              {tr("Confirm passphrase")}
               <input
                 type="password"
                 name="again"
@@ -143,7 +145,7 @@ export function Vault() {
           )}
           <button disabled={busy} className="accent">
             <LockKeyhole />
-            {setup ? "Unlock vault" : "Create vault"}
+            {setup ? tr("Unlock vault") : tr("Create vault")}
           </button>
         </form>
       )}
@@ -178,7 +180,7 @@ function Unlocked({ secret, close }: { secret: CryptoKey; close: () => void }) {
             } catch {
               return {
                 ...row,
-                text: "Could not decrypt this entry.",
+                text: tr("Could not decrypt this entry."),
                 damaged: true,
               };
             }
@@ -222,7 +224,8 @@ function Unlocked({ secret, close }: { secret: CryptoKey; close: () => void }) {
         const d = new FormData(form),
           text = String(d.get("note")).trim(),
           file = d.get("image") as File;
-        if (!text && !file.size) throw Error("Add a note or choose a photo.");
+        if (!text && !file.size)
+          throw Error(tr("Add a note or choose a photo."));
         const image = file.size ? await photo(file) : undefined;
         await api(path + "/items", "POST", {
           ciphertext: await seal(secret, JSON.stringify({ text, image })),
@@ -241,11 +244,13 @@ function Unlocked({ secret, close }: { secret: CryptoKey; close: () => void }) {
     <>
       <div className="spaceRow">
         <small>
-          Locks after 5 minutes of inactivity or when you leave this page.
+          {tr(
+            "Locks after 5 minutes of inactivity or when you leave this page.",
+          )}
         </small>
         <button onClick={close}>
           <LockKeyhole />
-          Lock
+          {tr("Lock")}
         </button>
       </div>
       <form
@@ -257,47 +262,50 @@ function Unlocked({ secret, close }: { secret: CryptoKey; close: () => void }) {
       >
         <textarea
           name="note"
-          placeholder="A thought just for you…"
-          aria-label="Private note"
+          placeholder={tr("A thought just for you…")}
+          aria-label={tr("Private note")}
           maxLength={5000}
         />
         <label>
-          Private photo
+          {tr("Private photo")}
           <input type="file" name="image" accept="image/*" />
         </label>
         <small>
-          Photos are resized before encryption. Your vault holds 50 MB of
-          encrypted data.
+          {tr(
+            "Photos are resized before encryption. Your vault holds 50 MB of encrypted data.",
+          )}
         </small>
         <button className="accent" disabled={busy}>
-          {busy ? "Saving…" : "Save privately"}
+          {busy ? tr("Saving…") : tr("Save privately")}
         </button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {!items && !error && <small>Unlocking entries…</small>}
+      {!items && !error && <small>{tr("Unlocking entries…")}</small>}
       {items?.map((n) => (
         <article className="spaceEntry" key={n.id}>
           <div className="spaceRow">
             <small>{new Date(n.created_at).toLocaleString()}</small>
             <button
-              aria-label="Delete vault entry"
+              aria-label={tr("Delete vault entry")}
               disabled={busy}
               onClick={() => {
-                if (confirm("Delete this entry permanently?"))
+                if (confirm(tr("Delete this entry permanently?")))
                   void mutate(undefined, n.id);
               }}
             >
               <Trash2 />
             </button>
           </div>
-          {n.image && <img alt="Private photo" src={n.image} />}
+          {n.image && <img alt={tr("Private photo")} src={n.image} />}
           <p>{n.text}</p>
         </article>
       ))}
       <div className="row">
-        {offset > 0 && <button onClick={() => move(offset - 5)}>Newer</button>}
+        {offset > 0 && (
+          <button onClick={() => move(offset - 5)}>{tr("Newer")}</button>
+        )}
         {items?.length === 5 && (
-          <button onClick={() => move(offset + 5)}>Older</button>
+          <button onClick={() => move(offset + 5)}>{tr("Older")}</button>
         )}
       </div>
     </>

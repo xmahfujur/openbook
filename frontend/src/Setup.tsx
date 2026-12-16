@@ -1,3 +1,4 @@
+import { tr } from "./translate";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { Field, Notice } from "./Auth";
@@ -16,7 +17,7 @@ export function InterestPrompt({ done }: { done: () => void }) {
         </div>
         <Interests onDone={done} />
         <button className="later" onClick={done}>
-          Maybe later
+          {tr("Maybe later")}
         </button>
       </div>
     </main>
@@ -65,25 +66,31 @@ export function ProfileSetup() {
         </div>
         {me.media && (
           <div className="steps">
-            <b>Profile setup · {step + 1} of 3</b>
+            <b>
+              {tr("Profile setup ·")} {step + 1} {tr("of 3")}
+            </b>
             <progress max="3" value={step + 1} />
           </div>
         )}
         <h2>
           {
             [
-              "Add a profile picture",
-              "Choose a cover photo",
-              "Introduce yourself",
+              tr("Add a profile picture"),
+              tr("Choose a cover photo"),
+              tr("Introduce yourself"),
             ][step]
           }
         </h2>
         <p>
           {
             [
-              "Help people recognize you. Your profile picture is visible to other members.",
-              "Give your profile a backdrop. You can crop the photo before saving it.",
-              "These details are optional. You can edit them in Settings.",
+              tr(
+                "Help people recognize you. Your profile picture is visible to other members.",
+              ),
+              tr(
+                "Give your profile a backdrop. You can crop the photo before saving it.",
+              ),
+              tr("These details are optional. You can edit them in Settings."),
             ][step]
           }
         </p>
@@ -99,13 +106,13 @@ export function ProfileSetup() {
               {step === 1 && (
                 <button onClick={() => move(0)}>
                   <ArrowLeft />
-                  Back
+                  {tr("Back")}
                 </button>
               )}
               <button className="accent ml-auto" onClick={() => move(step + 1)}>
                 {(step ? d.cover : me.person.avatar)
-                  ? "Continue"
-                  : "Skip for now"}
+                  ? tr("Continue")
+                  : tr("Skip for now")}
                 <ArrowRight />
               </button>
             </div>
@@ -114,26 +121,26 @@ export function ProfileSetup() {
         <form hidden={step !== 2} onSubmit={finish}>
           <div className="stack">
             <label>
-              Bio
+              {tr("Bio")}
               <textarea
                 name="bio"
                 maxLength={300}
                 defaultValue={d.bio}
-                placeholder="A little about you"
+                placeholder={tr("A little about you")}
                 rows={3}
               />
             </label>
             <Field
               name="location"
-              label="Location"
+              label={tr("Location")}
               maxLength={100}
               defaultValue={d.location}
               required={false}
-              placeholder="City or town"
+              placeholder={tr("City or town")}
             />
             <Field
               name="website"
-              label="Website"
+              label={tr("Website")}
               type="url"
               maxLength={500}
               defaultValue={d.website}
@@ -149,11 +156,11 @@ export function ProfileSetup() {
                   onClick={() => move(1)}
                 >
                   <ArrowLeft />
-                  Back
+                  {tr("Back")}
                 </button>
               )}
               <button disabled={pending} className="accent ml-auto">
-                {pending ? "Saving…" : "Finish setup"}
+                {pending ? tr("Saving…") : tr("Finish setup")}
                 <ArrowRight />
               </button>
             </div>

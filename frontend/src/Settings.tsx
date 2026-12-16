@@ -1,3 +1,6 @@
+import { tr } from "./translate";
+import { clearDeviceDrafts } from "./drafts";
+import { Preferences } from "./Preferences";
 import { ProfilePhotos } from "./ProfilePhotos";
 import { Interests } from "./FeedControls";
 import { DeviceAlerts } from "./DeviceAlerts";
@@ -27,21 +30,23 @@ function Sessions() {
     { run, notice } = useAction();
   return (
     <section className="panel">
-      <h4>Active sessions</h4>
+      <h4>{tr("Active sessions")}</h4>
       {notice}
       {data ? (
         data.map((s) => (
           <div className="entryRow" key={s.id}>
             <div className="min-w-0">
               <p>{s.device}</p>
-              <small>Expires {when(s.expires)}</small>
+              <small>
+                {tr("Expires")} {when(s.expires)}
+              </small>
             </div>
             <button
               onClick={() =>
                 s.current ? logout() : run("/auth/sessions/" + s.id, "DELETE")
               }
             >
-              {s.current ? "Log out here" : "Revoke"}
+              {s.current ? tr("Log out here") : tr("Revoke")}
             </button>
           </div>
         ))
@@ -55,6 +60,7 @@ export async function logout() {
   try {
     await api("/auth/logout", "POST");
     if (navigator.clearAppBadge) void navigator.clearAppBadge().catch(() => {});
+    clearDeviceDrafts();
     cache.clear();
     location.assign("/login");
   } catch (e) {
@@ -97,21 +103,26 @@ function Form({
         if (
           action === "account/delete" &&
           prompt(
-            "Permanently delete your account, posts and connections? Type DELETE to confirm.",
+            tr(
+              "Permanently delete your account, posts and connections? Type DELETE to confirm.",
+            ),
           ) !== "DELETE"
         )
           return;
         if (
           action === "account/deactivate" &&
-          !confirm("Deactivate until you log in and reactivate your account?")
+          !confirm(
+            tr("Deactivate until you log in and reactivate your account?"),
+          )
         )
           return;
         await api("/auth/" + action, "POST", Object.fromEntries(data));
+        clearDeviceDrafts();
         location.assign("/login");
         return;
       }
       await cache.invalidateQueries();
-      show({ message: "Changes saved." });
+      show({ message: tr("Changes saved.") });
     } catch (e) {
       set((e as Error).message);
     } finally {
@@ -134,9 +145,9 @@ function Form({
         className={action.startsWith("account") ? "danger" : "accent"}
       >
         {busy
-          ? "Saving…"
+          ? tr("Saving…")
           : ["settings", "profile"].includes(action)
-            ? "Save changes"
+            ? tr("Save changes")
             : title}
       </button>
     </form>
@@ -145,7 +156,7 @@ function Form({
 function Current() {
   return (
     <Field
-      label="Current password"
+      label={tr("Current password")}
       name="password"
       type="password"
       autoComplete="current-password"
@@ -165,14 +176,14 @@ function Appearance() {
   }, []);
   return (
     <section className="panel appearance">
-      <h4>Appearance</h4>
-      <p>Choose a theme for this device.</p>
-      <div role="group" aria-label="Appearance">
+      <h4>{tr("Appearance")}</h4>
+      <p>{tr("Choose a theme for this device.")}</p>
+      <div role="group" aria-label={tr("Appearance")}>
         {(
           [
-            ["system", "System default", Monitor],
-            ["light", "Light", Sun],
-            ["dark", "Dark", Moon],
+            ["system", tr("System default"), Monitor],
+            ["light", tr("Light"), Sun],
+            ["dark", tr("Dark"), Moon],
           ] as const
         ).map(([value, label, Icon]) => (
           <button
@@ -200,12 +211,12 @@ export function SettingsPage() {
   return (
     <>
       <div className="panel">
-        <h3>Settings</h3>
+        <h3>{tr("Settings")}</h3>
         <nav className="tabs">
           {["general", "interests", "privacy", "security", "account"].map(
             (k) => (
               <NavLink key={k} to={"/settings/" + k}>
-                {k}
+                {tr(k)}
               </NavLink>
             ),
           )}
@@ -214,90 +225,98 @@ export function SettingsPage() {
       {part === "interests" && (
         <div className="panel">
           <div className="row wrap">
-            <NavLink to="/open/control">Feed Control</NavLink>
+            <NavLink to="/open/control">{tr("Feed Control")}</NavLink>
             <NavLink to="/open/mood">OpenMood</NavLink>
           </div>
           <Interests />
         </div>
       )}
-      {part === "general" && <Appearance />}
+      {part === "general" && (
+        <>
+          <Preferences />
+          <Appearance />
+        </>
+      )}
       {part === "general" && (
         <section className="panel">
-          <h4>Profile and cover photos</h4>
+          <h4>{tr("Profile and cover photos")}</h4>
           <ProfilePhotos person={me.person} cover={d.cover} />
         </section>
       )}
       {part === "general" && (
-        <Form title="Edit profile" action="profile">
+        <Form title={tr("Edit profile")} action="profile">
           <div className="pair">
             <Field
-              label="First name"
+              label={tr("First name")}
               name="first_name"
               maxLength={50}
               defaultValue={d.first_name}
             />
             <Field
-              label="Last name"
+              label={tr("Last name")}
               name="last_name"
               maxLength={50}
               defaultValue={d.last_name}
             />
           </div>
           <Field
-            label="Username"
+            label={tr("Username")}
             name="username"
             defaultValue={me.person.username}
             pattern="[a-z0-9_]{3,30}"
           />
           <label>
-            Bio
+            {tr("Bio")}
             <textarea name="bio" maxLength={300} defaultValue={d.bio} />
           </label>
           <Field
-            label="Location"
+            label={tr("Location")}
             name="location"
             defaultValue={d.location}
             required={false}
             maxLength={100}
           />
           <Field
-            label="Website"
+            label={tr("Website")}
             name="website"
             type="url"
             defaultValue={d.website}
             required={false}
             maxLength={500}
           />
-          <p>Birthday (private) · {d.birthday}</p>
+          <p>
+            {tr("Birthday (private) ·")} {d.birthday}
+          </p>
           {!me.media && <p>{storageNote}</p>}
         </Form>
       )}
       {part === "privacy" && <DeviceAlerts />}
       {part === "privacy" && (
-        <Form title="Privacy and notifications" action="settings">
+        <Form title={tr("Privacy and notifications")} action="settings">
           <Audience
             name="audience"
             value={p.audience}
-            label="Default audience for new posts"
+            label={tr("Default audience for new posts")}
           />
           <Audience
             name="visibility"
             value={p.visibility}
-            label="Who can see your profile details?"
+            label={tr("Who can see your profile details?")}
           />
           <p>
-            Your name, photo and username identify you. Existing posts keep
-            their own audience.
+            {tr(
+              "Your name, photo and username identify you. Existing posts keep their own audience.",
+            )}
           </p>
           <Audience
             name="friends"
             value={p.friends}
-            label="Who can view your friends list?"
+            label={tr("Who can view your friends list?")}
           />
           <Audience
             name="requests"
             value={p.requests}
-            label="Who can send friend requests?"
+            label={tr("Who can send friend requests?")}
             request
           />
           <label>
@@ -306,11 +325,11 @@ export function SettingsPage() {
               name="discoverable"
               defaultChecked={p.discoverable}
             />
-            Include me in username search and suggestions
+            {tr("Include me in username search and suggestions")}
           </label>
           <label>
             <input type="checkbox" name="in_app" defaultChecked={p.in_app} />
-            In-app notifications
+            {tr("In-app notifications")}
           </label>
           <label>
             <input
@@ -319,35 +338,42 @@ export function SettingsPage() {
               defaultChecked={p.email}
               disabled={!me.mail}
             />
-            Email notifications {me.mail ? "" : "(provider unavailable)"}
+            {tr("Email notifications")}{" "}
+            {me.mail ? "" : "(provider unavailable)"}
           </label>
         </Form>
       )}
       {part === "security" && (
         <>
           <Sessions />
-          <Form action="password" title="Change password">
-            <Field label="Current password" name="current" type="password" />
+          <Form action="password" title={tr("Change password")}>
+            <Field
+              label={tr("Current password")}
+              name="current"
+              type="password"
+            />
             <Password />
-            <p>This signs you out on all devices.</p>
+            <p>{tr("This signs you out on all devices.")}</p>
           </Form>
         </>
       )}
       {part === "account" && (
         <>
-          <Form action="email" title="Change email">
+          <Form action="email" title={tr("Change email")}>
             <p>
               {me.email} · {me.status}
             </p>
-            <Field label="New email" name="email" type="email" />
+            <Field label={tr("New email")} name="email" type="email" />
             <Current />
           </Form>
-          <Form action="account/deactivate" title="Deactivate account">
+          <Form action="account/deactivate" title={tr("Deactivate account")}>
             <Current />
           </Form>
-          <Form action="account/delete" title="Delete account">
+          <Form action="account/delete" title={tr("Delete account")}>
             <p>
-              Deletion permanently removes your profile, posts and connections.
+              {tr(
+                "Deletion permanently removes your profile, posts and connections.",
+              )}
             </p>
             <Current />
           </Form>

@@ -1,3 +1,6 @@
+import { tr } from "./translate";
+import { useLove } from "./Love";
+import { useDevice } from "./device";
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import {
@@ -37,11 +40,16 @@ export function PostGallery({
     : -1;
   return (
     <Gallery
+      posts={posts}
       ids={ids}
       layout={profile ? undefined : posts[0].layout || "collage"}
       own={own}
       initial={initial < 0 ? undefined : initial}
-      alt={profile ? "Posted photo" : "Image posted by " + posts[0].author.name}
+      alt={
+        profile
+          ? tr("Posted photo")
+          : tr("Image posted by ") + posts[0].author.name
+      }
       renderViewer={(props) => <PostViewer {...props} posts={posts} />}
     />
   );
@@ -60,6 +68,8 @@ export function PostViewer({
   profileOptions?: () => void;
   status?: string;
 }) {
+  const love = useLove(posts);
+  const saving = useDevice("saver") === "on";
   const [selected, select] = useState(ids[index]);
   const [panel, setPanel] = useState<"share" | "comments" | "reuse" | null>(
     null,
@@ -111,7 +121,7 @@ export function PostViewer({
       <dialog
         ref={dialog}
         className="postViewer"
-        aria-label="Post photos"
+        aria-label={tr("Post photos")}
         onCancel={(e) => {
           e.preventDefault();
           if (panel) setPanel(null);
@@ -129,14 +139,14 @@ export function PostViewer({
         {post && (
           <>
             <div className="viewerTop">
-              <button aria-label="Close photo" onClick={close}>
+              <button aria-label={tr("Close photo")} onClick={close}>
                 <X />
               </button>
               <By
                 user={post.author}
                 sub={
                   post.created_at
-                    ? (post.sponsored ? "Sponsored · " : "") +
+                    ? (post.sponsored ? tr("Sponsored · ") : "") +
                       when(post.created_at)
                     : status
                 }
@@ -145,19 +155,22 @@ export function PostViewer({
                 {at + 1} / {ids.length}
               </span>
               <button
-                aria-label={zoom ? "Zoom out" : "Zoom in"}
+                aria-label={zoom ? tr("Zoom out") : tr("Zoom in")}
                 onClick={() => setZoom(!zoom)}
               >
                 {zoom ? <ZoomOut /> : <ZoomIn />}
               </button>
               {profileOptions && (
-                <button aria-label="Photo options" onClick={profileOptions}>
+                <button
+                  aria-label={tr("Photo options")}
+                  onClick={profileOptions}
+                >
                   <Ellipsis />
                 </button>
               )}
               {usePhoto && (
                 <button
-                  aria-label="Photo options"
+                  aria-label={tr("Photo options")}
                   aria-expanded={panel === "reuse"}
                   onClick={() => setPanel(panel === "reuse" ? null : "reuse")}
                 >
@@ -168,17 +181,18 @@ export function PostViewer({
                 <div className="viewerReuse">
                   <button onClick={() => usePhoto(selected, "avatar")}>
                     <Camera />
-                    Use as profile picture
+                    {tr("Use as profile picture")}
                   </button>
                   <button onClick={() => usePhoto(selected, "cover")}>
                     <Image />
-                    Use as cover
+                    {tr("Use as cover")}
                   </button>
                 </div>
               )}
             </div>
             <div className="viewerFrame">
-              {broken !== selected && (
+              {love.heart(selected)}
+              {!saving && broken !== selected && (
                 <img
                   className="photoGlow"
                   alt=""
@@ -189,7 +203,9 @@ export function PostViewer({
               <div
                 className={"viewerCanvas" + (zoom ? " magnified" : "")}
                 ref={stage}
-                onDoubleClick={() => setZoom(!zoom)}
+                onDoubleClick={() => {
+                  if (zoom) setZoom(false);
+                }}
                 onPointerDown={(e) => {
                   if (!zoom || e.pointerType !== "mouse" || e.button !== 0)
                     return;
@@ -233,14 +249,16 @@ export function PostViewer({
                   if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5)
                     move(dx < 0 ? 1 : -1);
                 }}
-                onClick={() => {
+                onClick={(e) => {
                   if (panel === "reuse") setPanel(null);
+                  else if (!zoom && broken !== selected)
+                    love.activate(e, selected);
                 }}
               >
                 {broken === selected ? (
                   <div className="photoUnavailable" role="alert">
-                    Photo couldn’t load.
-                    <button onClick={() => report("")}>Retry</button>
+                    {tr("Photo couldn’t load.")}
+                    <button onClick={() => report("")}>{tr("Retry")}</button>
                   </div>
                 ) : (
                   <img
@@ -250,7 +268,7 @@ export function PostViewer({
                     crossOrigin="use-credentials"
                     src={media(selected)}
                     alt={
-                      "Photo " +
+                      tr("Photo ") +
                       (at + 1) +
                       " of " +
                       ids.length +
@@ -264,14 +282,14 @@ export function PostViewer({
                 <>
                   <button
                     className="viewerPrevious"
-                    aria-label="Previous photo"
+                    aria-label={tr("Previous photo")}
                     onClick={() => move(-1)}
                   >
                     <ChevronLeft />
                   </button>
                   <button
                     className="viewerNext"
-                    aria-label="Next photo"
+                    aria-label={tr("Next photo")}
                     onClick={() => move(1)}
                   >
                     <ChevronRight />
@@ -280,11 +298,11 @@ export function PostViewer({
               )}
             </div>
             <div className="viewerBottom">
-              {ids.length > 1 && ids.length <= 6 && (
+              {!saving && ids.length > 1 && ids.length <= 6 && (
                 <div className="photoFilm">
                   {ids.map((id, i) => (
                     <button
-                      aria-label={"Show photo " + (i + 1)}
+                      aria-label={tr("Show photo ") + (i + 1)}
                       key={id}
                       aria-pressed={i === at}
                       onClick={() => move(i - at)}
@@ -307,11 +325,14 @@ export function PostViewer({
                   <span>{post.body}</span>
                 </button>
               )}
+              {love.notice}
               {notice}
               {post.id ? (
                 <div className="viewerActions">
                   <button
-                    aria-label={stats.liked ? "Unlike photo" : "Like photo"}
+                    aria-label={
+                      stats.liked ? tr("Unlike photo") : tr("Like photo")
+                    }
                     aria-pressed={stats.liked}
                     disabled={pending}
                     onClick={() =>
@@ -335,16 +356,17 @@ export function PostViewer({
                     }
                   >
                     <ThumbsUp fill={stats.liked ? "currentColor" : "none"} />
-                    {stats.liked ? "Liked" : "Like"}
+                    {stats.liked ? tr("Liked") : tr("Like")}
                     {stats.count > 0 && <span>{stats.count}</span>}
                   </button>
                   <button onClick={() => setPanel("comments")}>
                     <MessageCircle />
-                    Comment{post.comments > 0 && <span>{post.comments}</span>}
+                    {tr("Comment")}
+                    {post.comments > 0 && <span>{post.comments}</span>}
                   </button>
                   <button onClick={() => setPanel("share")}>
                     <Share2 />
-                    Share
+                    {tr("Share")}
                   </button>
                 </div>
               ) : null}

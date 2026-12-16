@@ -1,3 +1,5 @@
+import { tr } from "./translate";
+import { locale, useDevice } from "./device";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -90,22 +92,25 @@ export function SpaceBar() {
   const { data } = useData<Prefs>(prefPath);
   const count = (data?.invites || 0) + (data?.inbox || 0);
   return (
-    <nav className="spaceBar" aria-label="OpenBook spaces">
+    <nav className="spaceBar" aria-label={tr("OpenBook spaces")}>
       <Link to="/open/pulse">
         <Activity />
-        Pulse
+        {tr("Pulse")}
       </Link>
       <Link to="/open/mood">
         <Sun />
-        {data?.mood && data.mood !== "normal" ? data.mood : "Mood"}
+        {data?.mood && data.mood !== "normal"
+          ? tr(data.mood[0].toUpperCase() + data.mood.slice(1))
+          : tr("Mood")}
       </Link>
       <Link to="/open/circles">
         <Orbit />
-        Circles
+        {tr("Circles")}
       </Link>
       <Link to="/open">
         <LayoutGrid />
-        Spaces{count > 0 && <b>{count}</b>}
+        {tr("Spaces")}
+        {count > 0 && <b>{count}</b>}
       </Link>
     </nav>
   );
@@ -117,7 +122,7 @@ export function Spaces() {
   if (!current)
     return (
       <section className="panel openSpace">
-        <h3>OpenBook spaces</h3>
+        <h3>{tr("OpenBook spaces")}</h3>
         <div className="spaceGrid">
           {tools.map((t) => {
             const count =
@@ -132,9 +137,9 @@ export function Spaces() {
                   <t.icon />
                 </span>
                 <strong>
-                  {t.name} {count ? <em>{count}</em> : null}
+                  {tr(t.name)} {count ? <em>{count}</em> : null}
                 </strong>
-                <small>{t.line}</small>
+                <small>{tr(t.line)}</small>
               </Link>
             );
           })}
@@ -144,13 +149,13 @@ export function Spaces() {
   return (
     <section className="panel openSpace">
       <Link className="crumbSpace" to="/open">
-        Spaces <ChevronRight /> {current.name}
+        {tr("Spaces")} <ChevronRight /> {tr(current.name)}
       </Link>
       <div className="row">
         <span className={"spaceIcon " + current.slug}>
           <current.icon />
         </span>
-        <h3>{current.name}</h3>
+        <h3>{tr(current.name)}</h3>
       </div>
       {tool === "pulse" && <Pulse />}
       {tool === "memories" && <Memories />}
@@ -184,8 +189,9 @@ function Preferences({ mood }: { mood: boolean }) {
       {mood ? (
         <>
           <p>
-            Pick a mood for the next 24 hours. We’ll move matching topics higher
-            in Home and Discover.
+            {tr(
+              "Pick a mood for the next 24 hours. We’ll move matching topics higher in Home and Discover.",
+            )}
           </p>
           {moods.map(([id, name, desc]) => (
             <button
@@ -198,23 +204,25 @@ function Preferences({ mood }: { mood: boolean }) {
               }
             >
               <span>
-                <b>{name}</b>
-                <small>{desc}</small>
+                <b>{tr(name)}</b>
+                <small>{tr(desc)}</small>
               </span>
               <i />
             </button>
           ))}
           {data.until && (
-            <small>Returns to Balanced on {when(data.until)}.</small>
+            <small>
+              {tr("Returns to Balanced on")} {when(data.until)}.
+            </small>
           )}
-          <Link to="/open/control">Adjust feed sources</Link>
+          <Link to="/open/control">{tr("Adjust feed sources")}</Link>
         </>
       ) : (
         <>
           <p>
-            Set how much weight each source gets in Home. Zero hides that
-            source. The sliders set priorities. Your own posts and sponsored
-            placements are separate.
+            {tr(
+              "Set how much weight each source gets in Home. Zero hides that source. The sliders set priorities. Your own posts and sponsored placements are separate.",
+            )}
           </p>
           {(["friends", "creators", "recommended"] as const).map((k) => (
             <label className="rangeLabel" key={k}>
@@ -222,13 +230,13 @@ function Preferences({ mood }: { mood: boolean }) {
                 <b>
                   {
                     {
-                      friends: "Friends",
-                      creators: "Creators you follow",
-                      recommended: "Recommended public posts",
+                      friends: tr("Friends"),
+                      creators: tr("Creators you follow"),
+                      recommended: tr("Recommended public posts"),
                     }[k]
                   }
                 </b>
-                <output>{weights[k] || "Off"}</output>
+                <output>{weights[k] || tr("Off")}</output>
               </div>
               <input
                 type="range"
@@ -251,7 +259,7 @@ function Preferences({ mood }: { mood: boolean }) {
                 run(prefPath, "PUT", { mix: weights }, () => show(true))
               }
             >
-              Save feed
+              {tr("Save feed")}
             </button>
             <button
               onClick={() => {
@@ -259,16 +267,16 @@ function Preferences({ mood }: { mood: boolean }) {
                 show(false);
               }}
             >
-              Reset sliders
+              {tr("Reset sliders")}
             </button>
           </div>
-          <Link to="/settings/interests">Change interests</Link>
+          <Link to="/settings/interests">{tr("Change interests")}</Link>
         </>
       )}
       {notice}
       {saved && (
         <Link to="/feed" role="status">
-          Saved · View Home
+          {tr("Saved · View Home")}
         </Link>
       )}
     </>
@@ -288,20 +296,21 @@ type Trending = {
   topics: [string, number][];
 };
 function Cards({ items }: { items: Summary[] }) {
+  const saving = useDevice("saver") === "on";
   return (
     <div className="spaceCards">
       {items.map((p) => (
         <Link key={p.id} to={"/post/" + p.id}>
-          {p.photo ? (
+          {p.photo && !saving ? (
             <img
               loading="lazy"
               crossOrigin="use-credentials"
               src={media(p.photo)}
-              alt="Post photo"
+              alt={tr("Post photo")}
             />
           ) : (
             <div className="excerpt">
-              {p.body.slice(0, 120) || "Shared post"}
+              {p.body.slice(0, 120) || tr("Shared post")}
             </div>
           )}
           <div>
@@ -328,8 +337,9 @@ function Pulse() {
   return (
     <>
       <p>
-        Popular public posts from the past week, ranked by recent activity.
-        Nearby uses the city in your profile location.
+        {tr(
+          "Popular public posts from the past week, ranked by recent activity. Nearby uses the city in your profile location.",
+        )}
       </p>
       <div className="row wrap">
         <button
@@ -340,7 +350,7 @@ function Pulse() {
           }}
         >
           <MapPin />
-          Nearby
+          {tr("Nearby")}
         </button>
         <button
           aria-pressed={photos}
@@ -350,19 +360,21 @@ function Pulse() {
           }}
         >
           <Images />
-          Photos
+          {tr("Photos")}
         </button>
       </div>
       {!data ? (
         <State error={error} />
       ) : local && !data.location ? (
         <Link to="/settings">
-          Add a profile location, such as Dhaka, Bangladesh
+          {tr("Add a profile location, such as Dhaka, Bangladesh")}
         </Link>
       ) : (
         <>
           <div className="row wrap spaceTopics">
-            {!!topic && <button onClick={() => filter("")}>All topics</button>}
+            {!!topic && (
+              <button onClick={() => filter("")}>{tr("All topics")}</button>
+            )}
             {data.topics.map(([t, n]) => (
               <button
                 key={t}
@@ -374,7 +386,7 @@ function Pulse() {
             ))}
           </div>
           {!data.items.length ? (
-            <p>No matching posts this week.</p>
+            <p>{tr("No matching posts this week.")}</p>
           ) : (
             <Cards items={data.items} />
           )}
@@ -409,11 +421,12 @@ function Memories() {
   return (
     <>
       <p>
-        Browse your published posts by month or year. This collection is just
-        for you. Each post keeps its original audience.
+        {tr(
+          "Browse your published posts by month or year. This collection is just for you. Each post keeps its original audience.",
+        )}
       </p>
       {!data.length ? (
-        <small>Your first post will start a collection.</small>
+        <small>{tr("Your first post will start a collection.")}</small>
       ) : (
         <>
           <div className="row wrap">
@@ -438,7 +451,7 @@ function Memories() {
                   onClick={() => pick(r.period)}
                 >
                   {new Date(r.period + "-01T00:00Z").toLocaleDateString(
-                    undefined,
+                    locale(),
                     { month: "long", timeZone: "UTC" },
                   )}{" "}
                   · {r.total}
@@ -477,10 +490,10 @@ function Pager({
   return (
     <div className="row">
       {offset > 0 && (
-        <button onClick={() => move(offset - size)}>Previous</button>
+        <button onClick={() => move(offset - size)}>{tr("Previous")}</button>
       )}
       {length === size && (
-        <button onClick={() => move(offset + size)}>Next page</button>
+        <button onClick={() => move(offset + size)}>{tr("Next page")}</button>
       )}
     </div>
   );
@@ -501,16 +514,16 @@ function Collabs() {
   return (
     <>
       <p>
-        Invite friends from Post settings when publishing a public post.
-        Accepted posts appear on both profiles. Collaborators can edit the
-        caption. The original author controls photos, audience and deletion.
+        {tr(
+          "Invite friends from Post settings when publishing a public post. Accepted posts appear on both profiles. Collaborators can edit the caption. The original author controls photos, audience and deletion.",
+        )}
       </p>
       {notice}
       {!data ? (
         <State error={error} />
       ) : (
         <>
-          {!data.length && <small>No collaborations yet.</small>}
+          {!data.length && <small>{tr("No collaborations yet.")}</small>}
           {data.map((c) => {
             const own = c.author.id === me.person.id;
             const partner = own ? c.guest : c.author;
@@ -527,15 +540,15 @@ function Collabs() {
                     <b>{partner.name}</b>
                     <small>
                       {c.accepted
-                        ? "Co-author"
+                        ? tr("Co-author")
                         : own
-                          ? "Invitation sent"
-                          : "Invited you"}
+                          ? tr("Invitation sent")
+                          : tr("Invited you")}
                     </small>
                   </div>
                 </div>
                 <p>{c.body}</p>
-                <Link to={"/post/" + c.post}>View post</Link>
+                <Link to={"/post/" + c.post}>{tr("View post")}</Link>
                 {!own && c.accepted && (
                   <form
                     className="spaceForm"
@@ -551,11 +564,11 @@ function Collabs() {
                       key={c.body}
                       name="body"
                       maxLength={5000}
-                      aria-label="Shared caption"
+                      aria-label={tr("Shared caption")}
                       defaultValue={c.body}
                     />
                     <button className="accent" disabled={pending}>
-                      Update caption
+                      {tr("Update caption")}
                     </button>
                   </form>
                 )}
@@ -566,7 +579,7 @@ function Collabs() {
                       className="accent"
                       onClick={() => send("accept")}
                     >
-                      Accept invitation
+                      {tr("Accept invitation")}
                     </button>
                   )}
                   <button
@@ -574,7 +587,9 @@ function Collabs() {
                     onClick={() => {
                       if (
                         confirm(
-                          "End this collaboration? The original author keeps the post.",
+                          tr(
+                            "End this collaboration? The original author keeps the post.",
+                          ),
                         )
                       )
                         send("leave");
@@ -582,11 +597,11 @@ function Collabs() {
                   >
                     {own
                       ? c.accepted
-                        ? "Remove collaborator"
-                        : "Cancel invitation"
+                        ? tr("Remove collaborator")
+                        : tr("Cancel invitation")
                       : c.accepted
-                        ? "Leave"
-                        : "Decline"}
+                        ? tr("Leave")
+                        : tr("Decline")}
                   </button>
                 </div>
               </article>

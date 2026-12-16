@@ -1,14 +1,17 @@
+import { useFeedPosition } from "./Experience";
 import { useLayoutEffect } from "react";
+import { useDevice } from "./device";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Auth, Legal } from "./Auth";
 import { Social } from "./Social";
 
 export function App() {
   const path = useLocation().pathname;
+  useFeedPosition(path);
+  const language = useDevice("language");
   useLayoutEffect(() => {
-    // Some browsers return a Promise. Only functions may be returned as cleanup.
-    window.scrollTo(0, 0);
-  }, [path]);
+    document.documentElement.lang = language;
+  }, [language]);
   return (
     <Routes>
       {["", "login", "register", "forgot", "reset", "resend", "verify"].map(

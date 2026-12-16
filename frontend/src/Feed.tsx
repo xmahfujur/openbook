@@ -1,3 +1,4 @@
+import { tr } from "./translate";
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -75,16 +76,16 @@ function Content({
           user={p.author}
           sub={
             (p.sponsored
-              ? "Sponsored · "
+              ? tr("Sponsored · ")
               : p.author.official
-                ? "Official · "
+                ? tr("Official · ")
                 : "") + when(p.created_at)
           }
           activity={
             p.photo_kind === "avatar"
-              ? "updated their profile picture"
+              ? tr("updated their profile picture")
               : p.photo_kind === "cover"
-                ? "updated their cover photo"
+                ? tr("updated their cover photo")
                 : undefined
           }
         />
@@ -96,12 +97,12 @@ function Content({
           ) : (
             <Users />
           )}
-          {p.circle ? "Circle" : p.audience}
+          {p.circle ? tr("Circle") : tr(p.audience || "")}
         </span>
         {options && (
           <button
             className="postOptions"
-            aria-label="Post options"
+            aria-label={tr("Post options")}
             aria-haspopup="dialog"
             onClick={options}
           >
@@ -111,7 +112,7 @@ function Content({
       </div>
       {!!p.collaborators?.length && (
         <div className="jointBy">
-          With{" "}
+          {tr("With")}{" "}
           {p.collaborators.map((u) => (
             <Link key={u.id} to={"/u/" + u.username}>
               @{u.username}
@@ -120,14 +121,16 @@ function Content({
         </div>
       )}
       {p.ai_label && (
-        <small className="aiDisclosure">Created or edited with AI</small>
+        <small className="aiDisclosure">
+          {tr("Created or edited with AI")}
+        </small>
       )}
       {p.body && <p className="bodyText">{p.body}</p>}
       {p.images.length > 0 && <PostGallery posts={[p]} linked={linked} />}
       {p.original && (
         <div className="original">
           <Content post={p.original} />
-          <Link to={"/post/" + p.original.id}>View original</Link>
+          <Link to={"/post/" + p.original.id}>{tr("View original")}</Link>
         </div>
       )}
     </>
@@ -148,9 +151,9 @@ function Card({
     { run, notice, pending } = useAction();
   const path = "/posts/" + p.id;
   return (
-    <article className="panel postCard">
+    <article className="panel postCard" data-post={p.id}>
       {mode === "options" && (
-        <Sheet title="Post options" close={() => set("")}>
+        <Sheet title={tr("Post options")} close={() => set("")}>
           <div className="photoChoices">
             <button
               onClick={() => {
@@ -159,20 +162,20 @@ function Card({
               }}
             >
               <Bookmark />
-              {p.saved ? "Unsave post" : "Save post"}
+              {p.saved ? tr("Unsave post") : tr("Save post")}
             </button>
             <button onClick={() => set("share")}>
               <Share2 />
-              Share post
+              {tr("Share post")}
             </button>
             {p.collaborators?.some((u) => u.id === me.person.id) && (
-              <Link to="/open/collab">Manage collaboration</Link>
+              <Link to="/open/collab">{tr("Manage collaboration")}</Link>
             )}
             {p.author.id === me.person.id ? (
               <>
                 <button onClick={() => set("edit")}>
                   <Pencil />
-                  Edit post
+                  {tr("Edit post")}
                 </button>
                 <button
                   className="danger"
@@ -181,8 +184,10 @@ function Card({
                     if (
                       confirm(
                         p.photo_kind
-                          ? "Delete this update and its discussion? If this photo is still on your profile, it will be removed too."
-                          : "Delete this post?",
+                          ? tr(
+                              "Delete this update and its discussion? If this photo is still on your profile, it will be removed too.",
+                            )
+                          : tr("Delete this post?"),
                       )
                     ) {
                       set("");
@@ -191,7 +196,7 @@ function Card({
                   }}
                 >
                   <Trash2 />
-                  Delete post
+                  {tr("Delete post")}
                 </button>
               </>
             ) : (
@@ -215,7 +220,7 @@ function Card({
       <div className="row meta wrap">
         <Totals counts={p.counts} />
         <button onClick={() => toggle(true)}>
-          {p.comments} {p.comments === 1 ? "comment" : "comments"}
+          {p.comments} {tr(p.comments === 1 ? "comment" : "comments")}
         </button>
       </div>
       <div className="actions">
@@ -226,14 +231,14 @@ function Card({
         />
         <button onClick={() => toggle(true)}>
           <MessageCircle />
-          <span>Comment</span>
+          <span>{tr("Comment")}</span>
         </button>
         <button onClick={() => set("share")}>
           <Share2 />
-          <span>Share</span>
+          <span>{tr("Share")}</span>
         </button>
         <button
-          aria-label={p.saved ? "Unsave" : "Save"}
+          aria-label={p.saved ? tr("Unsave") : tr("Save")}
           onClick={() => run(path + "/save")}
         >
           <Bookmark fill={p.saved ? "currentColor" : "none"} />
@@ -271,6 +276,7 @@ export function Feed({
   const { data, error, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useInfiniteQuery({
       queryKey: [path],
+      staleTime: 12000,
       initialPageParam: "",
       queryFn: ({ pageParam }) =>
         api<Page>(
@@ -289,11 +295,15 @@ export function Feed({
       {!author && !item && (
         <div className={timeline ? "row spread feedHeading" : "row spread"}>
           <h3>
-            {home ? "Your feed" : kind === "saved" ? "Saved posts" : "Discover"}
+            {home
+              ? tr("Your feed")
+              : kind === "saved"
+                ? tr("Saved posts")
+                : tr("Discover")}
           </h3>
           {kind !== "saved" && (
             <Link to={home ? "/discover" : "/feed"}>
-              {home ? "Explore public posts" : "Back to your feed"}
+              {home ? tr("Explore public posts") : tr("Back to your feed")}
             </Link>
           )}
         </div>
@@ -305,21 +315,22 @@ export function Feed({
         <div className="panel empty">
           <h4>
             {home
-              ? "Your feed starts here"
+              ? tr("Your feed starts here")
               : photosOnly
-                ? "No photos yet"
-                : "No posts yet"}
+                ? tr("No photos yet")
+                : tr("No posts yet")}
           </h4>
           {home && (
             <p>
-              Share your first update or{" "}
-              <Link to="/friends/discover">find people</Link> to follow.
+              {tr("Share your first update or")}{" "}
+              <Link to="/friends/discover">{tr("find people")}</Link>{" "}
+              {tr("to follow.")}
             </p>
           )}
         </div>
       ) : photosOnly ? (
         <section className="panel profileGallery">
-          <h4>Photos from posts</h4>
+          <h4>{tr("Photos from posts")}</h4>
           <PostGallery
             posts={data.pages.flatMap((page) => page.items)}
             profile
@@ -339,7 +350,7 @@ export function Feed({
           disabled={isFetchingNextPage}
           onClick={() => fetchNextPage()}
         >
-          Load more
+          {tr("Load more")}
         </button>
       )}
     </>

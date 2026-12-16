@@ -1,3 +1,7 @@
+import { tr } from "./translate";
+import { readDraft, draftKey } from "./drafts";
+import { PullRefresh } from "./Experience";
+import { useDevice } from "./device";
 import { flushSync } from "react-dom";
 import { CreateContext, type Draft } from "./createContext";
 import { Creation, Scheduled } from "./Creation";
@@ -9,6 +13,7 @@ import {
   Link,
   NavLink,
   useParams,
+  useNavigate,
   useLocation,
   Navigate,
 } from "react-router-dom";
@@ -56,8 +61,9 @@ function Single() {
 
 function useSocialUpdates(signedIn: boolean, locationKey: string) {
   const client = useQueryClient();
+  const saving = useDevice("saver") === "on";
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn || saving) return;
     let lastActivity = Date.now();
     function refresh() {
       if (
@@ -95,14 +101,16 @@ function useSocialUpdates(signedIn: boolean, locationKey: string) {
       window.clearInterval(timer);
       events.forEach((event) => document.removeEventListener(event, active));
     };
-  }, [client, signedIn, locationKey]);
+  }, [client, signedIn, locationKey, saving]);
 }
 
 export function Social() {
+  const saving = useDevice("saver") === "on";
   const { data: me, error } = useData<Account>("/me");
   const [menu, set] = useState(false);
   const [prompted, markPrompted] = useState<string>();
   const location = useLocation();
+  const navigate = useNavigate();
   const [creating, create] = useState<{
     kind: "choose" | "post" | "story";
     draft?: Draft;
@@ -113,7 +121,11 @@ export function Social() {
     flushSync(() => {
       create({ kind, draft: seed });
     });
-    if (!seed?.review) picker.current?.click();
+    if (
+      !seed?.review &&
+      (kind === "story" || !me || !readDraft(draftKey(me.person.id)).media)
+    )
+      picker.current?.click();
   }
   useEffect(() => {
     set(false);
@@ -167,39 +179,51 @@ export function Social() {
             <div className="bar">
               <button
                 className="newContent"
-                aria-label="Create"
+                aria-label={tr("Create")}
                 onClick={() => create({ kind: "choose" })}
               >
                 <Plus />
               </button>
               <Brand />
-              <form action="/friends/discover" className="search">
+              <form
+                action="/friends/discover"
+                className="search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  navigate(
+                    "/friends/discover?q=" +
+                      encodeURIComponent(
+                        String(new FormData(e.currentTarget).get("q") || ""),
+                      ),
+                  );
+                }}
+              >
                 <Search />
                 <input
-                  aria-label="Search people"
-                  placeholder="Search people"
+                  aria-label={tr("Search people")}
+                  placeholder={tr("Search people")}
                   name="q"
                 />
               </form>
               <div className="row ml-auto">
-                <NavLink aria-label="Home" to="/feed">
+                <NavLink aria-label={tr("Home")} to="/feed">
                   <House />
                 </NavLink>
-                <NavLink aria-label="Friends" to="/friends/friends">
+                <NavLink aria-label={tr("Friends")} to="/friends/friends">
                   <Users />
                 </NavLink>
                 <NavLink
                   className="messageLink"
                   aria-label={
                     unread
-                      ? "OpenMessage, " + unread + " unread"
+                      ? "OpenMessage, " + unread + tr(" unread")
                       : "OpenMessage"
                   }
                   to="/messages"
                 >
                   <MessageCircle />
                   {unread > 0 && (
-                    <span className="messageCount">
+                    <span key={unread} className="messageCount">
                       {unread > 99 ? "99+" : unread}
                     </span>
                   )}
@@ -208,14 +232,14 @@ export function Social() {
                   className="messageLink alerts"
                   aria-label={
                     alerts
-                      ? "Notifications, " + alerts + " unread"
-                      : "Notifications"
+                      ? tr("Notifications, ") + alerts + tr(" unread")
+                      : tr("Notifications")
                   }
                   to="/notifications"
                 >
                   <Bell />
                   {alerts > 0 && (
-                    <span className="messageCount">
+                    <span key={alerts} className="messageCount">
                       {alerts > 99 ? "99+" : alerts}
                     </span>
                   )}
@@ -226,53 +250,57 @@ export function Social() {
               </div>
             </div>
           </header>
-          <nav className="bottomBar" aria-label="Mobile navigation">
+          <nav className="bottomBar" aria-label={tr("Mobile navigation")}>
             <NavLink to="/feed">
               <House />
-              <span>Home</span>
+              <span>{tr("Home")}</span>
             </NavLink>
             <NavLink to="/discover">
               <Layers />
-              <span>Posts</span>
+              <span>{tr("Posts")}</span>
             </NavLink>
             <NavLink
               to="/messages"
               aria-label={
-                unread ? "Messages, " + unread + " unread" : "Messages"
+                unread
+                  ? tr("Messages, ") + unread + tr(" unread")
+                  : tr("Messages")
               }
             >
               <span className="messageLink">
                 <MessageCircle />
                 {unread > 0 && (
-                  <span className="messageCount">
+                  <span key={unread} className="messageCount">
                     {unread > 99 ? "99+" : unread}
                   </span>
                 )}
               </span>
-              <span>Messages</span>
+              <span>{tr("Messages")}</span>
             </NavLink>
             <NavLink to="/friends/discover">
               <Search />
-              <span>Search</span>
+              <span>{tr("Search")}</span>
             </NavLink>
-            <NavLink aria-label="Profile" to={"/u/" + me.person.username}>
+            <NavLink aria-label={tr("Profile")} to={"/u/" + me.person.username}>
               <Avatar user={me.person} />
-              <span>Profile</span>
+              <span>{tr("Profile")}</span>
             </NavLink>
           </nav>
           {creating?.kind === "choose" && (
-            <Sheet title="Create" close={() => create(undefined)}>
+            <Sheet title={tr("Create")} close={() => create(undefined)}>
               <div className="createOptions">
                 <button onClick={() => launch("story")}>
                   <CirclePlus />
                   <span>
-                    Story <small>Share a moment for 24 hours</small>
+                    {tr("Story")}{" "}
+                    <small>{tr("Share a moment for 24 hours")}</small>
                   </span>
                 </button>
                 <button onClick={() => launch("post")}>
                   <SquarePen />
                   <span>
-                    Post <small>Publish text or photos to your feed</small>
+                    {tr("Post")}{" "}
+                    <small>{tr("Publish text or photos to your feed")}</small>
                   </span>
                 </button>
               </div>
@@ -287,11 +315,19 @@ export function Social() {
               close={() => create(undefined)}
             />
           )}
-          <main className={messaging ? "columns messaging" : "columns"}>
+          <main
+            className={
+              messaging
+                ? "columns messaging"
+                : saving
+                  ? "columns slimColumns"
+                  : "columns"
+            }
+          >
             {menu && (
               <button
                 className="menuShade"
-                aria-label="Dismiss menu"
+                aria-label={tr("Dismiss menu")}
                 onClick={() => set(false)}
               />
             )}
@@ -300,7 +336,7 @@ export function Social() {
               onClick={() => set(false)}
             >
               {menu && (
-                <button className="ml-auto" aria-label="Close menu">
+                <button className="ml-auto" aria-label={tr("Close menu")}>
                   <X />
                 </button>
               )}
@@ -308,15 +344,15 @@ export function Social() {
               <nav>
                 <NavLink to="/feed">
                   <House />
-                  Home
+                  {tr("Home")}
                 </NavLink>
                 <NavLink to="/discover">
                   <Compass />
-                  Discover
+                  {tr("Discover")}
                 </NavLink>
                 <NavLink className="mobileOnly" to="/friends/friends">
                   <Users />
-                  Friends
+                  {tr("Friends")}
                 </NavLink>
                 <NavLink className="mobileOnly" to="/messages">
                   <MessageCircle />
@@ -324,23 +360,23 @@ export function Social() {
                 </NavLink>
                 <NavLink to="/friends/received">
                   <PanelsTopLeft />
-                  Friend requests
+                  {tr("Friend requests")}
                 </NavLink>
                 <NavLink to="/open">
                   <Layers />
-                  OpenBook spaces
+                  {tr("OpenBook spaces")}
                 </NavLink>
                 <NavLink to="/saved">
                   <Bookmark />
-                  Saved posts
+                  {tr("Saved posts")}
                 </NavLink>
                 <NavLink to="/notifications">
                   <Bell />
-                  Notifications
+                  {tr("Notifications")}
                 </NavLink>
                 <NavLink to="/settings">
                   <Settings />
-                  Settings
+                  {tr("Settings")}
                 </NavLink>
                 {(me.role === "admin" || me.staff_role) && (
                   <a
@@ -349,16 +385,19 @@ export function Social() {
                     rel="noopener noreferrer"
                   >
                     <Shield />
-                    Admin console
+                    {tr("Admin console")}
                   </a>
                 )}
                 <button onClick={logout}>
                   <LogOut />
-                  Log out
+                  {tr("Log out")}
                 </button>
               </nav>
             </aside>
             <div className="center" key={location.pathname + location.search}>
+              {["/feed", "/discover", "/saved"].includes(location.pathname) && (
+                <PullRefresh />
+              )}
               <Routes>
                 <Route
                   path="feed"
@@ -405,7 +444,7 @@ export function Social() {
                 <Route path="*" element={<Navigate to="/feed" replace />} />
               </Routes>
             </div>
-            {!messaging && (
+            {!messaging && !saving && (
               <aside className="right">
                 <People small kind="discover" />
                 <Notifications small />

@@ -1,3 +1,4 @@
+import { tr } from "./translate";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -61,7 +62,7 @@ export function ShareMenu({
     (photo ? "?photo=" + photo : "");
   const encoded = encodeURIComponent(url);
   const image = photo || post.images[0] || post.original?.images[0];
-  const title = photo ? "Photo on OpenBook" : "Post on OpenBook";
+  const title = photo ? tr("Photo on OpenBook") : tr("Post on OpenBook");
   const original = post.original || post;
   function switchTo(v: View) {
     show(v);
@@ -71,10 +72,10 @@ export function ShareMenu({
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      tell("Link copied");
+      tell(tr("Link copied"));
       manual(false);
     } catch {
-      tell("Select the link below to copy it.");
+      tell(tr("Select the link below to copy it."));
       manual(true);
     }
   }
@@ -84,7 +85,7 @@ export function ShareMenu({
       tell("");
     } catch (err) {
       if ((err as Error).name !== "AbortError")
-        tell("Couldn’t open the app picker. Try copying the link.");
+        tell(tr("Couldn’t open the app picker. Try copying the link."));
     }
   }
   async function send(friend: Person) {
@@ -94,7 +95,7 @@ export function ShareMenu({
     try {
       await api("/messages/" + friend.id, "POST", { body: url });
       mark((ids) => [...ids, friend.id]);
-      tell("Sent to " + friend.name);
+      tell(tr("Sent to ") + friend.name);
       void cache.invalidateQueries({ queryKey: ["messages", me.person.id] });
     } catch (err) {
       tell((err as Error).message);
@@ -103,14 +104,14 @@ export function ShareMenu({
     }
   }
   return (
-    <Sheet title={titles[view]} close={close} busy={busy}>
+    <Sheet title={tr(titles[view])} close={close} busy={busy}>
       <div className="shareBox">
         {view === "shared" ? (
           <div className="sharedDone">
             <Check />
-            Shared on your profile
+            {tr("Shared on your profile")}
             <button className="accent" onClick={close}>
-              Done
+              {tr("Done")}
             </button>
           </div>
         ) : (
@@ -122,7 +123,7 @@ export function ShareMenu({
                 disabled={busy}
               >
                 <ArrowLeft />
-                Share options
+                {tr("Share options")}
               </button>
             )}
             <div className="shareSummary">
@@ -141,39 +142,42 @@ export function ShareMenu({
             </div>
             <p className="shareNote">
               {view === "profile" && photo && !post.original
-                ? "Your profile will share the entire post. "
+                ? tr("Your profile will share the entire post. ")
                 : ""}
               {view === "profile" && post.original
-                ? "Your profile will share the original post. "
+                ? tr("Your profile will share the original post. ")
                 : ""}
               {original.audience !== "public" || post.audience !== "public"
-                ? "Only people in the original audience can open this content."
-                : "People need to sign in to OpenBook to view this post."}
+                ? tr(
+                    "Only people in the original audience can open this content.",
+                  )
+                : tr("People need to sign in to OpenBook to view this post.")}
             </p>
             {view === "options" && (
               <>
                 <div className="shareDestinations">
                   <button onClick={() => switchTo("profile")}>
                     <SquarePen />
-                    Share on your profile
+                    {tr("Share on your profile")}
                     <ChevronRight />
                   </button>
                   <button onClick={() => switchTo("friends")}>
                     <MessageCircle />
-                    Send in OpenMessage
+                    {tr("Send in OpenMessage")}
                     <ChevronRight />
                   </button>
                   {typeof navigator.share === "function" && (
                     <button onClick={nativeShare}>
                       <Smartphone />
-                      Share via other apps
+                      {tr("Share via other apps")}
                       <ChevronRight />
                     </button>
                   )}
                 </div>
                 <div className="shareShortcuts">
                   <button onClick={copy}>
-                    {status === "Link copied" ? <Check /> : <Copy />}Copy link
+                    {status === tr("Link copied") ? <Check /> : <Copy />}
+                    {tr("Copy link")}
                   </button>
                   <a
                     href={"https://wa.me/?text=" + encoded}
@@ -200,7 +204,7 @@ export function ShareMenu({
                     }
                   >
                     <Mail />
-                    Email
+                    {tr("Email")}
                   </a>
                 </div>
               </>
@@ -216,8 +220,8 @@ export function ShareMenu({
             {view === "friends" && (
               <>
                 <input
-                  placeholder="Search friends"
-                  aria-label="Search friends to send to"
+                  placeholder={tr("Search friends")}
+                  aria-label={tr("Search friends to send to")}
                   value={search}
                   onChange={(e) => filter(e.target.value)}
                 />
@@ -225,7 +229,7 @@ export function ShareMenu({
                   {!friends ? (
                     <State error={inbox.error} />
                   ) : !friends.length ? (
-                    <p>No friends found.</p>
+                    <p>{tr("No friends found.")}</p>
                   ) : (
                     friends.map((person) => (
                       <div key={person.id}>
@@ -242,12 +246,12 @@ export function ShareMenu({
                           {sent.includes(person.id) ? (
                             <>
                               <Check />
-                              Sent
+                              {tr("Sent")}
                             </>
                           ) : (
                             <>
                               <Share2 />
-                              Send
+                              {tr("Send")}
                             </>
                           )}
                         </button>
@@ -264,7 +268,7 @@ export function ShareMenu({
             )}
             {fallback && (
               <input
-                aria-label="Post link"
+                aria-label={tr("Post link")}
                 readOnly
                 value={url}
                 onFocus={(e) => e.target.select()}
