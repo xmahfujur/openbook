@@ -34,12 +34,14 @@ export type Reply = {
   liked: boolean;
 };
 type PostInfo = {
+  can_comment?: boolean;
   id: string;
   author: Person;
   comments: number;
   previews?: Reply[];
 };
 type Controls = {
+  can_comment?: boolean;
   path: string;
   reply: (comment: Reply) => void;
   sent?: string;
@@ -118,7 +120,9 @@ function Comment({
             >
               Like
             </button>
-            <button onClick={respond}>Reply</button>
+            {controls.can_comment !== false && (
+              <button onClick={respond}>Reply</button>
+            )}
             {!preview && me.person.id === row.author.id && (
               <button
                 disabled={pending}
@@ -251,6 +255,7 @@ export function CommentDialog({
           controls={{
             path,
             sent,
+            can_comment: post.can_comment,
             initial: initial?.id,
             reply: (r) => {
               if (!locked) {
@@ -261,83 +266,89 @@ export function CommentDialog({
           }}
         />
       </div>
-      <form
-        className="writeComment"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const body = input.current!.value.trim();
-          if (locked || (!body && !photos.photos.length)) return;
-          setBusy(true);
-          report("");
-          try {
-            const [image] = await photos.upload();
-            const result = await api<{ id: string }>(path, "POST", {
-              body: body || "📷 Photo",
-              image,
-              parent: target?.id,
-            });
-            input.current!.value = "";
-            photos.clear();
-            if (!target) sort("newest");
-            setSent(result.id);
-            reply(undefined);
-            await cache.invalidateQueries();
-          } catch (err) {
-            report((err as Error).message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {target && (
-          <div className="replyTarget">
-            <CornerDownRight />
-            <span>
-              Replying to <strong>{target.author.name}</strong>
-            </span>
-            <button
-              type="button"
-              aria-label="Cancel reply"
-              disabled={busy}
-              onClick={() => reply(undefined)}
-            >
-              <X />
-            </button>
-          </div>
-        )}
-        {photos.tray(locked)}
-        <Notice text={error} />
-        <div className="commentComposer">
-          <Avatar user={me.person} />
-          <div>
-            <textarea
-              ref={input}
-              rows={1}
-              readOnly={busy}
-              placeholder={
-                target
-                  ? "Reply to " + target.author.name + "…"
-                  : "Write a comment…"
-              }
-              maxLength={1500}
-              onKeyDown={(e) => {
-                if (
-                  e.key === "Enter" &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing
-                ) {
-                  e.preventDefault();
-                  e.currentTarget.form?.requestSubmit();
+      {post.can_comment === false ? (
+        <p className="closedDiscussion">
+          The author has limited who can comment.
+        </p>
+      ) : (
+        <form
+          className="writeComment"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const body = input.current!.value.trim();
+            if (locked || (!body && !photos.photos.length)) return;
+            setBusy(true);
+            report("");
+            try {
+              const [image] = await photos.upload();
+              const result = await api<{ id: string }>(path, "POST", {
+                body: body || "📷 Photo",
+                image,
+                parent: target?.id,
+              });
+              input.current!.value = "";
+              photos.clear();
+              if (!target) sort("newest");
+              setSent(result.id);
+              reply(undefined);
+              await cache.invalidateQueries();
+            } catch (err) {
+              report((err as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {target && (
+            <div className="replyTarget">
+              <CornerDownRight />
+              <span>
+                Replying to <strong>{target.author.name}</strong>
+              </span>
+              <button
+                type="button"
+                aria-label="Cancel reply"
+                disabled={busy}
+                onClick={() => reply(undefined)}
+              >
+                <X />
+              </button>
+            </div>
+          )}
+          {photos.tray(locked)}
+          <Notice text={error} />
+          <div className="commentComposer">
+            <Avatar user={me.person} />
+            <div>
+              <textarea
+                ref={input}
+                rows={1}
+                readOnly={busy}
+                placeholder={
+                  target
+                    ? "Reply to " + target.author.name + "…"
+                    : "Write a comment…"
                 }
-              }}
-            />
-            {photos.pick(locked)}
-            <button disabled={locked} aria-label="Send comment">
-              <Send />
-            </button>
+                maxLength={1500}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }}
+              />
+              {photos.pick(locked)}
+              <button disabled={locked} aria-label="Send comment">
+                <Send />
+              </button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      )}
     </Sheet>
   );
 }
@@ -369,6 +380,7 @@ export function Discussion({
               preview
               controls={{
                 path: "/posts/" + post.id + "/comments",
+                can_comment: post.can_comment,
                 reply: toggle,
               }}
             />

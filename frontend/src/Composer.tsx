@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useState, useContext, type FormEvent } from "react";
+import { CreateContext } from "./createContext";
 import { ImagePlus, GalleryHorizontal, LayoutGrid, Send } from "lucide-react";
 import { usePhotos, type Layout } from "./Photos";
 import { api, cache } from "./api";
@@ -20,6 +21,19 @@ export function Composer({
   posted?: () => void;
 }) {
   const me = useMe();
+  const startPost = useContext(CreateContext).post;
+  const launch = !edit && !share && startPost;
+  function open(form: HTMLFormElement, review = false) {
+    const data = new FormData(form);
+    const body = String(data.get("body"));
+    if (launch)
+      launch({
+        body,
+        audience: String(data.get("audience")),
+        review: review && !!body.trim(),
+        posted: () => form.reset(),
+      });
+  }
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [progress, setProgress] = useState(0);
@@ -28,6 +42,7 @@ export function Composer({
   async function post(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (photos.preparing || busy) return;
+    if (launch) return open(e.currentTarget, true);
     const form = e.currentTarget,
       data = new FormData(form);
     const body = String(data.get("body")).trim(),
@@ -124,7 +139,13 @@ export function Composer({
       <Notice text={error} />
       <div className="row wrap">
         {edit?.photo_kind ? null : me.media ? (
-          photos.pick(busy)
+          launch ? (
+            <button type="button" onClick={(e) => open(e.currentTarget.form!)}>
+              <ImagePlus /> Photo
+            </button>
+          ) : (
+            photos.pick(busy)
+          )
         ) : (
           <button type="button" onClick={() => setError(storageNote)}>
             <ImagePlus /> Photo

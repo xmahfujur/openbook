@@ -30,6 +30,59 @@ def pair():
     return member("ana"), member("ben")
 
 
+def test_post_controls(pair):
+    a, b = pair
+    pid = create(a, "public", comment_scope="friends", ai_label=True)
+    path = f"posts/{pid}/comments"
+    post = b.get("feed?item=" + pid).json()["items"][0]
+    assert post["ai_label"] and not post["can_comment"]
+    assert b.post(path, json={"body": "test"}).status_code == 403
+    assert a.post(path, json={"body": "test"}).is_success
+    assert action(a, who(b), "request").is_success
+    assert action(b, who(a), "accept").is_success
+    assert b.get("feed?item=" + pid).json()["items"][0]["can_comment"]
+    assert b.post(path, json={"body": "test"}).is_success
+    off = create(a, "public", comment_scope="off")
+    assert a.post(f"posts/{off}/comments", json={"body": "test"}).status_code == 403
+
+
+def test_scheduled_visibility_and_cancellation(pair):
+    from datetime import timedelta
+
+    from sqlalchemy import text
+
+    from app.db import engine
+    from app.security import now
+
+    a, b = pair
+    due = (now() + timedelta(days=2)).isoformat()
+    pid = create(a, "public", publish_at=due)
+    assert not feed(a) and not feed(b, "?kind=public")
+    assert a.get("posts/scheduled").json()[0]["id"] == pid
+    assert not b.get("posts/scheduled").json()
+    assert b.delete("posts/scheduled/" + pid).status_code == 404
+    assert b.get("feed?item=" + pid).status_code == 404
+    assert b.post(f"posts/{pid}/comments", json={"body": "test"}).status_code == 404
+    cancelled = create(a, "public", publish_at=due)
+    assert a.delete("posts/scheduled/" + cancelled).is_success
+    with engine.begin() as db:
+        db.execute(text("UPDATE posts SET created_at = now() - interval '1 minute'"))
+    assert a.delete("posts/scheduled/" + pid).status_code == 404
+    assert feed(b, "?kind=public") == [pid]
+    assert not a.get("posts/scheduled").json()
+    assert (
+        a.post(
+            "posts",
+            json={
+                "body": "later",
+                "audience": "public",
+                "publish_at": "2020-01-01T00:00:00Z",
+            },
+        ).status_code
+        == 422
+    )
+
+
 def test_friendship(pair):
     a, b = pair
     aid, bid = who(a), who(b)

@@ -34,6 +34,8 @@ import {
 
 export { Composer };
 export type Post = {
+  can_comment?: boolean;
+  ai_label?: boolean;
   photo_kind?: "avatar" | "cover" | null;
   photo_likes?: Record<string, { count: number; liked: boolean }>;
   id: string;
@@ -98,6 +100,7 @@ function Content({
           </button>
         )}
       </div>
+      {p.ai_label && <small className="aiDisclosure">Created or edited with AI</small>}
       {p.body && <p className="bodyText">{p.body}</p>}
       {p.images.length > 0 && <PostGallery posts={[p]} linked={linked} />}
       {p.original && (

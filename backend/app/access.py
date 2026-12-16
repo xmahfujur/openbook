@@ -68,7 +68,8 @@ def visible(me, p=Post, check_original=True):
                 ),
             ),
         )
-    return and_(p.deleted_at.is_(None), rule)
+    # Post.created_at is the publication instant, including for timed posts.
+    return and_(p.deleted_at.is_(None), p.created_at <= func.now(), rule)
 
 
 def count(db, table, *criteria):

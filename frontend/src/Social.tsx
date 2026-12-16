@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { CreateContext, type Draft } from "./createContext";
+import { Creation, Scheduled } from "./Creation";
+import { useEffect, useState, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Routes,
@@ -39,8 +42,8 @@ import {
 } from "./common";
 import { People, ProfilePage, Notifications } from "./People";
 import { SettingsPage, logout } from "./Settings";
-import { Feed, Composer } from "./Feed";
-import { CreateContext, Stories, Sheet, StoryEditor } from "./Stories";
+import { Feed } from "./Feed";
+import { Stories, Sheet } from "./Stories";
 import { Admin } from "./Admin";
 import "./social.css";
 import { DeviceAlerts } from "./DeviceAlerts";
@@ -99,7 +102,18 @@ export function Social() {
   const [menu, set] = useState(false);
   const [prompted, markPrompted] = useState<string>();
   const location = useLocation();
-  const [creating, create] = useState<"choose" | "post" | "story">();
+  const [creating, create] = useState<{
+    kind: "choose" | "post" | "story";
+    draft?: Draft;
+  }>();
+  const picker = useRef<HTMLInputElement>(null);
+  function launch(kind: "post" | "story", seed?: Draft) {
+    // Mount the input inside the active dialog before the tap loses user activation.
+    flushSync(() => {
+      create({ kind, draft: seed });
+    });
+    if (!seed?.review) picker.current?.click();
+  }
   useEffect(() => {
     set(false);
     create(undefined);
@@ -141,14 +155,19 @@ export function Social() {
   }
   return (
     <AccountContext.Provider value={me}>
-      <CreateContext.Provider value={() => create("story")}>
+      <CreateContext.Provider
+        value={{
+          post: (seed) => launch("post", seed),
+          story: () => launch("story"),
+        }}
+      >
         <div className="social">
           <header>
             <div className="bar">
               <button
                 className="newContent"
                 aria-label="Create"
-                onClick={() => create("choose")}
+                onClick={() => create({ kind: "choose" })}
               >
                 <Plus />
               </button>
@@ -240,31 +259,32 @@ export function Social() {
               <span>Profile</span>
             </NavLink>
           </nav>
-          {creating === "choose" && (
+          {creating?.kind === "choose" && (
             <Sheet title="Create" close={() => create(undefined)}>
               <div className="createOptions">
-                <button onClick={() => create("story")}>
+                <button onClick={() => launch("story")}>
                   <CirclePlus />
                   <span>
                     Story <small>Share a moment for 24 hours</small>
                   </span>
                 </button>
-                <button onClick={() => create("post")}>
+                <button onClick={() => launch("post")}>
                   <SquarePen />
                   <span>
                     Post <small>Publish text or photos to your feed</small>
                   </span>
                 </button>
               </div>
+              <Scheduled />
             </Sheet>
           )}
-          {creating === "post" && (
-            <Sheet title="New post" close={() => create(undefined)}>
-              <Composer close={() => create(undefined)} />
-            </Sheet>
-          )}
-          {creating === "story" && (
-            <StoryEditor close={() => create(undefined)} />
+          {(creating?.kind === "post" || creating?.kind === "story") && (
+            <Creation
+              story={creating?.kind === "story"}
+              picker={picker}
+              draft={creating.draft}
+              close={() => create(undefined)}
+            />
           )}
           <main className={messaging ? "columns messaging" : "columns"}>
             {menu && (

@@ -210,6 +210,8 @@ class Post(Base):
     body = C(String(5000), nullable=False)
     photo_kind = C(String(10))
     profile_only = C(Boolean, server_default="false", nullable=False)
+    comment_scope = C(String(12), server_default="everyone", nullable=False)
+    ai_label = C(Boolean, server_default="false", nullable=False)
     layout = C(String(16), server_default="collage", nullable=False)
     audience = value("friends")
     original = ref("posts")
@@ -218,6 +220,7 @@ class Post(Base):
     __table_args__ = (
         choices("audience"),
         choices("layout", "collage carousel"),
+        choices("comment_scope", "everyone friends off"),
         Index("ix_timeline", "created_at", "id"),
         Index("ix_author_posts", "author", "created_at", "id"),
         Index(None, "original"),

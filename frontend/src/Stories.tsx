@@ -1,12 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -23,18 +15,10 @@ import {
   X,
 } from "lucide-react";
 import { api, base } from "./api";
-import {
-  Avatar,
-  Badge,
-  Audience,
-  type Person,
-  useData,
-  useMe,
-  when,
-} from "./common";
-import { usePhotos } from "./Photos";
+import { Avatar, Badge, type Person, useData, useMe, when } from "./common";
 
-export const CreateContext = createContext<() => void>(() => {});
+import { CreateContext } from "./createContext";
+
 type Story = {
   id: string;
   author: Person;
@@ -57,12 +41,14 @@ export function Sheet({
   title,
   close,
   viewer = false,
+  customHeader = false,
   busy = false,
 }: {
   children: ReactNode;
   title: string;
   close: () => void;
   viewer?: boolean;
+  customHeader?: boolean;
   busy?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -85,7 +71,7 @@ export function Sheet({
       }}
     >
       <div className={viewer ? "stage" : "sheetBody"}>
-        {!viewer && (
+        {!viewer && !customHeader && (
           <div className="sheetTitle">
             <h3>{title}</h3>
             <button disabled={busy} onClick={close} aria-label="Close">
@@ -96,98 +82,6 @@ export function Sheet({
         {children}
       </div>
     </dialog>
-  );
-}
-
-export function StoryEditor({ close }: { close: () => void }) {
-  const me = useMe(),
-    client = useQueryClient();
-  const pictures = usePhotos();
-  const file = pictures.photos[0];
-  const [color, setColor] = useState("ocean"),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [url, setUrl] = useState(""),
-    [text, setText] = useState("");
-  useEffect(() => {
-    if (!file || typeof file === "string") {
-      setUrl("");
-      return;
-    }
-    const src = URL.createObjectURL(file);
-    setUrl(src);
-    return () => URL.revokeObjectURL(src);
-  }, [file]);
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (busy || pictures.preparing) return;
-    setBusy(true);
-    setError("");
-    const data = new FormData(e.currentTarget);
-    data.set("color", color);
-    try {
-      if (file && typeof file !== "string") data.set("photo", file);
-      await api("/stories", "POST", data);
-      void client.invalidateQueries(storyQueries);
-      close();
-    } catch (err) {
-      setError((err as Error).message);
-      setBusy(false);
-    }
-  }
-  return (
-    <Sheet title="New story" close={close} busy={busy}>
-      <form onSubmit={submit} className="storyForm">
-        <div
-          className={"storyPreview tone " + color + (file ? " pictured" : "")}
-        >
-          {url && <img src={url} alt="Story preview" />}
-          <textarea
-            name="caption"
-            aria-label="Story text"
-            placeholder={file ? "Add a caption…" : "Write your story…"}
-            maxLength={280}
-            rows={file ? 2 : 4}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            disabled={busy}
-          />
-        </div>
-        <div className="row wrap">
-          {pictures.pick(busy, "Photo")}
-          <div className="row swatches" aria-label="Background">
-            {["ocean", "sunset", "forest", "midnight", "berry"].map((c) => (
-              <button
-                type="button"
-                key={c}
-                className={"tone " + c}
-                aria-label={c + " background"}
-                aria-pressed={c === color}
-                onClick={() => setColor(c)}
-              />
-            ))}
-          </div>
-        </div>
-        {pictures.tray(busy)}
-        <div className="row spread">
-          <Audience
-            name="audience"
-            label="Story audience"
-            value={me.privacy.audience === "private" ? "private" : "friends"}
-          />
-          <button
-            className="accent"
-            disabled={busy || pictures.preparing || (!file && !text.trim())}
-          >
-            {busy ? "Sharing…" : "Share story"}
-          </button>
-        </div>
-        <p>
-          Visible for 24 hours. Only you can see who viewed or liked your story.
-        </p>
-        {error && <p role="alert">{error}</p>}
-      </form>
-    </Sheet>
   );
 }
 
@@ -431,7 +325,7 @@ function Slide({
 
 export function Stories({ zone }: { zone: "home" | "public" }) {
   const user = useMe().person,
-    create = useContext(CreateContext);
+    create = useContext(CreateContext).story;
   const { data, error, refetch } = useData<Story[]>("/stories?zone=" + zone);
   const [at, set] = useState<string>(),
     [queue, order] = useState<string[]>([]);

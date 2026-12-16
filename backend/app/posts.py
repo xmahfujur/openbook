@@ -2,11 +2,11 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks
-from pydantic import Field
-from sqlalchemy import delete, select
+from pydantic import AwareDatetime, Field
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
-from .access import blocked, visible
+from .access import blocked, friends, visible
 from .auth import Input
 from .community import notify
 from .discussion import comment_rows
@@ -41,6 +41,9 @@ class EditPost(Input):
 
 
 class Publish(EditPost):
+    comment_scope: Literal["everyone", "friends", "off"] = "everyone"
+    ai_label: bool = False
+    publish_at: AwareDatetime | None = None
     images: list[UUID] = Field(default_factory=list, max_length=6)
     original: UUID | None = None
 
@@ -166,6 +169,8 @@ def create(data: Publish, db: DB, me: Me):
         source = readable(db, me, data.original)
         if source.original:
             fail("Share the original post.", 400)
+    if data.publish_at and (data.publish_at <= now() or data.original):
+        fail("Choose a future time for a new post.", 422)
     validate_images(db, me.id, data.images)
     post = Post(
         author=me.id,
@@ -173,7 +178,11 @@ def create(data: Publish, db: DB, me: Me):
         audience=data.audience,
         original=data.original,
         layout=data.layout or "collage",
+        comment_scope=data.comment_scope,
+        ai_label=data.ai_label,
     )
+    if data.publish_at:
+        post.created_at = data.publish_at
     db.add(post)
     db.flush()
     for i, aid in enumerate(data.images):
@@ -181,6 +190,34 @@ def create(data: Publish, db: DB, me: Me):
     db.add(Event(kind="post.created", payload={"post": str(post.id)}))
     db.commit()
     return {"id": post.id}
+
+
+@router.get("/posts/scheduled")
+def scheduled(db: DB, me: Me):
+    rows = db.execute(
+        select(Post.id, Post.created_at, Post.body, Post.audience)
+        .where(
+            Post.author == me.id,
+            Post.deleted_at.is_(None),
+            Post.created_at > func.now(),
+        )
+        .order_by(Post.created_at)
+        .limit(50)
+    )
+    return [dict(row) for row in rows.mappings()]
+
+
+@router.delete("/posts/scheduled/{pid}")
+def cancel_scheduled(pid: UUID, db: DB, me: Me):
+    post = db.scalar(
+        select(Post)
+        .where(Post.id == pid, Post.author == me.id, Post.deleted_at.is_(None))
+        .with_for_update()
+    )
+    if not post or post.created_at <= now():
+        fail("This post is no longer scheduled.", 404)
+    delete_post(db, post)
+    db.commit()
 
 
 @router.patch("/posts/{pid}")
@@ -317,6 +354,12 @@ def like_comment(cid: UUID, liked: bool, db: DB, me: Me):
 @router.post("/posts/{pid}/comments")
 def comment(pid: UUID, data: Reply, db: DB, me: Me, tasks: BackgroundTasks):
     p = readable(db, me, pid)
+    if p.comment_scope == "off" or (
+        p.comment_scope == "friends"
+        and p.author != me.id
+        and not db.scalar(select(friends(me.id, p.author)))
+    ):
+        fail("Comments are restricted on this post.", 403)
     if not data.body.strip():
         fail("Comment cannot be empty.", 422)
     if data.image and not db.scalar(

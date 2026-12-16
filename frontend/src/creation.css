@@ -1,0 +1,407 @@
+.createSheet:has(.createFlow) {
+  width: min(94vw, 620px);
+  overflow: hidden;
+}
+.sheetBody:has(> .createFlow) {
+  padding: 0;
+}
+.createFlow {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  --pad: 20px;
+  color: var(--ink);
+}
+.draftBar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  background: var(--paper);
+  padding: 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.social .draftBar h3 {
+  font-size: 18px;
+  text-align: center;
+  margin: 0;
+  letter-spacing: -0.4px;
+}
+.social .draftBar button:first-child {
+  color: var(--ink);
+  justify-self: start;
+  width: 42px;
+  padding: 8px;
+}
+.draftBar button:first-child svg.lucide {
+  width: 25px;
+  height: 25px;
+}
+.social .draftBar button.accent {
+  justify-self: end;
+  padding: 10px 14px;
+  min-width: 74px;
+  background: var(--action);
+  font-size: 15px;
+  border-radius: 11px;
+  white-space: nowrap;
+}
+.social .createFlow button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.draftScroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+}
+.social .createFlow input[type="file"][hidden] {
+  display: none;
+}
+.draftIdentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px var(--pad) 8px;
+}
+.draftIdentity .avatar {
+  height: 52px;
+  width: 52px;
+}
+.draftIdentity strong {
+  font-size: 17px;
+  display: block;
+  margin-bottom: 5px;
+}
+.draftAudience {
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  position: relative;
+  background: var(--soft);
+  padding: 5px 9px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.draftAudience svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.createFlow .draftAudience select,
+.createFlow .publishSetting select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+:is(.draftAudience, .publishSetting):has(:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.social .createFlow textarea.draftCaption {
+  width: 100%;
+  resize: none;
+  background: transparent;
+  margin: 0;
+  padding: 14px var(--pad);
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--ink);
+  border: none;
+  box-shadow: none;
+  display: block;
+}
+.createFlow .storyForm {
+  margin: 10px var(--pad);
+}
+.createFlow .storyPreview {
+  height: clamp(240px, 52dvh, 520px);
+  margin: 0;
+}
+.createFlow .storyForm .swatches {
+  justify-content: center;
+  margin: 15px auto;
+  gap: 12px;
+}
+.draftMedia {
+  position: relative;
+}
+.hasPhoto {
+  background: var(--soft);
+  margin: 0 var(--pad);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.hasPhoto > img {
+  width: 100%;
+  max-height: 52dvh;
+  object-fit: contain;
+  display: block;
+  min-height: 125px;
+}
+.draftTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px var(--pad);
+}
+.storyForm .draftTools {
+  padding-inline: 0;
+}
+.hasPhoto .draftTools {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 12px;
+}
+.social .draftTools button {
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 24px;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 9px;
+}
+.social .draftTools button:first-child {
+  padding-inline: 15px;
+}
+.social .hasPhoto .draftTools button {
+  transition: none;
+  background: #101521ad;
+  backdrop-filter: blur(10px);
+  color: white;
+  border: 1px solid #ffffff40;
+}
+.social .hasPhoto .draftTools button:hover {
+  background: #101521db;
+}
+.draftStrip {
+  margin: 12px var(--pad) 4px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.social .draftStrip button {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 1px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 11px;
+  min-height: 0;
+}
+.social .draftStrip button[aria-pressed="true"] {
+  border-color: var(--action);
+}
+.draftStrip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.draftStrip span {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  border-radius: 50%;
+  font-size: 11px;
+  width: 18px;
+  line-height: 18px;
+  color: white;
+  background: #101521cc;
+}
+.draftStrip [aria-pressed="true"] span {
+  background: var(--action);
+}
+.draftOrder {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px var(--pad);
+}
+.social .draftOrder .layoutChoice {
+  margin: 0 0 0 auto;
+  flex: 1;
+  max-width: 310px;
+  min-width: 220px;
+}
+.social .draftOrder button {
+  padding: 8px 5px;
+}
+.social .draftOrder svg.lucide {
+  width: 17px;
+  height: 17px;
+}
+.social .createFlow p,
+.closedDiscussion,
+.aiDisclosure {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 12px var(--pad, 16px);
+  color: var(--sub);
+}
+.aiDisclosure {
+  display: block;
+  margin: 10px 0;
+}
+.social .createFlow p[role="alert"] {
+  color: #c03842;
+}
+[data-theme="dark"] .social .createFlow p[role="alert"] {
+  color: #ff9696;
+}
+.publishOptions {
+  margin: 0;
+  padding: 6px 0;
+  border: none;
+  min-width: 0;
+}
+.publishSetting {
+  position: relative;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 17px var(--pad);
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--ink);
+}
+.publishSetting:hover {
+  background: var(--soft);
+}
+.publishSetting > svg.lucide {
+  width: 25px;
+  height: 25px;
+}
+.publishSetting > svg.lucide:last-child {
+  color: var(--sub);
+}
+.publishSetting small,
+.scheduledList small {
+  display: block;
+  line-height: 1.45;
+  font-size: 14px;
+  color: var(--sub);
+  font-weight: 450;
+}
+.publishSetting small {
+  margin-top: 4px;
+}
+.social .publishSetting input[role="switch"] {
+  appearance: none;
+  border: none;
+  border-radius: 32px;
+  background: #89919d;
+  padding: 4px;
+  margin: 0;
+  width: 50px;
+  height: 30px;
+  cursor: pointer;
+}
+.publishSetting input[role="switch"]::before {
+  content: "";
+  display: block;
+  background: white;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  transition: transform 0.15s;
+}
+.social .publishSetting input[role="switch"]:checked {
+  background: var(--action);
+}
+.publishSetting input[role="switch"]:checked::before {
+  transform: translateX(20px);
+}
+.publishSetting:has(input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+.scheduleTime {
+  display: grid;
+  gap: 8px;
+  padding: 0 var(--pad) 14px;
+  font-size: 14px;
+}
+.scheduleTime input {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  padding: 12px;
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  background: var(--soft);
+}
+.scheduledList {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.scheduledList summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.scheduledList .row {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.scheduledList button {
+  flex: none;
+}
+.savedPost {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+}
+.savedPost svg {
+  color: var(--blue);
+  flex: none;
+}
+@media (max-width: 620px) {
+  .createSheet:has(.createFlow),
+  .createFlow {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    --pad: 15px;
+  }
+  .draftBar {
+    padding: calc(9px + env(safe-area-inset-top)) 10px 9px;
+  }
+  .hasPhoto {
+    margin: 0;
+    border-radius: 0;
+  }
+  .hasPhoto > img {
+    max-height: 55dvh;
+  }
+}
+@media (max-width: 410px) {
+  .social .draftOrder .layoutChoice {
+    margin: 0;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .social .draftBar button.accent {
+    font-size: 14px;
+    padding: 9px;
+    min-width: 65px;
+  }
+  .social .draftBar h3 {
+    font-size: 16px;
+  }
+  .hasPhoto .draftTools {
+    gap: 5px;
+    padding: 9px;
+  }
+}

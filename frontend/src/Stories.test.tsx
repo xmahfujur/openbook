@@ -63,6 +63,10 @@ beforeEach(() => {
       });
     if (path === "/auth/bootstrap") return Response.json({ csrf: "test" });
     if (path === "/feed") return Response.json({ items: [], cursor: null });
+    if (path === "/posts" && options.method === "POST") {
+      updates.push(JSON.parse(String(options.body)));
+      return Response.json({ id: "post" });
+    }
     if (path === "/stories" && options.method === "POST") {
       const data = options.body as FormData;
       updates.push(Object.fromEntries(data));
@@ -89,6 +93,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   cache.clear();
   vi.unstubAllGlobals();
@@ -110,6 +115,7 @@ it("offers five mobile destinations and creates a friends story with a selected 
   await user.click(screen.getByRole("button", { name: /Story Share/ }));
   await user.type(screen.getByLabelText("Story text"), "A night out");
   await user.click(screen.getByLabelText("sunset background"));
+  await user.click(screen.getByText("Next"));
   await user.click(screen.getByText("Share story"));
   await screen.findByLabelText("View your story");
   expect(updates[0]).toEqual({
@@ -142,4 +148,43 @@ it("skips expired stories, marks visible ones seen and supports pause and like",
   );
   await user.click(screen.getByLabelText("Next story"));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("opens the device picker during the tap and preserves text when the picker is cancelled", async () => {
+  const user = userEvent.setup();
+  const picks: boolean[] = [];
+  vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (
+    this: HTMLInputElement,
+  ) {
+    if (this.type === "file") picks.push(this.multiple);
+  });
+  await user.click(await screen.findByLabelText("Create story"));
+  expect(picks).toEqual([false]);
+  await user.click(screen.getByLabelText("Close"));
+  await user.click(screen.getByLabelText("Create"));
+  await user.click(screen.getByRole("button", { name: /Post Publish/ }));
+  expect(picks).toEqual([false, true]);
+  await user.type(screen.getByLabelText("Post text"), "A quieter day");
+  await user.click(screen.getByText("Next"));
+  await user.selectOptions(screen.getByLabelText("Post audience"), "friends");
+  await user.selectOptions(screen.getByLabelText("Who can comment"), "off");
+  await user.click(screen.getByLabelText("Add AI label"));
+  await user.click(screen.getByLabelText("Back"));
+  expect(
+    (screen.getByLabelText("Post text") as HTMLTextAreaElement).value,
+  ).toBe("A quieter day");
+  expect(updates).toEqual([]);
+  await user.click(screen.getByText("Next"));
+  await user.click(screen.getByText("Share"));
+  await waitFor(() =>
+    expect(updates).toEqual([
+      {
+        body: "A quieter day",
+        images: [],
+        audience: "friends",
+        ai_label: true,
+        comment_scope: "off",
+      },
+    ]),
+  );
 });

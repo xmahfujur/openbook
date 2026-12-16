@@ -9,7 +9,7 @@ from sqlalchemy import func, or_, select, tuple_
 from .access import active, blocked, friends, visible
 from .community import Person, people
 from .discussion import CommentView, comment_rows, discussion
-from .models import Attachment, Comment, Follow, PhotoLike, Post, Reaction, Saved
+from .models import Attachment, Comment, Follow, PhotoLike, Post, Reaction, Saved, User
 from .ranking import ranked_page
 from .security import fail
 
@@ -34,6 +34,8 @@ class Story(BaseModel):
     reaction: str | None
     saved: bool
     comments: int
+    can_comment: bool
+    ai_label: bool
     original: "Story|None" = None
     reason: str | None = None
     feedback: str | None = None
@@ -178,6 +180,17 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
         )
     )
 
+    restricted = {
+        r.author for r in posts if r.comment_scope == "friends" and r.author != me
+    }
+    permitted = {me}
+    if restricted:
+        permitted.update(
+            db.scalars(
+                select(User.id).where(User.id.in_(restricted), friends(me, User.id))
+            )
+        )
+
     def story(r):
         pid = r.id
         return Story(
@@ -197,6 +210,9 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
             reason=reasons.get(pid),
             feedback=feedback.get(pid),
             comments=comments.get(pid, 0),
+            can_comment=r.comment_scope == "everyone"
+            or (r.comment_scope == "friends" and r.author in permitted),
+            ai_label=r.ai_label,
             original=story(originals[r.original]) if r.original else None,
         )
 

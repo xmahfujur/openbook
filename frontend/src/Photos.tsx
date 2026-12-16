@@ -514,7 +514,7 @@ export function Gallery({
   );
 }
 
-function Preview({ photo }: { photo: Photo }) {
+export function Preview({ photo }: { photo: Photo }) {
   const [url, set] = useState("");
   useEffect(() => {
     if (typeof photo === "string") return;
@@ -568,6 +568,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
             ),
       );
       report(errors.join(" "));
+      return accepted.length > 0;
     } finally {
       input.value = "";
       prepare(false);
@@ -581,6 +582,15 @@ export function usePhotos(existing: string[] = [], max = 1) {
   return {
     photos,
     preparing,
+    add,
+    swap,
+    error,
+    remove: (index: number) => {
+      set(photos.filter((_, i) => i !== index));
+      report("");
+    },
+    replace: (index: number, file: File) =>
+      set(photos.map((old, i) => (i === index ? file : old))),
     clear: () => {
       set([]);
       report("");
