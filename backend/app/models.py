@@ -5,6 +5,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Index,
+    Integer,
     String,
     Text,
     Uuid,
@@ -459,3 +460,46 @@ class Event(Base):
     kind = C(String(64), nullable=False)
     payload = C(JSONB, nullable=False)
     processed = flag(False)
+
+class ChatKey(Base):
+    __tablename__ = "chat_keys"
+    user_id = ref(pk=True)
+    public = C(String(44), nullable=False)
+
+
+class Room(Base):
+    __tablename__ = "chat_rooms"
+    id = key()
+    direct = C(String(74), unique=True)
+    title = C(String(64))
+    state = value("active")
+    initiator = ref(optional=True)
+    lifetime = C(Integer, nullable=False, default=0)
+
+
+class Participant(Base):
+    __tablename__ = "chat_members"
+    room = ref("chat_rooms", pk=True)
+    user_id = ref(pk=True)
+    seen = C(DateTime(timezone=True))
+    pinned = flag(False)
+    theme = value("blue")
+    wallpaper = value("plain")
+    __table_args__ = (Index(None, "user_id"),)
+
+
+class Letter(Base):
+    __tablename__ = "chat_letters"
+    id = key()
+    room = ref("chat_rooms")
+    source = ref()
+    envelope = C(JSONB, nullable=False)
+    attachment = C(Text)
+    reply = ref("chat_letters", optional=True)
+    expires = C(DateTime(timezone=True))
+    edited = flag(False)
+    reactions = C(JSONB, nullable=False, default=dict)
+    __table_args__ = (
+        Index("ix_letters_room", "room", "created_at", "id"),
+        Index(None,"expires",postgresql_where=expires.is_not(None)),
+    )

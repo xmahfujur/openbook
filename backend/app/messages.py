@@ -7,8 +7,9 @@ from sqlalchemy import func, select, true, tuple_, update
 
 from .access import blocked, friends, pair
 from .auth import Input
+from .chat import unread
 from .community import Person, person
-from .models import Asset, Message, Profile, User
+from .models import Asset, ChatKey, Message, Profile, User
 from .push import deliver
 from .realtime import changed
 from .security import DB, Me, enabled, fail, limit, now
@@ -77,7 +78,7 @@ def contact(db, me, uid, *, writing=False):
 
 @router.get("/unread")
 def unread_total(db: DB, me: Me) -> int:
-    return db.scalar(
+    return unread(db, me.id) + db.scalar(
         select(func.count())
         .select_from(Message)
         .join(User, User.id == Message.source)
@@ -178,6 +179,8 @@ def send(
     enabled(db, "messaging")
     limit(db, req, "message", str(me.id), 450)
     contact(db, me.id, uid, writing=True)
+    if db.scalar(select(ChatKey.user_id).where(ChatKey.user_id.in_([me.id, uid]))):
+        fail("Update OpenBook to send encrypted messages.", 409)
     if draft.image and not db.scalar(
         select(Asset.id).where(Asset.id == draft.image, Asset.owner == me.id)
     ):

@@ -14,7 +14,7 @@ const colors: Record<string, string[]> = {
   love: ["#ff91a1", "#f52a62", "#c31949"],
 };
 
-function Art({ kind }: { kind: string }) {
+export function Art({ kind }: { kind: string }) {
   const id = useId().replace(/[^a-zA-Z0-9_]/g, "");
   const [a, b, c] = colors[kind] || ["#fff69b", "#ffcb35", "#ff9021"];
   return (

@@ -1,0 +1,555 @@
+.om2 .chat,
+.om2 .inbox {
+  min-height: 0;
+}
+.omHeading,
+.omTabs,
+.omSecure,
+.omColors,
+.omReactions,
+.omContext,
+.omRecording,
+.omTools h4,
+.callButtons,
+.om2 .bubble .letterMeta,
+.om2 .omFile,
+.omPicker label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.social .omHeading h3 {
+  font-size: 19px;
+  margin: 0 auto 0 0;
+}
+.social .omHeading button,
+.social .om2 .chatHead button,
+.social .om2 .chatForm button:not(.accent),
+.social .om2 .chatForm .pick {
+  width: 34px;
+  height: 38px;
+  min-height: 0;
+  padding: 0;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  border-radius: 50%;
+}
+.social .omHeading button:hover,
+.social .om2 .chatHead button:hover {
+  background: var(--tint);
+}
+.om2 .inboxTop {
+  padding: 12px 13px 4px;
+}
+.om2 .inboxTop input {
+  margin: 8px 0 12px;
+  background: var(--soft);
+  color: var(--ink);
+  border: 0;
+  width: 100%;
+  border-radius: 20px;
+}
+.omTabs {
+  gap: 4px;
+}
+.social .omTabs button {
+  font-size: 13px;
+  border-radius: 16px;
+  min-height: 32px;
+  color: var(--muted);
+  padding: 5px 14px;
+}
+.social .omTabs button[aria-pressed="true"],
+.social .omTools button[aria-pressed="true"].omPin {
+  color: var(--blue);
+  background: var(--tint);
+}
+.omPortrait {
+  position: relative;
+  flex: none;
+}
+.omPortrait i {
+  position: absolute;
+  bottom: 1px;
+  right: 0;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  background: #14ba78;
+}
+.om2 .threadMeta svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.om2 .threadText {
+  font-weight: 700;
+}
+.om2 .threadText small {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.om2 .thread.unseen small {
+  font-weight: 800;
+}
+.om2 .chatHead {
+  gap: 4px;
+  padding: 10px 13px;
+  border-color: var(--edge);
+  min-height: 68px;
+}
+.omName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.omName .by > span:last-child,
+.omName small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+  min-width: 0;
+}
+.omName .by {
+  gap: 8px;
+}
+.om2 .chatHead button:disabled {
+  opacity: 0.4;
+}
+.om2 [data-color],
+.omColors [data-color] {
+  --chat: #215eea;
+}
+[data-color="violet"]:is(.chat, button) {
+  --chat: #7c3aed;
+}
+[data-color="jade"]:is(.chat, button) {
+  --chat: #057568;
+}
+[data-color="rose"]:is(.chat, button) {
+  --chat: #c52b61;
+}
+[data-color="amber"]:is(.chat, button) {
+  --chat: #ad4e10;
+}
+.social .om2 .chatLog {
+  background-color: color-mix(in srgb, var(--chat) 4%, var(--soft));
+  overflow-wrap: anywhere;
+}
+.social [data-wall="dots"] .chatLog {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--chat) 16%, transparent) 1.2px,
+    transparent 1.3px
+  );
+  background-size: 17px 17px;
+}
+.social [data-wall="waves"] .chatLog {
+  background-image: repeating-radial-gradient(
+    ellipse at 100% 0,
+    transparent 0 21px,
+    color-mix(in srgb, var(--chat) 8%, transparent) 22px 23px,
+    transparent 24px 31px
+  );
+}
+.social [data-wall="night"] .chatLog {
+  background:
+    radial-gradient(ellipse at bottom left, #353074, transparent 70%),
+    linear-gradient(#10172d, #112b49);
+  color: #edf3ff;
+}
+.social
+  [data-wall="night"]
+  :is(.bubble small, .chatDate, .omSecure, .bubble .letterMeta button) {
+  color: #dbe8ff;
+}
+.social .om2 .bubble:not(.mine) > div {
+  background: var(--paper);
+  color: var(--ink);
+}
+.social .om2 .bubble.mine > div,
+.social .om2 button.accent,
+.social .omColors button[data-color] {
+  background: var(--chat);
+  color: white;
+}
+.social .om2 .bubble {
+  max-width: 84%;
+  margin-bottom: 6px;
+}
+.om2 .bubble > strong {
+  font-size: 12px;
+  margin-left: 6px;
+}
+.om2 .bubble .letterMeta {
+  gap: 3px;
+  min-height: 29px;
+}
+.om2 .mine .letterMeta {
+  justify-content: flex-end;
+}
+.social .om2 .bubble .letterMeta button {
+  padding: 4px 6px;
+  min-height: 26px;
+  font-size: 12px;
+}
+.social .om2 .bubble .letterMeta button svg {
+  width: 17px;
+  height: 17px;
+}
+.omReact {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 2px 4px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+}
+.omReact svg {
+  width: 18px;
+  height: 18px;
+}
+.om2 .bubble audio,
+.omContext audio {
+  width: 230px;
+  height: 42px;
+  max-width: 100%;
+}
+.social .om2 .omFile,
+.social .om2 .omFile small,
+.social .om2 button.omQuote {
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: 4px;
+  font-size: 14px;
+}
+.social .om2 button.omQuote {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  border-left: 3px solid currentColor;
+  background: #8399c540;
+  padding: 8px;
+  margin-bottom: 6px;
+  border-radius: 7px;
+}
+.social .omQuote svg {
+  display: inline;
+  margin-right: 5px;
+  width: 16px;
+  height: 16px;
+}
+.omImage {
+  max-height: 300px;
+  max-width: 100%;
+  border-radius: 12px;
+}
+.omSecure,
+.omTyping {
+  font-size: 12px;
+  color: var(--sub);
+  padding: 10px 3px;
+  justify-content: center;
+}
+.omSecure svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.omTyping {
+  padding: 5px 16px;
+  color: var(--blue);
+}
+.omContext {
+  justify-content: space-between;
+  padding: 7px 16px;
+  background: var(--tint);
+  font-size: 13px;
+}
+.omContext span,
+.omSnippet {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.social .om2 .chatForm {
+  padding: 10px;
+  gap: 4px;
+  border-color: var(--edge);
+  position: relative;
+}
+.social .om2 .chatForm textarea {
+  min-width: 0;
+  flex: 1;
+  height: 43px;
+  min-height: 43px;
+  border: 0;
+  padding: 10px;
+  line-height: 23px;
+  background: var(--soft);
+  color: var(--ink);
+}
+.social .om2 .chatForm button.accent {
+  height: 40px;
+  width: 40px;
+  min-height: 0;
+}
+.social .om2 .chatForm svg.lucide,
+.social .om2 .chatHead svg.lucide {
+  width: 21px;
+  height: 21px;
+}
+.social .omRecording,
+.social .om2 .chatForm button.omProblem {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  justify-content: space-between;
+  display: flex;
+  background: var(--paper);
+  padding: 8px 16px;
+  color: #de3158;
+  border-radius: 0;
+  width: auto;
+  height: auto;
+}
+.omArchive {
+  margin: 5px 0 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.omArchive summary {
+  font-size: 12px;
+  color: var(--sub);
+  margin-bottom: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+.omTools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  max-height: 74dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chat > .omTools {
+  padding: 16px;
+  max-height: 50%;
+}
+.social .omTools h4 {
+  margin: 0;
+  font-size: 16px;
+}
+.omTools p,
+.omKey {
+  font-size: 14px;
+  color: var(--sub);
+  line-height: 1.5;
+}
+.omKey,
+.omTools code {
+  display: block;
+  padding: 10px;
+  background: var(--soft);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.omTools label {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.omTools summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 650;
+}
+.social .omTools > button:not(.accent) {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.social .omColors button[data-color] {
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  border-radius: 50%;
+  padding: 0;
+  justify-content: center;
+}
+.omPicker {
+  max-height: 43dvh;
+  overflow: auto;
+}
+.omPicker label {
+  display: flex;
+  flex-direction: row;
+  padding: 9px;
+  align-items: center;
+}
+.omPicker input[type="checkbox"] {
+  width: 20px;
+}
+.omReactions {
+  justify-content: space-evenly;
+}
+.social .omReactions button {
+  padding: 6px;
+  border-radius: 15px;
+}
+.social .omReactions button[aria-pressed="true"] {
+  background: var(--tint);
+}
+.omReactions svg {
+  height: 37px;
+  width: 37px;
+}
+.social .omNotice {
+  padding: 15px;
+  color: var(--blue);
+  font-size: 13px;
+}
+.social .omCall {
+  margin: auto;
+  border: 0;
+  width: min(460px, 96vw);
+  padding: 0;
+  border-radius: 28px;
+  background: #102343;
+  color: white;
+  overflow: hidden;
+}
+.omCall::backdrop {
+  background: #06152bbc;
+  backdrop-filter: blur(8px);
+}
+.callStage {
+  height: min(680px, 86dvh);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at top, #314ea5, transparent 80%);
+}
+.caller {
+  display: grid;
+  gap: 12px;
+  place-items: center;
+  z-index: 1;
+  text-shadow: 0 2px 8px #0008;
+}
+.caller strong {
+  font-size: 24px;
+}
+.social .caller .avatar {
+  width: 106px;
+  height: 106px;
+  font-size: 38px;
+  text-shadow: none;
+}
+.callStage:has(.theirCamera)[data-video="true"] .caller {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 18px;
+  gap: 2px;
+  justify-items: start;
+}
+.callStage:has(.theirCamera) strong {
+  font-size: 16px;
+}
+.callStage[data-video="false"] .theirCamera {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  opacity: 0.01;
+}
+.theirCamera {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.myCamera {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  z-index: 2;
+  width: 27%;
+  border-radius: 16px;
+  transform: scaleX(-1);
+}
+.callButtons {
+  position: absolute;
+  bottom: 54px;
+  justify-content: center;
+  gap: 17px;
+  z-index: 4;
+}
+.social .callButtons button {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #ffffff40;
+  color: white;
+  backdrop-filter: blur(10px);
+}
+.social .callButtons button:last-child {
+  background: #ef3154;
+}
+.social .callButtons button:nth-last-child(2):first-child:has(.lucide-phone) {
+  background: #089c69;
+}
+.callWarning {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  padding: 12px 18px;
+  border-radius: 18px;
+  box-shadow: 0 6px 20px #13232b28;
+  width: min(92vw, 400px);
+}
+@media (max-width: 830px) {
+  .social .om2 .chatHead {
+    padding: 8px 7px;
+    gap: 2px;
+  }
+  .social .om2 .chatHead .chatBack {
+    padding: 5px;
+  }
+  .social .om2 .chatForm {
+    padding: 8px 6px;
+    gap: 1px;
+  }
+  .social .om2 .chatForm textarea {
+    font-size: 16px;
+  }
+  .social .om2 .chatLog {
+    padding-inline: 12px;
+  }
+  .om2 .chatIntro {
+    height: 80%;
+  }
+  .social .om2 .inboxTop {
+    padding-top: 6px;
+  }
+}

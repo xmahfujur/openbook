@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import (
     admin,
+    chat,
     auth,
     community,
     media,
@@ -91,6 +92,7 @@ for module in (
     posts,
     media,
     admin,
+    chat,
     messages,
     push,
     stories,

@@ -548,12 +548,12 @@ export function Legal({ privacy }: { privacy: boolean }) {
             </p>
             <p>
               {tr(
-                "OpenMessage stores your messages and read receipts on the server. Only the two participants can open a chat in the app while they are friends. Blocking or unfriending hides the history. It becomes available again if you become friends again. Messages do not use end-to-end encryption.",
+                "New OpenMessage texts and attachments use end-to-end encryption. Earlier messages and local drafts are unencrypted. OpenBook can see participants, group names, reactions, reply links, presence, times and read receipts. Calls may reveal your IP address to the other person.",
               )}
             </p>
             <p>
               {tr(
-                "ImgBB hosts uploaded photos, including photos in conversations. OpenBook checks access in the app. Anyone with a direct ImgBB link can view a photo. Removing a photo or deleting your account does not automatically remove the hosted copy.",
+                "ImgBB hosts uploaded social photos and some earlier chat photos. Anyone with a direct ImgBB link can view a photo. Removing a photo or deleting your account does not automatically remove the hosted copy.",
               )}
             </p>
             <p>

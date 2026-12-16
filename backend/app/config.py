@@ -40,6 +40,9 @@ class Settings(BaseSettings):
         ).rstrip("/")
 
     sms_provider: str = ""
+    chat_turn_url: str = ""
+    chat_turn_secret: str = ""
+    chat_stun_url: str = "stun:stun.l.google.com:19302"
 
     @model_validator(mode="after")
     def validate_urls(self):

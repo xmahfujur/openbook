@@ -565,7 +565,7 @@ export function Preview({ photo }: { photo: Photo }) {
   );
 }
 
-export function usePhotos(existing: string[] = [], max = 1) {
+export function usePhotos(existing: string[] = [], max = 1, local = false) {
   const [photos, set] = useState<Photo[]>(existing);
   const [at, edit] = useState<number>();
   const [error, report] = useState("");
@@ -639,7 +639,7 @@ export function usePhotos(existing: string[] = [], max = 1) {
       return ids;
     },
     pick: (busy: boolean, label?: string) =>
-      me.media &&
+      (local || me.media) &&
       photos.length < max && (
         <label className="pick photoPick">
           <ImagePlus />
@@ -717,9 +717,11 @@ export function usePhotos(existing: string[] = [], max = 1) {
                 </div>
               ))}
             </div>
-            {me.imgbb && photos.some((p) => typeof p !== "string") && (
-              <small>{hostingNote}</small>
-            )}
+            {!local &&
+              me.imgbb &&
+              photos.some((p) => typeof p !== "string") && (
+                <small>{hostingNote}</small>
+              )}
           </div>
         )}
         {at !== undefined && photos[at] && (

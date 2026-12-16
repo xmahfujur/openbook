@@ -2,6 +2,111 @@ import { locale } from "./device";
 
 // Keys are UI copy. Member content and API identifiers stay unchanged.
 const bn: Record<string, string> = {
+  "Chat key": "চ্যাটের চাবি",
+  "Enter your recovery key.": "আপনার রিকভারি কী লিখুন।",
+  "This key does not match your account.":
+    "চাবিটি আপনার অ্যাকাউন্টের সঙ্গে মিলছে না।",
+  "Compare this public key with contacts outside OpenBook.":
+    "OpenBook-এর বাইরে পরিচিতদের সঙ্গে এই পাবলিক কী মিলিয়ে নিন।",
+  "Save your private recovery key somewhere safe before clearing browser data. Anyone with it and your account can read your chats.":
+    "ব্রাউজারের ডেটা মোছার আগে ব্যক্তিগত রিকভারি কী নিরাপদে রাখুন। এই কী ও আপনার অ্যাকাউন্টের প্রবেশাধিকার পেলে অন্য কেউ আপনার চ্যাট পড়তে পারবেন।",
+  "Show recovery key": "রিকভারি কী দেখুন",
+  "Hide recovery key": "রিকভারি কী লুকান",
+  "Restore key": "চাবি পুনরুদ্ধার করুন",
+  "Restore your chat key on this device.":
+    "এই ডিভাইসে চ্যাটের চাবি পুনরুদ্ধার করুন।",
+  "Reset lost key": "হারানো চাবি বদলান",
+  "Confirm key reset": "চাবি পরিবর্তন নিশ্চিত করুন",
+  "Enter your account password to reset the key. Old messages will be unreadable.":
+    "চাবি বদলাতে অ্যাকাউন্টের পাসওয়ার্ড দিন। পুরোনো বার্তা আর পড়া যাবে না।",
+  "Cannot verify this message.": "বার্তাটি যাচাই করা যায়নি।",
+  "Every member must open the updated app before you can send.":
+    "বার্তা পাঠানোর আগে প্রত্যেক সদস্যকে আপডেট করা অ্যাপ খুলতে হবে।",
+  "A member’s key changed. Verify it in chat settings.":
+    "একজন সদস্যের চাবি বদলেছে। চ্যাট সেটিংসে যাচাই করুন।",
+  "Invalid chat key.": "চ্যাটের চাবি সঠিক নয়।",
+  "Choose a file up to 4 MB.": "সর্বোচ্চ ৪ এমবির ফাইল বেছে নিন।",
+  "Choose a PDF, text or Office document.":
+    "পিডিএফ, টেক্সট বা অফিস ডকুমেন্ট বেছে নিন।",
+  "New group": "নতুন গ্রুপ",
+  "Choose 2 to 15 friends.": "২ থেকে ১৫ জন বন্ধু বেছে নিন।",
+  "Group name": "গ্রুপের নাম",
+  "Create group": "গ্রুপ তৈরি করুন",
+  "Leave group": "গ্রুপ ছাড়ুন",
+  "Leave this group and lose access to its messages?":
+    "গ্রুপ ছাড়লে আর এর বার্তা দেখতে পাবেন না। গ্রুপ ছাড়বেন?",
+  members: "জন সদস্য",
+  "Former member": "প্রাক্তন সদস্য",
+  "No other members.": "আর কোনো সদস্য নেই।",
+  "Members and keys": "সদস্য ও চাবি",
+  "Waiting for a key": "চাবির অপেক্ষায়",
+  "Trust new key": "নতুন চাবি অনুমোদন করুন",
+  "Have you verified this new key with your contact?":
+    "পরিচিত ব্যক্তির সঙ্গে নতুন চাবিটি মিলিয়ে দেখেছেন?",
+  "Chat settings": "চ্যাট সেটিংস",
+  Pinned: "পিন করা",
+  "Pin conversation": "চ্যাট পিন করুন",
+  "Chat theme": "চ্যাট থিম",
+  Wallpaper: "ওয়ালপেপার",
+  Jade: "সবুজ",
+  Plain: "একরঙা",
+  Waves: "ঢেউ",
+  Night: "রাত",
+  "Disappearing messages": "নির্দিষ্ট সময় পর মুছে যাবে",
+  "1 minute": "১ মিনিট",
+  "1 hour": "১ ঘণ্টা",
+  "24 hours": "২৪ ঘণ্টা",
+  "7 days": "৭ দিন",
+  Timer: "টাইমার",
+  "The timer applies to new messages for everyone, starting when sent. Screenshots and saved copies can remain.":
+    "নতুন বার্তা পাঠানোর সময় থেকেই সবার জন্য টাইমার চালু হবে। স্ক্রিনশট বা সংরক্ষিত কপি থেকে যেতে পারে।",
+  "Encrypted message": "এনক্রিপ্ট করা বার্তা",
+  "Search conversations": "চ্যাট খুঁজুন",
+  Chats: "চ্যাট",
+  "No message requests.": "কোনো বার্তার অনুরোধ নেই।",
+  Online: "অনলাইন",
+  Offline: "অফলাইন",
+  "Typing…": "লিখছেন…",
+  "End-to-end encryption": "প্রান্ত থেকে প্রান্তে এনক্রিপশন",
+  "Request sent": "অনুরোধ পাঠানো হয়েছে",
+  "Message request": "বার্তার অনুরোধ",
+  "Accept to allow encrypted messages and calls.":
+    "এনক্রিপ্ট করা বার্তা ও কল পেতে অনুরোধ গ্রহণ করুন।",
+  Ignore: "উপেক্ষা করুন",
+  "Earlier messages · not end-to-end encrypted":
+    "পুরোনো বার্তা · প্রান্ত থেকে প্রান্তে এনক্রিপ্ট করা নয়",
+  "Edit unavailable.": "সম্পাদনা করা যাচ্ছে না।",
+  "Original message unavailable.": "মূল বার্তাটি পাওয়া যাচ্ছে না।",
+  "Back to conversation": "চ্যাটে ফিরুন",
+  "Message options": "বার্তার বিকল্প",
+  "Unsend for everyone? Saved copies may remain.":
+    "সবার জন্য মুছে ফেলবেন? সংরক্ষিত কপি থেকে যেতে পারে।",
+  Unsend: "সবার জন্য মুছুন",
+  "File unavailable.": "ফাইলটি পাওয়া যাচ্ছে না।",
+  "Attach document": "ডকুমেন্ট যোগ করুন",
+  "Voice message": "ভয়েস বার্তা",
+  "Stop recording": "রেকর্ডিং থামান",
+  "No audio recorded.": "কোনো অডিও রেকর্ড হয়নি।",
+  "Recording is unavailable in this browser.": "এই ব্রাউজারে রেকর্ড করা যায় না।",
+  Download: "ডাউনলোড",
+  "Voice call": "ভয়েস কল",
+  "Video call": "ভিডিও কল",
+  "Incoming call": "ইনকামিং কল",
+  Call: "কল",
+  Answer: "ধরুন",
+  Unmute: "মাইক চালু করুন",
+  Mute: "মাইক বন্ধ করুন",
+  "Toggle camera": "ক্যামেরা চালু বা বন্ধ করুন",
+  "Hang up": "কল শেষ করুন",
+  "Calling…": "কল করা হচ্ছে…",
+  Connected: "সংযুক্ত",
+  "Call timed out.": "কলের সময়সীমা শেষ।",
+  "Calls need camera or microphone access in a supported browser.":
+    "কল করতে সমর্থিত ব্রাউজারে ক্যামেরা বা মাইকের অনুমতি দিন।",
+  "Could not connect on this network.": "এই নেটওয়ার্কে সংযোগ সম্ভব হয়নি।",
+  "Call disconnected.": "কল বিচ্ছিন্ন হয়েছে।",
+  "Call declined.": "কল প্রত্যাখ্যান করা হয়েছে।",
+  "Cannot verify this call.": "কলটি যাচাই করা যায়নি।",
   "sent you a friend request": "আপনাকে বন্ধুত্বের অনুরোধ পাঠিয়েছেন",
   "accepted your friend request": "আপনার বন্ধুত্বের অনুরোধ গ্রহণ করেছেন",
   "followed you": "আপনাকে ফলো করেছেন",
@@ -757,10 +862,10 @@ const bn: Record<string, string> = {
   Older: "পুরোনো",
   "OpenBook stores your account details, social connections, content and login records to run and secure the service. Your birthday, phone and email are private. Your name and username identify you in interactions. Public posts are visible to signed-in members.":
     "সেবা চালাতে ও নিরাপদ রাখতে OpenBook আপনার অ্যাকাউন্টের তথ্য, সামাজিক সংযোগ, কনটেন্ট ও লগইনের রেকর্ড রাখে। জন্মদিন, ফোন ও ইমেইল ব্যক্তিগত। নাম ও ব্যবহারকারীর নাম দিয়ে আপনাকে শনাক্ত করা যায়। লগইন করা সদস্যরা পাবলিক পোস্ট দেখতে পারেন।",
-  "OpenMessage stores your messages and read receipts on the server. Only the two participants can open a chat in the app while they are friends. Blocking or unfriending hides the history. It becomes available again if you become friends again. Messages do not use end-to-end encryption.":
-    "OpenMessage সার্ভারে আপনার মেসেজ ও পড়ার তথ্য রাখে। দুজন বন্ধু থাকা অবস্থায় শুধু তাঁরাই অ্যাপে চ্যাটটি খুলতে পারেন। ব্লক বা বন্ধুত্ব বাতিল করলে পুরোনো মেসেজ লুকানো থাকে। আবার বন্ধু হলে তা ফিরে আসে। মেসেজে এন্ড-টু-এন্ড এনক্রিপশন নেই।",
-  "ImgBB hosts uploaded photos, including photos in conversations. OpenBook checks access in the app. Anyone with a direct ImgBB link can view a photo. Removing a photo or deleting your account does not automatically remove the hosted copy.":
-    "চ্যাটের ছবিসহ আপলোড করা ছবি ImgBB-তে রাখা হয়। OpenBook অ্যাপে প্রবেশাধিকার যাচাই করে। সরাসরি ImgBB লিংক থাকলে যে কেউ ছবি দেখতে পারেন। ছবি বা অ্যাকাউন্ট মুছলেও হোস্টে থাকা কপি স্বয়ংক্রিয়ভাবে মুছে যায় না।",
+  "New OpenMessage texts and attachments use end-to-end encryption. Earlier messages and local drafts are unencrypted. OpenBook can see participants, group names, reactions, reply links, presence, times and read receipts. Calls may reveal your IP address to the other person.":
+    "OpenMessage-এর নতুন বার্তা ও ফাইলে প্রান্ত থেকে প্রান্তে এনক্রিপশন ব্যবহৃত হয়। পুরোনো বার্তা ও ডিভাইসে রাখা খসড়া এনক্রিপ্ট করা নয়। সদস্য, গ্রুপের নাম, প্রতিক্রিয়া, উত্তরের সংযোগ, অনলাইন অবস্থা, সময় ও বার্তা পড়ার তথ্য OpenBook দেখতে পারে। কলে অপর ব্যক্তি আপনার আইপি ঠিকানা জানতে পারেন।",
+  "ImgBB hosts uploaded social photos and some earlier chat photos. Anyone with a direct ImgBB link can view a photo. Removing a photo or deleting your account does not automatically remove the hosted copy.":
+    "আপলোড করা সামাজিক ছবি ও কিছু পুরোনো চ্যাটের ছবি ImgBB-তে থাকে। সরাসরি লিংক থাকলে যে কেউ ছবি দেখতে পারেন। ছবি বা অ্যাকাউন্ট মুছে দিলেও ImgBB থেকে তা স্বয়ংক্রিয়ভাবে মুছে যায় না।",
   "Stories are available for 24 hours. When you view or like a story, the author can see your name and reaction. Early deletion removes access in OpenBook. The hosted photo can remain until it expires.":
     "স্টোরি ২৪ ঘণ্টা দেখা যায়। দেখলে বা লাইক দিলে লেখক আপনার নাম ও প্রতিক্রিয়া দেখতে পারেন। আগে মুছে দিলে OpenBook-এ আর দেখা যায় না। মেয়াদ শেষ হওয়া পর্যন্ত হোস্টে ছবি থাকতে পারে।",
   "Your feed uses your selected topics, feedback and recent reactions, comments, saves and shares to rank posts. Choose Latest to browse by time. Use Interests to reset learning without removing those interactions.":

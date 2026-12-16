@@ -77,6 +77,22 @@ function Connect({ user, kind }: { user: Person; kind: string }) {
   };
   return (
     <>
+      {kind !== "friends" &&
+        ["none", "sent", "received"].includes(kind) &&
+        !user.official && (
+          <button
+            onClick={() =>
+              run(
+                "/chat/direct/" + user.id + "?request=true",
+                "POST",
+                undefined,
+                () => nav("/messages/" + user.id),
+              )
+            }
+          >
+            {tr("Message request")}
+          </button>
+        )}
       {kind === "friends" && (
         <Link to={"/messages/" + user.id}>{tr("Message")}</Link>
       )}

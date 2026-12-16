@@ -1,3 +1,12 @@
+import nacl from "tweetnacl";
+import * as crypto from "./secureChat";
+import {
+  encrypt,
+  decrypt,
+  publicFor,
+  letterContext,
+  type Room,
+} from "./secureChat";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -15,12 +24,21 @@ import { cache } from "./api";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  localStorage.clear();
   vi.unstubAllGlobals();
   cache.clear();
 });
 
 it("opens a conversation, receives live replies without losing a draft and hides revoked chats", async () => {
   const user = userEvent.setup();
+  const storage = new Map();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => storage.get(k),
+    setItem: (k: string, v: string) => storage.set(k, v),
+    removeItem: (k: string) => storage.delete(k),
+    clear: () => storage.clear(),
+  });
   const person = {
     id: "self",
     username: "ana",
@@ -33,11 +51,30 @@ it("opens a conversation, receives live replies without losing a draft and hides
     name: "Ben Lee",
     avatar: null,
   };
-  const chat = "/messages/" + friend.id;
+  const chat = "/chat/room/letters";
+  const key = (account: string) => {
+    const secret = nacl.box.keyPair().secretKey;
+    return { secret, account, public: publicFor(secret) };
+  };
+  const a = key(person.id),
+    b = key(friend.id);
+  vi.spyOn(crypto, "identity").mockResolvedValue(a);
+  const room = {
+    id: "room",
+    users: [
+      { ...person, public: a.public, online: true },
+      { ...friend, public: b.public, online: true },
+    ],
+    state: "friends",
+  } as Room;
+  const seal = (id: string, text: string) =>
+    encrypt(b, room, letterContext(id), { text });
+
   const message = {
     source: friend.id,
     id: "one",
-    body: "Hello",
+    envelope: seal("one", "Hello"),
+    reactions: {},
     created_at: new Date().toISOString(),
     read_at: null as string | null,
   };
@@ -67,21 +104,28 @@ it("opens a conversation, receives live replies without losing a draft and hides
       return Response.json(removed ? 0 : unread);
     if (route === "/messages")
       return Response.json(removed ? [] : [{ friend, unread }]);
+    if (route === "/chat/rooms")
+      return Response.json(removed ? [] : [{ ...room, unread }]);
     if (removed)
       return Response.json({ detail: "Unavailable" }, { status: 404 });
-    if (route === chat + "/read") {
-      const through = JSON.parse(String(opts.body)).through;
+    if (route.startsWith("/chat/room/read/")) {
+      const through = route.split("/").at(-1);
       items.find((m) => m.id === through)!.read_at = new Date().toISOString();
       return Response.json({ read: 1 });
     }
     if (route === chat && opts.method === "POST") {
       if (fail)
         return Response.json({ detail: "Try sending again" }, { status: 503 });
+      const sent = JSON.parse(String(opts.body));
+      expect(String(opts.body)).not.toContain("Hello back");
+      expect(
+        decrypt(b, room, letterContext(sent.id), a.account, sent.envelope),
+      ).toEqual({ text: "Hello back" });
       items.push({
         ...message,
         source: person.id,
-        id: "mine",
-        body: JSON.parse(String(opts.body)).body,
+        id: sent.id,
+        envelope: sent.envelope,
         read_at: null,
       });
       return Response.json(items.at(-1));
@@ -102,12 +146,17 @@ it("opens a conversation, receives live replies without losing a draft and hides
   await screen.findByLabelText("Notifications, 2 unread");
   await user.click(await screen.findByText("Ben Lee"));
   const log = within(await screen.findByRole("log"));
-  expect(log.getByText("Hello")).toBeTruthy();
+  expect(await log.findByText("Hello")).toBeTruthy();
   await waitFor(() => expect(message.read_at).toBeTruthy());
   await screen.findByLabelText("OpenMessage");
   const input = screen.getByLabelText("Message") as HTMLTextAreaElement;
   await user.type(input, "Hello back");
-  items.push({ ...message, id: "two", body: "Still there?", read_at: null });
+  items.push({
+    ...message,
+    id: "two",
+    envelope: seal("two", "Still there?"),
+    read_at: null,
+  });
   await act(async () => signal());
   await log.findByText("Still there?");
   expect(input.value).toBe("Hello back");

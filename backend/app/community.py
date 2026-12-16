@@ -12,6 +12,8 @@ from .models import (
     Block,
     Circle,
     CircleMember,
+    Participant,
+    Room,
     Collaboration,
     FeedPreferences,
     Follow,
@@ -118,7 +120,8 @@ def account(db: DB, me: Me):
         "status": me.status,
         "email": db.get(Identity, me.id).email,
         "details": values(
-            p, "first_name last_name bio location website birthday avatar cover profile_theme accent"
+            p,
+            "first_name last_name bio location website birthday avatar cover profile_theme accent",
         ),
         "privacy": values(
             db.get(Privacy, me.id), "audience visibility friends requests discoverable"
@@ -384,6 +387,28 @@ def connect(
             notify(db, tasks, uid, me.id, "followed you")
         if action == "unfollow":
             remove(Follow)
+    if action in ("accept", "remove", "block"):
+        direct = db.scalar(
+            select(Room).where(Room.direct == ":".join(map(str, ids))).with_for_update()
+        )
+        if direct:
+            direct.state = "friends"
+    if action == "block":
+        # Leave shared groups before the block takes effect. No future group keys are shared.
+        shared = list(
+            db.scalars(
+                select(Participant.room)
+                .join(Room, Room.id == Participant.room)
+                .where(Participant.user_id == uid, Room.direct.is_(None))
+                .with_for_update(of=Room)
+            )
+        )
+        if shared:
+            db.execute(
+                delete(Participant).where(
+                    Participant.user_id == me.id, Participant.room.in_(shared)
+                )
+            )
     if action in ("remove", "block"):
         for owner, member in [(me.id, uid), (uid, me.id)]:
             db.execute(

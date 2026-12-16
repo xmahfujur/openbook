@@ -53,7 +53,7 @@ import { Stories, Sheet } from "./Stories";
 import { base } from "./api";
 import "./social.css";
 import { DeviceAlerts } from "./DeviceAlerts";
-import { OpenMessage, useMessages } from "./OpenMessage";
+import { CallLayer, OpenMessage, useMessages } from "./OpenMessage";
 
 function Single() {
   return <Feed item={useParams().id} />;
@@ -175,6 +175,7 @@ export function Social() {
         }}
       >
         <div className="social">
+          <CallLayer />
           <header>
             <div className="bar">
               <button

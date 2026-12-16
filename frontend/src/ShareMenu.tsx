@@ -1,3 +1,4 @@
+import { shareInChat } from "./secureChat";
 import { tr } from "./translate";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -93,7 +94,7 @@ export function ShareMenu({
     wait(true);
     tell("");
     try {
-      await api("/messages/" + friend.id, "POST", { body: url });
+      await shareInChat(me.person.id, friend.id, url);
       mark((ids) => [...ids, friend.id]);
       tell(tr("Sent to ") + friend.name);
       void cache.invalidateQueries({ queryKey: ["messages", me.person.id] });

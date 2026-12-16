@@ -11,13 +11,23 @@ from .config import settings
 from .db import Session
 from .security import COOKIE, session_user
 
-listeners: dict[UUID, set[asyncio.Event]] = defaultdict(set)
+listeners: dict[UUID, dict[asyncio.Event, list]] = defaultdict(dict)
+
+
+async def emit(users, packet):
+    for uid in users:
+        for event, queue in listeners.get(uid, {}).items():
+            if len(queue) < 32:
+                queue.append(packet)
+                event.set()
 
 
 async def changed(*users: UUID):
     # FastAPI runs async background tasks on the server event loop.
     for uid in users:
-        for event in listeners.get(uid, ()):
+        for event, queue in listeners.get(uid, {}).items():
+            if "messages" not in queue:
+                queue.append("messages")
             event.set()
 
 
@@ -37,7 +47,8 @@ async def updates(ws: WebSocket):
         await ws.close(code=1008)
         return
     event = asyncio.Event()
-    listeners[uid].add(event)
+    queue = []
+    listeners[uid][event] = queue
     try:
         await ws.accept()
         # Only the server sends frames. Watch for disconnects while idle.
@@ -60,10 +71,18 @@ async def updates(ws: WebSocket):
                     break
                 if event.is_set():
                     event.clear()
-                    await asyncio.wait_for(ws.send_text("messages"), timeout=5)
+                    packets = queue[:]
+                    queue.clear()
+                    for packet in packets:
+                        send = (
+                            ws.send_text(packet)
+                            if isinstance(packet, str)
+                            else ws.send_json(packet)
+                        )
+                        await asyncio.wait_for(send, timeout=5)
     except* (WebSocketDisconnect, OSError, TimeoutError):
         pass
     finally:
-        listeners[uid].discard(event)
+        listeners[uid].pop(event, None)
         if not listeners[uid]:
             del listeners[uid]
