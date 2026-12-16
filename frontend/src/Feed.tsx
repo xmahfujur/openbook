@@ -1,3 +1,4 @@
+import { latest, useAttention } from "./Signals";
 import { tr } from "./translate";
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -47,6 +48,8 @@ export type Post = {
   author: Person;
   images: string[];
   counts: Record<string, number>;
+  campaign?: string;
+  destination?: string;
   comments: number;
   previews?: Reply[];
   layout?: Layout;
@@ -149,9 +152,10 @@ function Card({
     [mode, set] = useState("");
   const me = useMe(),
     { run, notice, pending } = useAction();
+  const { ref, cta } = useAttention(p);
   const path = "/posts/" + p.id;
   return (
-    <article className="panel postCard" data-post={p.id}>
+    <article ref={ref} className="panel postCard" data-post={p.id}>
       {mode === "options" && (
         <Sheet title={tr("Post options")} close={() => set("")}>
           <div className="photoChoices">
@@ -217,6 +221,7 @@ function Card({
       ) : (
         <Content post={p} linked={linked} options={() => set("options")} />
       )}
+      {cta}
       <div className="row meta wrap">
         <Totals counts={p.counts} />
         <button onClick={() => toggle(true)}>
@@ -264,12 +269,14 @@ export function Feed({
   item?: string;
   photosOnly?: boolean;
 }) {
-  const mine = useMe().person.id === author;
+  const uid = useMe().person.id;
+  const mine = uid === author;
   const feedback = useFeedFeedback();
   const timeline = !author && !item && !photosOnly && kind !== "saved";
   const path =
     "/feed?kind=" +
     kind +
+    (timeline && latest(uid) ? "&order=latest" : "") +
     (author ? "&author=" + author : "") +
     (photosOnly ? "&photos=true" : "") +
     (item ? "&item=" + item : "");

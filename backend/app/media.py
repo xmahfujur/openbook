@@ -135,9 +135,33 @@ def download(aid: UUID, db: DB, me: Me):
             friends(me.id, asset.owner),
             ~blocked(me.id, asset.owner),
         )
-        if not db.scalar(
+        from .studio import extras
+        from .models import Board
+
+        showcased = (
+            any(
+                h["image"] == str(aid)
+                for h in extras(db, me.id, asset.owner).get("highlights", [])
+            )
+            if db.scalar(select(active(asset.owner) & ~blocked(me.id, asset.owner)))
+            else False
+        )
+        board = select(Board.id).where(
+            Board.image == aid,
+            Board.state == "active",
+            ~Board.private,
+            active(Board.owner),
+            ~blocked(me.id, Board.owner),
+        )
+        if not showcased and not db.scalar(
             select(
-                or_(profile.exists(), post.exists(), comment.exists(), chat.exists())
+                or_(
+                    profile.exists(),
+                    post.exists(),
+                    comment.exists(),
+                    chat.exists(),
+                    board.exists(),
+                )
             )
         ):
             reported = (

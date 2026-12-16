@@ -461,6 +461,7 @@ class Event(Base):
     payload = C(JSONB, nullable=False)
     processed = flag(False)
 
+
 class ChatKey(Base):
     __tablename__ = "chat_keys"
     user_id = ref(pk=True)
@@ -501,5 +502,139 @@ class Letter(Base):
     reactions = C(JSONB, nullable=False, default=dict)
     __table_args__ = (
         Index("ix_letters_room", "room", "created_at", "id"),
-        Index(None,"expires",postgresql_where=expires.is_not(None)),
+        Index(None, "expires", postgresql_where=expires.is_not(None)),
     )
+
+
+class Portrait(Base):
+    __tablename__ = "portraits"
+    user_id = ref(pk=True)
+    data = C(JSONB, nullable=False, default=dict)
+    locked = flag(False)
+    hide_counts = flag(False)
+    filters = C(JSONB, nullable=False, default=list)
+    measure = flag()
+
+
+class Attention(Base):
+    __tablename__ = "post_attention"
+    user_id = ref(pk=True)
+    post_id = ref("posts", pk=True)
+    dwell = C(Integer, nullable=False, default=0)
+    slides = C(Integer, nullable=False, default=0)
+    clicks = flag(False)
+    campaign = C(Uuid)
+    __table_args__ = (Index(None, "post_id"),)
+
+
+class Daily(Base):
+    __tablename__ = "daily_activity"
+    user_id = ref(pk=True)
+    day = C(Date, primary_key=True)
+    pulses = C(Integer, nullable=False, default=1)
+
+
+class Protection(Base):
+    __tablename__ = "protection"
+    user_id = ref(pk=True)
+    secret = C(Text)
+    pending = C(Text)
+    last_step = C(Integer)
+    codes = C(JSONB, default=list, nullable=False)
+
+
+class WebKey(Base):
+    __tablename__ = "web_keys"
+    id = C(Text, primary_key=True)
+    user_id = ref()
+    material = C(Text, nullable=False)
+    counter = C(Integer, nullable=False)
+    device = C(String(180), nullable=False)
+
+
+class Ceremony(Base):
+    __tablename__ = "ceremonies"
+    id = C(String(64), primary_key=True)
+    user_id = ref(optional=True)
+    purpose = value("login")
+    challenge = C(Text, nullable=False)
+    expires = C(DateTime(timezone=True), nullable=False)
+
+
+class Limited(Base):
+    __tablename__ = "limited_accounts"
+    source = ref(pk=True)
+    target = ref(pk=True)
+
+
+class Supervision(Base):
+    __tablename__ = "supervision"
+    child = ref(pk=True)
+    adult = ref()
+    accepted = flag(False)
+    minutes = C(Integer, nullable=False, default=60)
+
+
+class Board(Base):
+    __tablename__ = "boards"
+    id = key()
+    owner = ref()
+    kind = value("groups")
+    title = C(String(100), nullable=False)
+    details = C(Text, nullable=False)
+    area = C(String(100), nullable=False)
+    link = C(Text)
+    image = ref("media_assets", optional=True)
+    private = flag(False)
+    starts = C(DateTime(timezone=True))
+    price = C(Integer)
+    state = value("active")
+    post_id = ref("posts")
+    post_id.nullable = True
+    __table_args__ = (
+        Index(None, "kind", "state", "created_at"),
+        Index(None, "owner"),
+    )
+
+
+class Enrollment(Base):
+    __tablename__ = "board_members"
+    board = ref("boards", pk=True)
+    user_id = ref(pk=True)
+    state = value("joined")
+
+
+class Bulletin(Base):
+    __tablename__ = "board_posts"
+    id = key()
+    board = ref("boards")
+    author = ref()
+    body = C(Text, nullable=False)
+    __table_args__ = (Index(None, "board", "created_at"),)
+
+
+class BroadcastSignal(Base):
+    __tablename__ = "stream_signals"
+    id = key()
+    board = ref("boards")
+    source = ref()
+    target = ref()
+    data = C(JSONB, nullable=False)
+
+
+class Notice(Base):
+    __tablename__ = "member_notices"
+    id = key()
+    actor = ref(optional=True)
+    recipient = ref(optional=True)
+    kind = value("warning")
+    body = C(Text, nullable=False)
+    appeal = C(Text)
+    decision = C(Text)
+    active = flag()
+
+
+class Rollout(Base):
+    __tablename__ = "rollouts"
+    feature = C(String(24), primary_key=True)
+    percent = C(Integer, nullable=False)

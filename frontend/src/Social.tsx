@@ -1,3 +1,7 @@
+import { Updates } from "./Signals";
+import { Hub } from "./Hub";
+import { Studio } from "./Studio";
+import "./next.css";
 import { tr } from "./translate";
 import { readDraft, draftKey } from "./drafts";
 import { PullRefresh } from "./Experience";
@@ -176,6 +180,7 @@ export function Social() {
       >
         <div className="social">
           <CallLayer />
+          <Updates silent />
           <header>
             <div className="bar">
               <button
@@ -367,6 +372,10 @@ export function Social() {
                   <Layers />
                   {tr("OpenBook spaces")}
                 </NavLink>
+                <NavLink to="/hub">
+                  <Users />
+                  Communities
+                </NavLink>
                 <NavLink to="/saved">
                   <Bookmark />
                   {tr("Saved posts")}
@@ -404,12 +413,15 @@ export function Social() {
                   path="feed"
                   element={
                     <>
+                      <Updates />
                       <Stories zone="home" />
                       <SpaceBar />
                       <Feed />
                     </>
                   }
                 />
+                <Route path="studio" element={<Studio />} />
+                <Route path="hub/:kind?/:bid?" element={<Hub />} />
                 <Route path="open/:tool?" element={<Spaces />} />
                 <Route path="saved" element={<Feed kind="saved" />} />
                 <Route
@@ -428,6 +440,7 @@ export function Social() {
                   path="notifications"
                   element={
                     <>
+                      <Updates full />
                       <DeviceAlerts />
                       <Notifications />
                     </>

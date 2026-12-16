@@ -221,7 +221,13 @@ def profile(username: str, db: DB, me: Me):
     rules = db.get(Privacy, uid)
     friend = bool(db.get(Friendship, tuple(sorted([me.id, uid]))))
 
+    from .models import Portrait
+
+    extra = db.get(Portrait, uid)
+
     def can(level):
+        if extra and extra.locked and not friend and me.id != uid:
+            return False
         return uid == me.id or level == "public" or level == "friends" and friend
 
     relation = (

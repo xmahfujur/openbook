@@ -1,3 +1,4 @@
+import { Protection, Export, Privacy } from "./Trust";
 import { tr } from "./translate";
 import { clearDeviceDrafts } from "./drafts";
 import { Preferences } from "./Preferences";
@@ -222,6 +223,9 @@ export function SettingsPage() {
           )}
         </nav>
       </div>
+      {part === "security" && <Protection />}
+      {part === "privacy" && <Privacy />}
+      {part === "account" && <Export />}
       {part === "interests" && (
         <div className="panel">
           <div className="row wrap">

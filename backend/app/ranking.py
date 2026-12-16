@@ -11,7 +11,10 @@ from .access import active, blocked, friends, visible
 from .interests import Interests, diversify, features, score
 from .models import (
     Attachment,
+    Attention,
+    Portrait,
     Comment,
+    CommentLike,
     FeedFeedback,
     FeedPreferences,
     Follow,
@@ -66,7 +69,43 @@ def history(db, me, stamp, prefs):
             ),
         ),
         signals(Saved.post_id, Saved.user_id, Saved.created_at, literal(3.5)),
-        signals(Comment.post_id, Comment.author, Comment.created_at, literal(1.0)),
+        signals(
+            Comment.post_id,
+            Comment.author,
+            Comment.created_at,
+            case(
+                (
+                    select(CommentLike.comment_id)
+                    .where(
+                        CommentLike.comment_id == Comment.id,
+                        CommentLike.user_id != me,
+                        active(CommentLike.user_id),
+                        ~blocked(me, CommentLike.user_id),
+                    )
+                    .exists(),
+                    3.0,
+                ),
+                (Comment.parent.is_not(None), 2.5),
+                (func.length(func.trim(Comment.body)) >= 35, 2.0),
+                else_=1.0,
+            ),
+        ),
+        signals(
+            Attention.post_id,
+            Attention.user_id,
+            Attention.updated_at,
+            case(
+                (Attention.slides >= 2, 1.3),
+                (Attention.dwell >= 15, 0.7),
+                (Attention.dwell <= 2, -0.25),
+                else_=0.0,
+            ),
+        ).where(
+            (Attention.slides >= 2) | (Attention.dwell >= 15) | (Attention.dwell <= 2),
+            ~select(Portrait.user_id)
+            .where(Portrait.user_id == me, ~Portrait.measure)
+            .exists(),
+        ),
         signals(Post.original, Post.author, Post.created_at, literal(3.0)).where(
             Post.deleted_at.is_(None)
         ),
@@ -156,6 +195,15 @@ def rank(db, me, kind, rows):
         value = group.get(-8) or group.get(6) or min(4, sum(group.values()))
         profile.learn(posts[pid], content[pid], value)
 
+    # A duplicate must not get a perfect lexical match to the already viewed copy.
+    def signature_of(p):
+        body = " ".join(p.body.casefold().split())
+        if not p.original and not content[p.id].photo and len(body) >= 28:
+            return ("caption", body)
+        return ("share", p.original or p.id)
+
+    known = {signature_of(posts[pid]) for pid in profile.engaged}
+    profile.engaged.update(p.id for p, _ in rows if signature_of(p) in known)
     ids = [p.id for p, _ in rows]
     feedback = choices(db, me, ids)
     popular = audience_activity(db, me, ids)
@@ -212,7 +260,17 @@ def rank(db, me, kind, rows):
             ):
                 c.score += 6
                 c.reason = "mood"
-    return diversify(candidates, public), feedback
+    # Suppress reuploads within this window, leaving all items accessible in Latest.
+    unique = []
+    seen = set()
+    for c in diversify(candidates, public):
+        p = c.post
+        key = signature_of(p)
+        if key in seen and p.author != me:
+            continue
+        seen.add(key)
+        unique.append(c)
+    return unique, feedback
 
 
 def choices(db, me, ids):

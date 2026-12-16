@@ -1,3 +1,4 @@
+import { Order } from "./Signals";
 import { tr } from "./translate";
 import { locale, useDevice } from "./device";
 import { useState } from "react";
@@ -123,6 +124,7 @@ export function Spaces() {
     return (
       <section className="panel openSpace">
         <h3>{tr("OpenBook spaces")}</h3>
+        <Link to="/hub">Communities & business →</Link>
         <div className="spaceGrid">
           {tools.map((t) => {
             const count =
@@ -148,6 +150,7 @@ export function Spaces() {
     );
   return (
     <section className="panel openSpace">
+      {current.slug === "control" && <Order />}
       <Link className="crumbSpace" to="/open">
         {tr("Spaces")} <ChevronRight /> {tr(current.name)}
       </Link>

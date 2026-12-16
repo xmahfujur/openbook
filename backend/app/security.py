@@ -100,6 +100,8 @@ def current(req: Request, db: DB):
     row = session_user(db, req.cookies.get(COOKIE, ""))
     if not row:
         fail("Sign in to continue.", 401)
+    if not staff_role(row[0]) and db.get(FeaturePause, "site"):
+        fail("OpenBook is undergoing maintenance. Please try again shortly.", 503)
     req.state.sid = row[1].id
     return row[0]
 
@@ -167,3 +169,19 @@ def limit(db, req, action, identifier, maximum):
             fail("Too many attempts. Try again in 15 minutes.", 429)
         db.add(Audit(event=action, fingerprint=key))
     db.commit()
+
+
+def released(db, feature, uid):
+    from .models import Rollout
+
+    r = db.get(Rollout, feature)
+    return (
+        not r
+        or int(digest("release:" + feature + ":" + str(uid))[:8], 16) % 100 < r.percent
+    )
+
+
+def available_to(db, feature, user):
+    enabled(db, feature)
+    if not staff_role(user) and not released(db, feature, user.id):
+        fail("This feature is rolling out gradually. Please check back later.", 403)

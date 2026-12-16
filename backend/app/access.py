@@ -31,8 +31,26 @@ def active(uid):
     return exists(select(1).select_from(u).where(u.id == uid, u.status == "active"))
 
 
+def unlocked(me, uid):
+    from .models import Portrait
+
+    return or_(
+        uid == me,
+        friends(me, uid),
+        ~exists(
+            select(1)
+            .select_from(Portrait)
+            .where(Portrait.user_id == uid, Portrait.locked)
+            .correlate_except(Portrait)
+        ),
+    )
+
+
 def allowed(me, uid, level):
-    return or_(uid == me, level == "public", and_(level == "friends", friends(me, uid)))
+    return and_(
+        unlocked(me, uid),
+        or_(uid == me, level == "public", and_(level == "friends", friends(me, uid))),
+    )
 
 
 def joint(uid):

@@ -9,6 +9,10 @@ from fastapi.staticfiles import StaticFiles
 
 from . import (
     admin,
+    protection,
+    studio,
+    hub,
+    insights,
     chat,
     auth,
     community,
@@ -92,6 +96,10 @@ for module in (
     posts,
     media,
     admin,
+    protection,
+    studio,
+    hub,
+    insights,
     chat,
     messages,
     push,

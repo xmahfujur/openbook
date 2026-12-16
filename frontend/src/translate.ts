@@ -2,6 +2,13 @@ import { locale } from "./device";
 
 // Keys are UI copy. Member content and API identifiers stay unchanged.
 const bn: Record<string, string> = {
+  "Feed order": "ফিডের ক্রম",
+  Personalized: "আপনার পছন্দ অনুযায়ী",
+  "Sign in with a passkey": "পাসকি দিয়ে লগ ইন করুন",
+  "This author requested promotion and a publisher approved the campaign. An eligible campaign is selected at random.":
+    "লেখকের আবেদনের ভিত্তিতে প্রকাশক এই প্রচারটি অনুমোদন করেছেন। যোগ্য প্রচারগুলোর মধ্য থেকে এটি দৈবচয়নে দেখানো হচ্ছে।",
+  "OpenBook counts active days and approximate minutes. Feed learning and creator analytics use time on visible posts, carousel activity and sponsored clicks. Turn these viewing signals off and clear them in Privacy settings. Guardians you approve can see approximate daily minutes. Story highlights persist until you remove them. Live streams may share your IP address with peers.":
+    "OpenBook সক্রিয় দিন ও আনুমানিক সময় হিসাব করে। ফিড ও নির্মাতার পরিসংখ্যানে পোস্ট দেখার সময়, ছবিতে সোয়াইপ ও বিজ্ঞাপনে ক্লিকের তথ্য ব্যবহৃত হয়। গোপনীয়তার সেটিংসে এই তথ্য সংগ্রহ বন্ধ ও মুছে ফেলতে পারেন। অনুমোদিত অভিভাবক দৈনিক আনুমানিক সময় দেখতে পারেন। হাইলাইট সরিয়ে না নেওয়া পর্যন্ত থাকে। লাইভে অপর পক্ষ আপনার আইপি ঠিকানা জানতে পারে।",
   "Chat key": "চ্যাটের চাবি",
   "Enter your recovery key.": "আপনার রিকভারি কী লিখুন।",
   "This key does not match your account.":

@@ -52,6 +52,9 @@ const roles = {
   developer: "Check platform status and change feature availability.",
 };
 const nav = {
+  insights: ["Audience & traffic", "Radio", "Analytics"],
+  safety: ["Warnings & appeals", "ShieldCheck", "Trust", "moderator manager"],
+  campaigns: ["Campaign review", "Megaphone", "Trust", "publisher manager"],
   overview: ["Overview", "LayoutDashboard", "Workspace"],
   members: ["Members", "UsersRound", "Community", "manager moderator"],
   content: ["Content", "Files", "Community", "manager moderator"],
@@ -139,6 +142,7 @@ function login(message = "") {
  <h1>Team sign in</h1><p>Use your OpenBook account to access your workspace.</p>
  <form id="signin"><label>Email or username<input required name="identifier" autocomplete="username" maxlength="254"></label>
  <label>Password<input required type="password" name="password" autocomplete="current-password" maxlength="128"></label>
+ <label>Authenticator or recovery code (if enabled)<input name="code" autocomplete="one-time-code" maxlength="64"></label>
  <p class="error" role="alert">${message}</p><button class="primary">Sign in ${icon("ArrowRight")}</button></form>
  <div class="foot">${icon("ShieldCheck")} Restricted to authorized team members</div></div></main>`.value;
 }
@@ -160,6 +164,9 @@ function shell() {
  <main><div class="headline"><div><h1>${section === "overview" ? "Platform overview" : nav[section][0]}</h1><small>${descriptions[section]}</small></div>${section === "profiles" && has("history") ? button("newPage", "New profile", "", "primary", "Plus") : has("posts") && ["overview", "posts", "promotions", "profiles"].includes(section) ? button("newPost", section === "promotions" ? "New promotion" : "New post", author, "primary", "Plus") : ""}</div><div id="view"><p role="status">Loading…</p></div></main></div>`.value;
 }
 const descriptions = {
+  insights: "Signed-in activity · traffic refreshes every 15 seconds",
+  safety: "Review automatic flags, issue warnings and resolve member appeals.",
+  campaigns: "Review destinations and promoted posts before they enter Home.",
   overview: "A live snapshot of your OpenBook community.",
   members: "Manage account status and verification.",
   reports: "Review open reports, oldest first.",
@@ -239,6 +246,14 @@ function overview() {
 }
 
 const features = {
+  site: "Pause member access for maintenance. Staff keep access to restore service.",
+  groups: "OpenGroups membership and discussions.",
+  pages: "Member-managed business pages.",
+  market: "Local marketplace listings.",
+  events: "Event invitations and attendance.",
+  jobs: "Job listings and applications.",
+  ads: "Self-service campaign delivery and submissions.",
+  live: "Live broadcast signaling.",
   registration: "Allow people to create new accounts.",
   posting: "Allow members to publish posts and reshare content.",
   comments: "Allow new comments and replies.",
@@ -345,8 +360,42 @@ function library() {
    "No official posts here yet.",
  )}`;
 }
+function audience() {
+  const rows = [
+    ["Online now", data.online],
+    ["Active today", data.daily],
+    ["30-day active", data.monthly],
+    ["Joined this week", data.new],
+  ];
+  return h`<div class="metrics">${rows.map(([title, value]) => h`<div class="card metric"><div><small>${title}</small><strong>${value}</strong></div></div>`)}</div>
+ <div class="wide"><section class="card"><h2>Weekly retention</h2><p>${data.cohort ? Math.round((data.retained * 100) / data.cohort) + "% returned" : "Collecting activity"}</p><small>${data.retained} of ${data.cohort} people active in the previous seven-day period returned in the last seven days. Active today uses UTC. Online counts members seen in the last 95 seconds.</small></section>
+ <section class="card"><h2>Profile locations</h2>${data.places.map((p) => h`<div class="stat">${p.area}<b>${p.total}</b></div>`)}<small>Self-reported locations with five or more monthly active members.</small></section></div>
+ <section class="card"><h2>Campaign performance</h2><small>Unique measured viewers and clicks per promoted post.</small>${data.ads.map((b) => h`<article><b>${b.title} · @${b.user}</b><small>${b.state} · ${b.reach} impressions · ${b.clicks} clicks · ${b.reach ? ((b.clicks / b.reach) * 100).toFixed(1) : 0}% CTR</small></article>`)} </section>
+ <section class="card"><h2>Console security</h2>${pill(data.mfa ? "Two-factor enabled" : "Two-factor off", data.mfa ? "good" : "warn")} ${link(summary.origin + "/settings/security", "Manage two-factor authentication")}</section>`;
+}
+setInterval(async () => {
+  if (!summary || section !== "insights" || document.hidden || dialog.open)
+    return;
+  const seq = ticket;
+  try {
+    const result = await call("/office/insights");
+    if (seq === ticket && section === "insights" && summary) {
+      data = result;
+      $("#view").innerHTML = audience().value;
+    }
+  } catch {}
+}, 15000);
 function render() {
   switch (section) {
+    case "insights":
+      return audience();
+    case "safety":
+      return h`<section class="card"><div class="actions">${button("warnMember", "Issue warning", "", "primary")}${has("campaigns") ? button("announce", "New announcement") : ""}</div><h2>Automatic review · last seven days</h2>
+ <small>Duplicate text and excessive links are stopped before publishing. Numeric handles with spam flags are marked for human review.</small>
+ ${data.flags.map((f) => h`<article>@${f.name} · ${f.total} flags ${data.suspected.includes(f.name) ? pill("Check account authenticity", "warn") : ""}</article>`)}</section>
+ <section class="card"><h2>Review queue</h2>${data.rows.map((n) => h`<article><b>${n.kind} · ${n.user ? "@" + n.user : "Everyone"}</b><p>${n.body}</p>${n.appeal ? h`<p>Appeal · ${n.appeal}</p>${n.decision || button("decide", "Respond", n.id)}` : ""}${n.kind === "announcement" && n.active ? button("withdraw", "Withdraw", n.id) : ""}</article>`)}</section>`;
+    case "campaigns":
+      return h`<section class="card"><div class="actions">${button("announce", "New announcement", "", "primary")}</div><h2>Campaigns</h2>${data.length ? data.map((b) => h`<article><b>${b.title} · @${b.user}</b> ${pill(b.state)}<p>${b.body}</p><small>Ends ${stamp(b.until)}</small>${link(postUrl(b.post), "Inspect post")} · ${link(b.link, b.link)}<div class="actions">${button("approveAd", "Approve", b.id)}${button("denyAd", "Decline", b.id)}</div></article>`) : empty("No current submissions")}</section>`;
     case "overview":
       return overview();
     case "members":
@@ -363,7 +412,7 @@ function render() {
     case "settings":
       return list(Object.keys(features), (f) => {
         const paused = summary.paused.includes(f);
-        return h`<article class="between"><div><b>${title(f)}</b><small>${features[f]}</small></div><div class="actions">${pill(paused ? "Paused" : "Enabled", paused ? "warn" : "good")}${button("toggle", paused ? "Resume" : "Pause", f, "", paused ? "Play" : "Pause")}</div></article>`;
+        return h`<article class="between"><div><b>${title(f)}</b><small>${features[f]}</small></div><div class="actions">${pill(paused ? "Paused" : "Enabled", paused ? "warn" : "good")}${["groups", "events", "jobs", "market", "pages", "live", "ads"].includes(f) ? button("rollout", (summary.rollouts?.[f] ?? 100) + "% rollout", f) : ""}${button("toggle", paused ? "Resume" : "Pause", f, "", paused ? "Play" : "Pause")}</div></article>`;
       });
     case "audit":
       return list(
@@ -402,6 +451,9 @@ async function load(reset = false) {
     shell();
     const q = encodeURIComponent(search);
     const paths = {
+      insights: "/office/insights",
+      safety: "/office/safety",
+      campaigns: "/office/campaigns",
       members: "/admin?q=" + q + "&offset=" + page * 40,
       content:
         "/admin/content?q=" + q + "&offset=" + page * 40 + "&kind=" + kind,
@@ -539,6 +591,55 @@ function pageForm(id) {
   );
 }
 function manage(action, id) {
+  if (action === "rollout")
+    return modal(
+      "Release " + id,
+      h`<p>Members stay in the same cohort as access expands. Staff keep preview access.</p><label>Percentage of members<input name="percent" required type="number" min="0" max="100" value="${summary.rollouts[id] ?? 100}"></label>${password}`,
+      "Save rollout",
+      (d) =>
+        call("/office/rollouts/" + id, "PUT", {
+          password: d.get("password"),
+          percent: Number(d.get("percent")),
+        }),
+    );
+  if (["warnMember", "announce", "decide", "withdraw"].includes(action)) {
+    const issue = action === "warnMember",
+      announce = action === "announce",
+      remove = action === "withdraw";
+    return modal(
+      issue
+        ? "Issue warning"
+        : announce
+          ? "New announcement"
+          : remove
+            ? "Withdraw announcement?"
+            : "Respond to appeal",
+      h`${issue ? h`<label>Username<input name="name" required maxlength="30"></label>` : ""}${remove ? "Remove this notice from all feeds." : h`<label>Message<textarea required minlength="2" maxlength="700" name="text"></textarea></label>`}`,
+      remove ? "Withdraw" : "Send",
+      (d) =>
+        call(
+          "/office/" +
+            (issue ? "warnings" : announce ? "announcements" : "notices/" + id),
+          issue || announce ? "POST" : "PUT",
+          {
+            text: d.get("text") || "withdraw",
+            ...(issue ? { name: d.get("name").replace(/^@/, "") } : {}),
+          },
+        ),
+    );
+  }
+  if (["approveAd", "denyAd"].includes(action))
+    return modal(
+      action === "approveAd" ? "Approve campaign?" : "Decline campaign?",
+      h`<p>Confirm your review of the post and destination.</p>`,
+      "Confirm",
+      () =>
+        call(
+          "/office/campaigns/" + id + "?approve=" + (action === "approveAd"),
+          "PUT",
+        ),
+    );
+
   if (action === "grant") {
     const u = data.find((r) => r.id === id);
     return modal(
@@ -711,6 +812,7 @@ document.addEventListener("submit", async (e) => {
     if (form.id === "signin") {
       await call("/auth/login", "POST", {
         identifier: d.get("identifier").replace(/^@/, ""),
+        code: d.get("code"),
         password: d.get("password"),
       });
       await load(true);

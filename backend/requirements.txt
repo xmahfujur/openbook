@@ -13,3 +13,6 @@ httpx>=0.28,<1
 python-multipart>=0.0.20,<1
 boto3>=1.40,<2
 Pillow>=12,<14
+webauthn==3.0.1
+pyotp>=2.10,<3
+cryptography>=46

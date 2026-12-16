@@ -9,6 +9,8 @@ import { State, useData } from "./common";
 import "./feedControls.css";
 
 const reasons: Record<string, string> = {
+  sponsored:
+    "This author requested promotion and a publisher approved the campaign. An eligible campaign is selected at random.",
   mood: "This post matches the mood you picked.",
   mix: "Your feed controls give this source more weight.",
   recent: "This is one of the more recent posts available to you.",
@@ -92,6 +94,11 @@ export function Why({
     <details className="rankingReason">
       <summary>{tr("Why this post?")}</summary>
       <p>{tr(reasons[post.reason] || reasons.recent)}</p>
+      <small>
+        Recency, conversations, topics and your feedback influence this order.
+        Viewing time and carousel activity can also help.{" "}
+        <a href="/settings/privacy">Manage signals</a>
+      </small>
       <div className="row wrap">
         {(["more", "less"] as const).map((choice) => (
           <button

@@ -1,3 +1,4 @@
+import { startAuthentication } from "@simplewebauthn/browser";
 import { tr } from "./translate";
 import { Language } from "./Preferences";
 import { postPath } from "./postLinks";
@@ -192,6 +193,28 @@ export function Auth() {
   const [topics, setTopics] = useState<string[]>([]);
   const [busy, wait] = useState(false),
     [error, setError] = useState("");
+  const [mfa, askCode] = useState(false);
+  const [code, writeCode] = useState("");
+  async function passkey() {
+    wait(true);
+    setError("");
+    try {
+      const optionsJSON = await api<
+        Parameters<typeof startAuthentication>[0]["optionsJSON"]
+      >("/auth/passkey/options", "POST");
+      const credential = await startAuthentication({ optionsJSON });
+      await api("/auth/passkey/login", "POST", { credential, code });
+      cache.clear();
+      nav(postPath(new URLSearchParams(route.search).get("next")) || "/feed", {
+        replace: true,
+      });
+    } catch (e) {
+      if (e instanceof Failure && e.status === 428) askCode(true);
+      setError((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   const [reactivate, setReactivate] = useState(false);
   const [result, done] = useState<Delivery>();
   const signup = path === "register",
@@ -268,6 +291,7 @@ export function Auth() {
       }
       done(response);
     } catch (e) {
+      if (e instanceof Failure && e.status === 428 && login) askCode(true);
       if (e instanceof Failure && e.status === 409 && login)
         setReactivate(true);
       if (signup && e instanceof Failure && e.status === 409) next(1);
@@ -341,6 +365,18 @@ export function Auth() {
                   placeholder={tr("Enter your password")}
                   maxLength={128}
                 />
+                {mfa && (
+                  <label>
+                    Authenticator or recovery code
+                    <input
+                      name="code"
+                      value={code}
+                      onChange={(e) => writeCode(e.target.value)}
+                      autoComplete="one-time-code"
+                      required
+                    />
+                  </label>
+                )}
                 <div className="split">
                   <label>
                     <input type="checkbox" name="remember" />{" "}
@@ -501,6 +537,9 @@ export function Auth() {
           </form>
           {login ? (
             <>
+              <button type="button" disabled={busy} onClick={passkey}>
+                {tr("Sign in with a passkey")}
+              </button>
               <div className="divider">{tr("or")}</div>
               <Link className="outline" to="/register">
                 <UserRoundPlus /> {tr("Create new account")}
@@ -544,6 +583,11 @@ export function Legal({ privacy }: { privacy: boolean }) {
             <p>
               {tr(
                 "OpenBook stores your account details, social connections, content and login records to run and secure the service. Your birthday, phone and email are private. Your name and username identify you in interactions. Public posts are visible to signed-in members.",
+              )}
+            </p>
+            <p>
+              {tr(
+                "OpenBook counts active days and approximate minutes. Feed learning and creator analytics use time on visible posts, carousel activity and sponsored clicks. Turn these viewing signals off and clear them in Privacy settings. Guardians you approve can see approximate daily minutes. Story highlights persist until you remove them. Live streams may share your IP address with peers.",
               )}
             </p>
             <p>

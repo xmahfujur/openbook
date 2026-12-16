@@ -47,7 +47,11 @@ export async function api<T>(
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401 && !path.startsWith("/auth/login")) {
+    if (
+      response.status === 401 &&
+      !path.startsWith("/auth/login") &&
+      !path.startsWith("/auth/passkey")
+    ) {
       const post = postPath(location.pathname + location.search);
       location.assign(
         post ? "/login?next=" + encodeURIComponent(post) : "/login",

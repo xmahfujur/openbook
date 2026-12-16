@@ -1,3 +1,4 @@
+import { Showcase } from "./Studio";
 import { locale } from "./device";
 import { tr } from "./translate";
 import { useState } from "react";
@@ -333,6 +334,7 @@ export function ProfilePage({ openMenu }: { openMenu?: () => void }) {
             </>
           )}
         </div>
+        <Showcase key={name} name={p.person.username} mine={mine} />
       </section>
       {!p.restricted && !p.person.official && (
         <ProfileQuestions uid={p.person.id} mine={mine} />

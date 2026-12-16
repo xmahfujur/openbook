@@ -137,7 +137,7 @@ it("only uploads after crop confirmation and saves just the new cover", async ()
   const preview = (await screen.findByLabelText(
     /Crop preview/,
   )) as HTMLCanvasElement;
-  expect(preview.width).toBe(3 * preview.height);
+  await waitFor(() => expect(preview.width).toBe(3 * preview.height));
   await user.click(screen.getByText("Rotate"));
   await user.click(screen.getByText("Save photo"));
   await waitFor(() =>

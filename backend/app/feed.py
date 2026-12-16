@@ -11,6 +11,9 @@ from .community import Person, people
 from .discussion import CommentView, comment_rows, discussion
 from .models import (
     Attachment,
+    Portrait,
+    Limited,
+    Board,
     Collaboration,
     Comment,
     FeaturePause,
@@ -24,7 +27,7 @@ from .models import (
     User,
 )
 from .ranking import ranked_page
-from .security import fail
+from .security import fail, released
 
 
 class PhotoTotal(BaseModel):
@@ -55,6 +58,8 @@ class Story(BaseModel):
     original: "Story|None" = None
     reason: str | None = None
     feedback: str | None = None
+    campaign: UUID | None = None
+    destination: str | None = None
 
 
 class Page(BaseModel):
@@ -109,6 +114,10 @@ def timeline(
         stmt = stmt.where(Post.id.in_(select(Saved.post_id).where(Saved.user_id == me)))
     else:
         stmt = stmt.where(Post.audience == "public")
+    if not (item or author or photos or kind == "saved"):
+        stmt = stmt.where(
+            ~Post.author.in_(select(Limited.target).where(Limited.source == me))
+        )
     if order == "ranked" and not (item or author or photos or kind == "saved"):
         first = not cursor
         rows, cursor, reasons, feedback = ranked_page(db, me, kind, stmt, cursor)
@@ -122,6 +131,9 @@ def timeline(
                     Post.sponsor_until > func.now(),
                     ~Post.sponsor_paused,
                     User.official,
+                    ~Post.author.in_(
+                        select(Limited.target).where(Limited.source == me)
+                    ),
                     Post.audience == "public",
                     visible(me),
                     ~Post.author.in_(select(Follow.target).where(Follow.source == me)),
@@ -136,7 +148,63 @@ def timeline(
             )
             if promoted:
                 rows.insert(2, promoted)
-        return hydrate(db, me, rows, cursor, reasons, feedback)
+        page = hydrate(db, me, rows, cursor, reasons, feedback)
+        if (
+            first
+            and kind == "home"
+            and not db.get(FeaturePause, "promotions")
+            and not db.get(FeaturePause, "ads")
+            and released(db, "ads", me)
+        ):
+            ad = db.execute(
+                select(Board, Post)
+                .join(Post, Post.id == Board.post_id)
+                .where(
+                    Board.kind == "ads",
+                    Board.owner != me,
+                    Board.state == "active",
+                    Board.starts > func.now(),
+                    Post.author == Board.owner,
+                    Post.audience == "public",
+                    visible(me),
+                    ~Post.author.in_(
+                        select(Limited.target).where(Limited.source == me)
+                    ),
+                    ~Post.id.in_(
+                        select(FeedFeedback.post_id).where(
+                            FeedFeedback.user_id == me, FeedFeedback.choice == "less"
+                        )
+                    ),
+                )
+                .order_by(func.random())
+                .limit(1)
+            ).first()
+            if ad:
+                board, p = ad
+                if (
+                    not any(i.id == p.id for i in page.items)
+                    and not db.scalar(
+                        select(
+                            friends(me, p.author)
+                            | select(Follow.target)
+                            .where(Follow.source == me, Follow.target == p.author)
+                            .exists()
+                        )
+                    )
+                    and not (
+                        db.get(FeedPreferences, me)
+                        and db.get(FeedPreferences, me).mix
+                        and db.get(FeedPreferences, me).mix.get("recommended")
+                    )
+                ):
+                    page.items.insert(3, hydrate(db, me, [p], None, {}, {}).items[0])
+                for i in page.items:
+                    if i.id == p.id:
+                        i.reason = "sponsored"
+                        i.campaign = board.id
+                        i.sponsored = True
+                        i.destination = board.link
+        return page
     if cursor:
         try:
             stamp, uid = cursor.split("|")
@@ -264,6 +332,16 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
             )
         )
 
+    hidden = set(
+        db.scalars(
+            select(Portrait.user_id).where(
+                Portrait.user_id.in_(users.keys()),
+                Portrait.hide_counts,
+                Portrait.user_id != me,
+            )
+        )
+    )
+
     def story(r):
         pid = r.id
         return Story(
@@ -274,10 +352,15 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
             body=r.body,
             photo_kind=r.photo_kind,
             images=images[pid],
-            photo_likes=photo_likes[pid],
+            photo_likes={
+                k: PhotoTotal(liked=v.liked, count=0)
+                for k, v in photo_likes[pid].items()
+            }
+            if r.author in hidden
+            else photo_likes[pid],
             previews=previews[pid],
             layout=r.layout,
-            counts=counts[pid],
+            counts={} if r.author in hidden else counts[pid],
             reaction=mine.get(pid),
             saved=pid in saved,
             reason=reasons.get(pid),

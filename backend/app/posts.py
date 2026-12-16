@@ -168,6 +168,9 @@ def validate_images(db, owner, ids, pid=None):
 @router.post("/posts", status_code=201)
 def create(data: Publish, db: DB, me: Me):
     enabled(db, "posting")
+    from .studio import moderate
+
+    moderate(db, me, data.body, Post)
     if not (data.body.strip() or data.images or data.original):
         fail("Write a post or add an image.", 422)
     if data.original:
@@ -258,6 +261,16 @@ def edit(pid: UUID, data: EditPost, db: DB, me: Me):
     p = readable(db, me, pid)
     if me.id != p.author:
         fail()
+    from .models import Board
+    from .studio import moderate
+
+    moderate(db, me, data.body)
+    for campaign in db.scalars(
+        select(Board).where(
+            Board.kind == "ads", Board.post_id == pid, Board.state == "active"
+        )
+    ):
+        campaign.state = "pending"
     if p.circle_id and data.audience != "private":
         fail("Circle posts cannot be widened.", 422)
     if data.audience != "public":
@@ -392,6 +405,9 @@ def like_comment(cid: UUID, liked: bool, db: DB, me: Me):
 def comment(pid: UUID, data: Reply, db: DB, me: Me, tasks: BackgroundTasks):
     p = readable(db, me, pid)
     enabled(db, "comments")
+    from .studio import moderate
+
+    moderate(db, me, data.body, Comment, p.author)
     if p.comment_scope == "off" or (
         p.comment_scope == "friends"
         and p.author != me.id

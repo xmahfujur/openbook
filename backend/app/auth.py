@@ -143,6 +143,7 @@ class Delivery(BaseModel):
 class Login(Input):
     identifier: str = Field(min_length=1, max_length=254)
     password: str = Field(max_length=128)
+    code: str = Field("", max_length=64)
     remember: bool = False
     reactivate: bool = False
 
@@ -359,7 +360,7 @@ def reset(data: NewAccess, db: DB):
 
 
 @router.post("/login")
-def login(data: Login, req: Request, res: Response, db: DB):
+def login(data: Login, req: Request, res: Response, db: DB, tasks: BackgroundTasks):
     identifier = data.identifier.strip().lower()
     limit(db, req, "login.attempt", identifier, 10)
     user = db.scalar(
@@ -377,8 +378,38 @@ def login(data: Login, req: Request, res: Response, db: DB):
         if not data.reactivate:
             fail("Confirm reactivation to log in.", 409)
         user.status = "active"
+    from .protection import factor
+
+    factor(db, user.id, data.code)
+    return start_session(db, user, req, res, tasks, data.remember)
+
+
+def start_session(db, user, req, res, tasks, remember):
+    device = req.headers.get("user-agent", "Unknown")[:180]
+    previous = db.scalar(
+        select(Audit.id).where(Audit.actor == user.id, Audit.event == "login.success")
+    )
+    known = db.scalar(
+        select(LoginSession.id).where(
+            LoginSession.user_id == user.id,
+            LoginSession.device == device,
+            LoginSession.expires > now(),
+        )
+    )
+    if previous and not known:
+        from .models import Notice
+
+        warning = (
+            "Sign-in from a new browser or expired session. Review active sessions if this wasn't you. "
+            + device
+        )
+        db.add(Notice(kind="login", recipient=user.id, body=warning))
+        if settings.mail:
+            tasks.add_task(
+                send, db.get(Identity, user.id).email, "New OpenBook sign-in", warning
+            )
     raw = token()
-    age = 2592000 if data.remember else 43200
+    age = 2592000 if remember else 43200
     db.execute(
         delete(LoginSession).where(
             (LoginSession.digest == digest(req.cookies.get(COOKIE, "")))
@@ -395,7 +426,7 @@ def login(data: Login, req: Request, res: Response, db: DB):
     )
     db.add(Audit(actor=user.id, event="login.success"))
     db.commit()
-    cookie(res, COOKIE, raw, age if data.remember else None)
+    cookie(res, COOKIE, raw, age if remember else None)
     return {"username": user.username}
 
 

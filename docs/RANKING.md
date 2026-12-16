@@ -21,3 +21,8 @@ Reset learning clears selected topics and direct feedback and excludes earlier a
 ## Verification
 
 Run migrations with Alembic and use the disposable database instructions in the README. Run `python -m pytest tests/test_ranking.py` from the backend and `npm test` from the frontend. The ranking tests cover different viewers, cross-language matching, reset, access revocation, feedback, author variety and pagination across windows. Weights are initial engineering choices and have not been optimized against production engagement.
+## Viewing signals and feed choice
+
+A visible post must occupy at least 45% of its card or 65% of the viewport. Time stops while the document is hidden. A one-to-two second glance contributes a weak negative signal. Fifteen seconds adds a capped positive signal. Swiping through multiple carousel positions carries more weight. The server retains the longest observed view up to 60 seconds and up to ten positions per viewer and post. Repeated refreshes do not accumulate more seconds. Replies, longer comments and comments liked by others contribute more than short comments. These are heuristics, never a measure of intent. Explicit more or less feedback takes precedence. Members can turn off and delete viewing signals under Privacy.
+
+Ranked windows suppress repeated shares of the same source and normalized long text duplicates, with an exception for the member's own posts. This does not detect visually similar images across uploads or deduplicate across different windows. Feed Control also exposes chronological order, independent of ranking. The underlying post audience and block checks still apply. See [the member guide](NEXT.md).

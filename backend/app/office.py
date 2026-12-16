@@ -30,6 +30,7 @@ from .models import (
     Privacy,
     Profile,
     Reaction,
+    Rollout,
     Report,
     Story,
     User,
@@ -59,6 +60,14 @@ Feature = Literal[
     "stories",
     "uploads",
     "promotions",
+    "site",
+    "groups",
+    "pages",
+    "market",
+    "events",
+    "jobs",
+    "live",
+    "ads",
 ]
 
 
@@ -113,6 +122,7 @@ def overview(db: DB, me: Staff):
             for d in days
         ],
         "paused": list(db.scalars(select(FeaturePause.feature))),
+        "rollouts": {r.feature: r.percent for r in db.scalars(select(Rollout))},
         "services": {
             "Database": True,
             "Image storage": settings.media,
@@ -461,3 +471,22 @@ if __name__ == "__main__":
 
     with Session() as session:
         provision(session)
+
+
+class Percentage(Confirm):
+    percent: int = Field(ge=0, le=100)
+
+
+@router.put("/rollouts/{feature}")
+def rollout(
+    feature: Literal["groups", "pages", "market", "jobs", "events", "live", "ads"],
+    data: Percentage,
+    req: Request,
+    me: Engineer,
+    db: DB,
+):
+    from .models import Rollout
+
+    confirm(db, me, data.password, req)
+    db.merge(Rollout(feature=feature, percent=data.percent))
+    record(db, me.id, me.id, f"release_{feature}_{data.percent}")

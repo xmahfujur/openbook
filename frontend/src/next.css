@@ -1,0 +1,295 @@
+.obStack,
+.obField,
+.obBox,
+.obStack label {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.obStack .panel {
+  margin: 0;
+}
+.obStack h3,
+.obStack h4,
+.obStack p,
+.obStack form,
+.obStack label {
+  margin: 0;
+}
+.obStack h3,
+.obStack h4,
+.obStack strong,
+.obStack a,
+.obStack p {
+  line-height: 1.48;
+}
+.obStack svg,
+.obCta svg {
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.obStack button:not(.accent),
+.obStack .obCta,
+.obCta {
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--blue);
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-weight: 650;
+}
+.obStack button.danger {
+  color: #c2394e;
+  background: #f54b6517;
+}
+.obStack input:not([type="checkbox"]),
+.obStack textarea,
+.obStack select,
+.obField select {
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--edge);
+  width: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 16px;
+}
+.obStack label,
+.obField {
+  font-size: 0.9rem;
+  font-weight: 650;
+  gap: 7px;
+}
+.obStack label.obCheck,
+.obPicker label {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+}
+.obStack input[type="checkbox"] {
+  accent-color: var(--action);
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+.obStack summary {
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--blue);
+  padding-block: 8px;
+}
+.obStack small,
+.obField small {
+  color: var(--sub);
+  font-weight: 450;
+  font-size: 0.83rem;
+  display: block;
+  line-height: 1.5;
+}
+.obStack :is(.obBox, .obPicker) {
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  padding: 14px;
+}
+.obPicker {
+  max-height: 240px;
+  overflow: auto;
+}
+.obGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.obGrid a,
+.obStats > div {
+  padding: 17px;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  border-radius: 18px;
+  display: flex;
+  gap: 5px;
+  flex-direction: column;
+  color: var(--ink);
+  transition: background 0.2s;
+}
+.obGrid a:hover,
+.obListing:hover {
+  background: var(--soft);
+  text-decoration: none;
+}
+.obGrid i {
+  width: 45px;
+  height: 45px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  color: #2864f8;
+  background: #2864f81c;
+  margin-bottom: 8px;
+}
+.obGrid a:nth-child(3n + 2) i {
+  background: #995dea20;
+  color: #995dea;
+}
+.obGrid a:nth-child(3n) i {
+  background: #12a77f20;
+  color: #12a77f;
+}
+.obStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.obStats > div {
+  flex: 1;
+  min-width: 76px;
+  padding: 12px;
+  background: var(--soft);
+}
+.obStats strong {
+  font-size: 1.3rem;
+}
+.obTag {
+  background: var(--tint);
+  border-radius: 16px;
+  color: var(--blue);
+  padding: 4px 11px;
+  font-size: 0.8rem;
+}
+.obMusic {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: var(--soft);
+  border-radius: 18px;
+  flex-wrap: wrap;
+}
+.obMusic audio {
+  height: 40px;
+  min-width: 180px;
+  flex: 1;
+}
+.obShow {
+  padding-top: 12px;
+  text-align: left;
+}
+.obShow .row:empty {
+  display: none;
+}
+.obIntro {
+  padding: 18px;
+  background: linear-gradient(120deg, var(--tint), var(--soft));
+  border-radius: 16px;
+  border-inline-start: 4px solid var(--action);
+}
+.obQR {
+  align-self: center;
+  max-width: 100%;
+  height: auto;
+}
+.obStack .obFull {
+  max-height: 450px;
+  width: 100%;
+  object-fit: contain;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.obListing {
+  color: var(--ink);
+}
+.obListing strong {
+  color: var(--blue);
+}
+.obRail {
+  display: flex;
+  overflow-x: auto;
+  gap: 10px;
+  padding-block: 9px;
+  scroll-snap-type: x mandatory;
+}
+.obRail a,
+.obRail button.obHighlight {
+  flex: 0 0 140px;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow: hidden;
+  justify-content: center;
+  scroll-snap-align: start;
+  background: var(--tint);
+  border-radius: 14px;
+  padding: 0;
+}
+.obRail button.obHighlight {
+  background: linear-gradient(140deg, #226cf1, #563dbe);
+  color: white;
+}
+.obRail img {
+  width: 100%;
+  height: 118px;
+  object-fit: cover;
+}
+.obRail span {
+  padding: 8px;
+  font-size: 0.88rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.obCta {
+  margin: 8px 0;
+}
+.obField {
+  margin-block: 14px;
+}
+.obStack .row {
+  min-width: 0;
+}
+.obStack [role="alert"] {
+  color: var(--danger, #c2394e);
+}
+@media (max-width: 460px) {
+  .obGrid {
+    gap: 8px;
+  }
+  .obGrid a {
+    padding: 12px;
+  }
+  .obGrid strong {
+    font-size: 0.91rem;
+  }
+  .obStack .row.spread {
+    flex-wrap: wrap;
+  }
+  .obStack {
+    gap: 10px;
+  }
+}
+.obShow :is(h4, a, p) > svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-end: 4px;
+}
+.obShow .row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.obStack .row button[aria-pressed="true"],
+.obStack button[aria-pressed="true"] {
+  background: var(--action);
+  color: white;
+}
