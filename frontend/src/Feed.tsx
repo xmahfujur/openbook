@@ -37,6 +37,8 @@ export type Post = {
   can_comment?: boolean;
   ai_label?: boolean;
   sponsored?: boolean;
+  circle?: boolean;
+  collaborators?: Person[];
   photo_kind?: "avatar" | "cover" | null;
   photo_likes?: Record<string, { count: number; liked: boolean }>;
   id: string;
@@ -94,7 +96,7 @@ function Content({
           ) : (
             <Users />
           )}
-          {p.audience}
+          {p.circle ? "Circle" : p.audience}
         </span>
         {options && (
           <button
@@ -107,6 +109,16 @@ function Content({
           </button>
         )}
       </div>
+      {!!p.collaborators?.length && (
+        <div className="jointBy">
+          With{" "}
+          {p.collaborators.map((u) => (
+            <Link key={u.id} to={"/u/" + u.username}>
+              @{u.username}
+            </Link>
+          ))}
+        </div>
+      )}
       {p.ai_label && (
         <small className="aiDisclosure">Created or edited with AI</small>
       )}
@@ -153,6 +165,9 @@ function Card({
               <Share2 />
               Share post
             </button>
+            {p.collaborators?.some((u) => u.id === me.person.id) && (
+              <Link to="/open/collab">Manage collaboration</Link>
+            )}
             {p.author.id === me.person.id ? (
               <>
                 <button onClick={() => set("edit")}>

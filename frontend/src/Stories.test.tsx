@@ -63,6 +63,10 @@ beforeEach(() => {
       });
     if (path === "/auth/bootstrap") return Response.json({ csrf: "test" });
     if (path === "/feed") return Response.json({ items: [], cursor: null });
+    if (path === "/spaces/circles")
+      return Response.json([
+        { id: "blue", name: "Family", members: [friend.id] },
+      ]);
     if (path === "/posts" && options.method === "POST") {
       updates.push(JSON.parse(String(options.body)));
       return Response.json({ id: "post" });
@@ -150,6 +154,27 @@ it("skips expired stories, marks visible ones seen and supports pause and like",
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it("prevents copying a circle post to a wider story audience", async () => {
+  const user = userEvent.setup();
+  await user.click(await screen.findByLabelText("Create"));
+  await user.click(screen.getByRole("button", { name: /Post Publish/ }));
+  await user.type(screen.getByLabelText("Post text"), "Family reunion");
+  await user.click(screen.getByText("Next"));
+  await user.click(screen.getByLabelText("Share to story"));
+  await user.selectOptions(
+    screen.getByLabelText("Post audience"),
+    await screen.findByRole("option", { name: "Circle · Family" }),
+  );
+  const mirror = screen.getByLabelText("Share to story") as HTMLInputElement;
+  expect(mirror.disabled).toBe(true);
+  expect(mirror.checked).toBe(false);
+  await user.click(screen.getByText("Share"));
+  await waitFor(() =>
+    expect(updates).toEqual([
+      expect.objectContaining({ audience: "private", circle_id: "blue" }),
+    ]),
+  );
+});
 it("opens the device picker during the tap and preserves text when the picker is cancelled", async () => {
   const user = userEvent.setup();
   const picks: boolean[] = [];

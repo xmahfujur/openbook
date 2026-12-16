@@ -15,6 +15,8 @@ from .interests import VOCABULARY
 from .models import (
     Asset,
     Attachment,
+    Circle,
+    Collaboration,
     Comment,
     CommentLike,
     Event,
@@ -41,6 +43,8 @@ class EditPost(Input):
 
 
 class Publish(EditPost):
+    circle_id: UUID | None = None
+    collaborators: list[UUID] = Field(default_factory=list, max_length=5)
     comment_scope: Literal["everyone", "friends", "off"] = "everyone"
     ai_label: bool = False
     publish_at: AwareDatetime | None = None
@@ -172,8 +176,34 @@ def create(data: Publish, db: DB, me: Me):
             fail("Share the original post.", 400)
     if data.publish_at and (data.publish_at <= now() or data.original):
         fail("Choose a future time for a new post.", 422)
+    if data.circle_id:
+        if (
+            data.audience != "private"
+            or data.original
+            or not db.scalar(
+                select(Circle)
+                .where(Circle.owner == me.id, Circle.id == data.circle_id)
+                .with_for_update()
+            )
+        ):
+            fail("Select one of your own circles.", 422)
+    guests = set(data.collaborators)
+    if guests:
+        if data.audience != "public" or data.original or data.publish_at:
+            fail("Collaborations require an immediate public post.", 422)
+        valid = db.scalars(
+            select(User.id).where(
+                User.id.in_(guests),
+                User.status == "active",
+                friends(me.id, User.id),
+                ~blocked(me.id, User.id),
+            )
+        )
+        if set(valid) != guests:
+            fail("Invite current friends only.", 422)
     validate_images(db, me.id, data.images)
     post = Post(
+        circle_id=data.circle_id,
         author=me.id,
         body=data.body.strip(),
         audience=data.audience,
@@ -186,6 +216,8 @@ def create(data: Publish, db: DB, me: Me):
         post.created_at = data.publish_at
     db.add(post)
     db.flush()
+    for uid in guests:
+        db.add(Collaboration(post_id=post.id, user_id=uid))
     for i, aid in enumerate(data.images):
         db.add(Attachment(post_id=post.id, asset_id=aid, position=str(i)))
     db.add(Event(kind="post.created", payload={"post": str(post.id)}))
@@ -226,6 +258,10 @@ def edit(pid: UUID, data: EditPost, db: DB, me: Me):
     p = readable(db, me, pid)
     if me.id != p.author:
         fail()
+    if p.circle_id and data.audience != "private":
+        fail("Circle posts cannot be widened.", 422)
+    if data.audience != "public":
+        db.execute(delete(Collaboration).where(Collaboration.post_id == pid))
     if p.photo_kind and data.images is not None:
         fail("Change this photo from your profile.", 422)
     if data.images is not None:

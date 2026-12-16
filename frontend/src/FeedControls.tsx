@@ -8,6 +8,8 @@ import { State, useData } from "./common";
 import "./feedControls.css";
 
 const reasons: Record<string, string> = {
+  mood: "This post matches the mood you picked.",
+  mix: "Your feed controls give this source more weight.",
   recent: "This is one of the more recent posts available to you.",
   popular: "Other members have reacted or commented on this post.",
   author: "You’ve interacted with this person’s posts before.",

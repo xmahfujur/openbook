@@ -151,11 +151,18 @@ export function Composer({
             <ImagePlus /> Photo
           </button>
         )}
-        <Audience
-          name="audience"
-          value={edit?.audience || me.privacy.audience}
-          label="Audience"
-        />
+        {edit?.circle ? (
+          <>
+            <input type="hidden" name="audience" value="private" />
+            <small>Circle audience</small>
+          </>
+        ) : (
+          <Audience
+            name="audience"
+            value={edit?.audience || me.privacy.audience}
+            label="Audience"
+          />
+        )}
         {close && (
           <button type="button" disabled={busy} onClick={close}>
             Cancel

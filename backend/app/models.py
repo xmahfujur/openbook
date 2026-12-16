@@ -85,6 +85,7 @@ class Profile(Base):
     last_name = C(String(50), nullable=False)
     birthday = C(Date, nullable=False)
     setup_pending = C(Boolean, server_default="false", nullable=False)
+    questions = C(Boolean, server_default="false", nullable=False)
     gender = C(String(40))
     mobile = C(String(16))
     bio = C(String(300), default="")
@@ -213,12 +214,61 @@ class Block(Edge, Base):
     __table_args__ = (Check("source <> target"), Index(None, "target"))
 
 
+class Circle(Base):
+    __tablename__ = "circles"
+    id = key()
+    owner = ref()
+    name = C(String(50), nullable=False)
+    __table_args__ = (Unique("owner", "name"),)
+
+
+class CircleMember(Base):
+    __tablename__ = "circle_members"
+    circle_id = ref("circles", pk=True)
+    user_id = ref(pk=True)
+
+
+class Collaboration(Base):
+    __tablename__ = "collaborations"
+    post_id = ref("posts", pk=True)
+    user_id = ref(pk=True)
+    accepted = flag(False)
+    __table_args__ = (Index(None, "user_id"),)
+
+
+class Question(Base):
+    __tablename__ = "anonymous_questions"
+    id = key()
+    sender = ref()
+    target = ref()
+    body = C(String(350), nullable=False)
+    answer = C(String(1200))
+    muted = flag(False)
+    __table_args__ = (Index(None, "target", "created_at"),)
+
+
+class Vault(Base):
+    __tablename__ = "vaults"
+    user_id = ref(pk=True)
+    salt = C(String(32), nullable=False)
+    proof = C(String(160), nullable=False)
+
+
+class VaultItem(Base):
+    __tablename__ = "vault_items"
+    id = key()
+    owner = ref()
+    ciphertext = C(Text, nullable=False)
+    __table_args__ = (Index(None, "owner", "created_at"),)
+
+
 class Post(Base):
     __tablename__ = "posts"
     id = key()
     author = ref()
     body = C(String(5000), nullable=False)
     photo_kind = C(String(10))
+    circle_id = ref("circles", optional=True)
     profile_only = C(Boolean, server_default="false", nullable=False)
     comment_scope = C(String(12), server_default="everyone", nullable=False)
     ai_label = C(Boolean, server_default="false", nullable=False)
@@ -343,6 +393,9 @@ class FeedPreferences(Base):
     user_id = ref(pk=True)
     topics = C(JSONB, nullable=False, default=list)
     learn_after = C(DateTime(timezone=True))
+    mix = C(JSONB)
+    mood = C(String(20))
+    mood_until = C(DateTime(timezone=True))
 
 
 class FeedFeedback(Base):

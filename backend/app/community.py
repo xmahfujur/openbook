@@ -5,11 +5,14 @@ from fastapi import APIRouter, BackgroundTasks
 from pydantic import BaseModel, Field, HttpUrl, TypeAdapter, field_validator
 from sqlalchemy import delete, or_, select, update
 
-from .access import allowed, blocked, count, friends, pair, visible
+from .access import allowed, blocked, count, friends, joint, pair, visible
 from .auth import Input, Names, save_unique
 from .config import settings
 from .models import (
     Block,
+    Circle,
+    CircleMember,
+    Collaboration,
     FeedPreferences,
     Follow,
     Friendship,
@@ -228,7 +231,11 @@ def profile(username: str, db: DB, me: Me):
             joined=other.created_at,
             followers=count(db, Follow, Follow.target == uid),
             posts=count(
-                db, Post, Post.author == uid, ~Post.profile_only, visible(me.id)
+                db,
+                Post,
+                or_(Post.author == uid, joint(uid)),
+                ~Post.profile_only,
+                visible(me.id),
             ),
         )
     if can(rules.friends):
@@ -364,6 +371,24 @@ def connect(
             notify(db, tasks, uid, me.id, "followed you")
         if action == "unfollow":
             remove(Follow)
+    if action in ("remove", "block"):
+        for owner, member in [(me.id, uid), (uid, me.id)]:
+            db.execute(
+                delete(CircleMember).where(
+                    CircleMember.user_id == member,
+                    CircleMember.circle_id.in_(
+                        select(Circle.id).where(Circle.owner == owner)
+                    ),
+                )
+            )
+            db.execute(
+                delete(Collaboration).where(
+                    Collaboration.user_id == member,
+                    Collaboration.post_id.in_(
+                        select(Post.id).where(Post.author == owner)
+                    ),
+                )
+            )
     db.commit()
     if action in ("accept", "remove", "block"):
         tasks.add_task(changed, me.id, uid)

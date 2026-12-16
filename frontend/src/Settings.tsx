@@ -213,6 +213,10 @@ export function SettingsPage() {
       </div>
       {part === "interests" && (
         <div className="panel">
+          <div className="row wrap">
+            <NavLink to="/open/control">Feed Control</NavLink>
+            <NavLink to="/open/mood">OpenMood</NavLink>
+          </div>
           <Interests />
         </div>
       )}

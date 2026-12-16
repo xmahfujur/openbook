@@ -34,6 +34,7 @@ import { Editor, Preview, usePhotos, type Layout } from "./Photos";
 import { hostingNote } from "./photoTools";
 import { Sheet } from "./Stories";
 
+import { FriendsPicker, type Circle } from "./Circles";
 import type { Draft } from "./createContext";
 
 type TimedPost = {
@@ -136,6 +137,15 @@ export function Creation({
         ? "friends"
         : me.privacy.audience),
   );
+  const { data: circles } = useData<Circle[]>("/spaces/circles", !story);
+  const [guests, invite] = useState<string[]>([]);
+  const [picking, openPicker] = useState(false);
+  const circleId = audience.startsWith("circle:")
+    ? audience.slice(7)
+    : undefined;
+  const audienceLabel = circleId
+    ? circles?.find((c) => c.id === circleId)?.name || "Circle"
+    : audiences[audience];
   const [scope, setScope] = useState("everyone");
   const [ai, disclose] = useState(false);
   const [alsoStory, crosspost] = useState(false);
@@ -167,7 +177,7 @@ export function Creation({
         : Globe;
   const caption = text.trim();
   const copyText = (ai ? aiPrefix : "") + caption;
-  const canCopy = !later && copyText.length <= 280;
+  const canCopy = !circleId && !later && copyText.length <= 280;
   function back() {
     if (review && !result) {
       setReview(false);
@@ -212,7 +222,12 @@ export function Creation({
         await api("/posts", "POST", {
           body: caption,
           images,
-          audience,
+          audience: circleId ? "private" : audience,
+          circle_id: circleId,
+          collaborators:
+            audience === "public" && !later && guests.length
+              ? guests
+              : undefined,
           layout: images.length > 1 ? layout : undefined,
           comment_scope: scope,
           ai_label: ai,
@@ -252,13 +267,24 @@ export function Creation({
     <select
       aria-label={story ? "Story audience" : "Post audience"}
       value={audience}
-      onChange={(e) => choose(e.target.value)}
+      onChange={(e) => {
+        choose(e.target.value);
+        invite([]);
+        crosspost(false);
+      }}
     >
       {Object.entries(audiences).map(([key, label]) => (
         <option key={key} value={key}>
           {label}
         </option>
       ))}
+      {!story &&
+        Array.isArray(circles) &&
+        circles.map((c) => (
+          <option key={c.id} value={"circle:" + c.id}>
+            Circle · {c.name}
+          </option>
+        ))}
     </select>
   );
   const tools = me.media && (
@@ -343,7 +369,7 @@ export function Creation({
               <fieldset className="publishOptions" disabled={busy}>
                 <Setting
                   title={story ? "Story audience" : "Post audience"}
-                  description={audiences[audience]}
+                  description={audienceLabel}
                   icon={<AudienceIcon />}
                 >
                   {audiencePicker}
@@ -356,6 +382,40 @@ export function Creation({
                   </p>
                 ) : (
                   <>
+                    {circleId && (
+                      <p>
+                        Only you and current members of this circle can see the
+                        post.
+                      </p>
+                    )}
+                    <details
+                      className="collabPick"
+                      open={picking}
+                      onToggle={(e) => openPicker(e.currentTarget.open)}
+                    >
+                      <summary>
+                        <Users /> Invite collaborators{" "}
+                        {guests.length > 0 && "(" + guests.length + ")"}
+                      </summary>
+                      {audience !== "public" || later ? (
+                        <p>Choose Public and Publish now to invite friends.</p>
+                      ) : (
+                        picking && (
+                          <>
+                            <p>
+                              Your post goes live immediately. Friends who
+                              accept can edit its caption and show it on their
+                              profiles.
+                            </p>
+                            <FriendsPicker
+                              ids={guests}
+                              change={invite}
+                              max={5}
+                            />
+                          </>
+                        )
+                      )}
+                    </details>
                     <Setting
                       title="Who can comment"
                       description={
@@ -390,6 +450,7 @@ export function Creation({
                         value={later ? "later" : "now"}
                         onChange={(e) => {
                           schedule(e.target.value === "later");
+                          invite([]);
                           crosspost(false);
                           report("");
                         }}
@@ -416,13 +477,15 @@ export function Creation({
                       title="Share to story"
                       icon={<CirclePlus />}
                       description={
-                        later
-                          ? "Available when publishing now."
-                          : !canCopy
-                            ? "Stories can contain up to 280 characters including the AI label."
-                            : "Share a separate copy of your " +
-                              (photo ? "first photo and caption" : "text") +
-                              " with the same audience for 24 hours."
+                        circleId
+                          ? "Circle posts stay inside your circle."
+                          : later
+                            ? "Available when publishing now."
+                            : !canCopy
+                              ? "Stories can contain up to 280 characters including the AI label."
+                              : "Share a separate copy of your " +
+                                (photo ? "first photo and caption" : "text") +
+                                " with the same audience for 24 hours."
                       }
                     >
                       <input
@@ -468,7 +531,7 @@ export function Creation({
                     </strong>
                     <label className="draftAudience">
                       <AudienceIcon />
-                      {audiences[audience]}
+                      {audienceLabel}
                       <ChevronDown />
                       {audiencePicker}
                     </label>

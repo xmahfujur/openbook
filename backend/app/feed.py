@@ -6,14 +6,16 @@ from uuid import UUID
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select, tuple_
 
-from .access import active, blocked, friends, visible
+from .access import active, blocked, friends, joint, visible
 from .community import Person, people
 from .discussion import CommentView, comment_rows, discussion
 from .models import (
     Attachment,
+    Collaboration,
     Comment,
     FeaturePause,
     FeedFeedback,
+    FeedPreferences,
     Follow,
     PhotoLike,
     Post,
@@ -48,6 +50,8 @@ class Story(BaseModel):
     can_comment: bool
     ai_label: bool
     sponsored: bool
+    circle: bool
+    collaborators: list[Person]
     original: "Story|None" = None
     reason: str | None = None
     feedback: str | None = None
@@ -76,15 +80,29 @@ def timeline(
     if item:
         stmt = stmt.where(Post.id == item)
     elif author:
-        stmt = stmt.where(Post.author == author)
+        stmt = stmt.where(or_(Post.author == author, joint(author)))
     elif kind == "home":
-        stmt = stmt.where(
-            or_(
-                Post.author == me,
-                friends(me, Post.author),
-                Post.author.in_(select(Follow.target).where(Follow.source == me)),
-            )
+        prefs = db.get(FeedPreferences, me)
+        mix = (
+            prefs.mix
+            if prefs and prefs.mix and order == "ranked"
+            else {"friends": 50, "creators": 50, "recommended": 0}
         )
+        friend = friends(me, Post.author)
+        followed = Post.author.in_(select(Follow.target).where(Follow.source == me))
+        sources = [Post.author == me, joint(me)]
+        if mix["friends"]:
+            sources.append(friend)
+        if mix["creators"]:
+            sources.append(followed & ~friend)
+        if mix["recommended"]:
+            sources.append(
+                (Post.audience == "public")
+                & ~friend
+                & ~followed
+                & Post.sponsor_until.is_(None)
+            )
+        stmt = stmt.where(or_(*sources))
     elif kind == "friends":
         stmt = stmt.where(friends(me, Post.author))
     elif kind == "saved":
@@ -156,7 +174,25 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
     )
     posts = rows + list(originals.values())
     ids = {r.id for r in posts}
-    users = people(db, {r.author for r in posts})
+    coauthors = {pid: [] for pid in ids}
+    for pid, uid in db.execute(
+        select(Collaboration.post_id, Collaboration.user_id)
+        .join(Post, Post.id == Collaboration.post_id)
+        .where(
+            Collaboration.post_id.in_(ids),
+            Collaboration.accepted,
+            Post.audience == "public",
+            active(Collaboration.user_id),
+            ~blocked(me, Collaboration.user_id),
+            friends(Post.author, Collaboration.user_id),
+        )
+    ):
+        coauthors[pid].append(uid)
+    users = people(
+        db,
+        {r.author for r in posts}
+        | {uid for group in coauthors.values() for uid in group},
+    )
     images = {pid: [] for pid in ids}
     counts = {pid: {} for pid in ids}
     mine = {}
@@ -251,6 +287,8 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
             or (r.comment_scope == "friends" and r.author in permitted),
             ai_label=r.ai_label,
             sponsored=r.sponsor_until is not None,
+            circle=bool(r.circle_id),
+            collaborators=[users[uid] for uid in coauthors[pid] if uid in users],
             original=story(originals[r.original]) if r.original else None,
         )
 

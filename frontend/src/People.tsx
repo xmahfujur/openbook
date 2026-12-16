@@ -20,6 +20,7 @@ import {
 } from "./common";
 import { ProfilePhotos } from "./ProfilePhotos";
 import { Feed } from "./Feed";
+import { ProfileQuestions } from "./Questions";
 
 type Profile = {
   person: Person;
@@ -283,6 +284,9 @@ export function ProfilePage({ openMenu }: { openMenu?: () => void }) {
           )}
         </div>
       </section>
+      {!p.restricted && !p.person.official && (
+        <ProfileQuestions uid={p.person.id} mine={mine} />
+      )}
       {list && p.showFriends && <People owner={name} kind="friends" />}
       <div className="row panel photoTabs">
         <button

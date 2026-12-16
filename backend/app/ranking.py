@@ -18,6 +18,7 @@ from .models import (
     Post,
     Reaction,
     Saved,
+    User,
 )
 from .security import digest, fail, now
 
@@ -35,6 +36,8 @@ REASONS = (
     "own",
     "less",
     "more",
+    "mood",
+    "mix",
 )
 
 
@@ -171,6 +174,44 @@ def rank(db, me, kind, rows):
         )
         for post, related in rows
     ]
+    if prefs and (prefs.mix or prefs.mood):
+        friends_set = set(
+            db.scalars(
+                select(User.id).where(
+                    User.id.in_({p.author for p, _ in rows}), friends(me, User.id)
+                )
+            )
+        )
+        related_by_id = {p.id: related for p, related in rows}
+        moods = {
+            "calm": {"Nature", "Books", "Photography"},
+            "curious": {"Technology", "Science", "Education"},
+            "energized": {"Sports", "Fitness", "Travel"},
+            "creative": {"Music", "Art & design", "Photography", "Fashion"},
+            "playful": {"Gaming", "Movies & TV", "Music", "Food"},
+        }
+        for c in candidates:
+            if c.reason in ("own", "less"):
+                continue
+            if kind == "home" and prefs.mix:
+                key = (
+                    "friends"
+                    if c.post.author in friends_set
+                    else "creators"
+                    if related_by_id[c.post.id]
+                    else "recommended"
+                )
+                boost = (prefs.mix[key] - 50) / 10
+                c.score += boost
+                if boost >= 2:
+                    c.reason = "mix"
+            if (
+                prefs.mood_until
+                and prefs.mood_until > stamp
+                and moods.get(prefs.mood, set()) & c.content.topics
+            ):
+                c.score += 6
+                c.reason = "mood"
     return diversify(candidates, public), feedback
 
 

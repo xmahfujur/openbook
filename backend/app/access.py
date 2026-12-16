@@ -1,7 +1,7 @@
 from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import aliased
 
-from .models import Block, Friendship, Post, Privacy, User
+from .models import Block, CircleMember, Collaboration, Friendship, Post, Privacy, User
 
 
 def pair(edge, a, b):
@@ -35,9 +35,41 @@ def allowed(me, uid, level):
     return or_(uid == me, level == "public", and_(level == "friends", friends(me, uid)))
 
 
+def joint(uid):
+    return exists(
+        select(1)
+        .select_from(Collaboration)
+        .where(
+            Collaboration.post_id == Post.id,
+            Collaboration.user_id == uid,
+            Collaboration.accepted,
+            Post.audience == "public",
+            friends(Post.author, uid),
+        )
+        .correlate_except(Collaboration)
+    )
+
+
 def visible(me, p=Post, check_original=True):
     rule = and_(
-        active(p.author), ~blocked(me, p.author), allowed(me, p.author, p.audience)
+        active(p.author),
+        ~blocked(me, p.author),
+        or_(
+            allowed(me, p.author, p.audience),
+            and_(
+                p.circle_id.is_not(None),
+                friends(me, p.author),
+                exists(
+                    select(1)
+                    .select_from(CircleMember)
+                    .where(
+                        CircleMember.circle_id == p.circle_id,
+                        CircleMember.user_id == me,
+                    )
+                    .correlate_except(CircleMember)
+                ),
+            ),
+        ),
     )
     # A cover update must also respect the current profile visibility, even on reshares.
     rule = and_(

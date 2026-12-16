@@ -41,6 +41,7 @@ import {
   type Account,
 } from "./common";
 import { People, ProfilePage, Notifications } from "./People";
+import { SpaceBar, Spaces } from "./Spaces";
 import { SettingsPage, logout } from "./Settings";
 import { Feed } from "./Feed";
 import { Stories, Sheet } from "./Stories";
@@ -73,7 +74,7 @@ function useSocialUpdates(signedIn: boolean, locationKey: string) {
           fetchStatus: "idle",
           predicate: ({ queryKey: [path], state }) =>
             typeof path === "string" &&
-            /^\/(stories\?|feed\?|notifications\?|people\/|profile\/|posts\/)/.test(
+            /^\/(spaces\/(preferences|questions|collab)|stories\?|feed\?|notifications\?|people\/|profile\/|posts\/)/.test(
               path,
             ) &&
             Date.now() - state.dataUpdatedAt > 5_000,
@@ -325,6 +326,10 @@ export function Social() {
                   <PanelsTopLeft />
                   Friend requests
                 </NavLink>
+                <NavLink to="/open">
+                  <Layers />
+                  OpenBook spaces
+                </NavLink>
                 <NavLink to="/saved">
                   <Bookmark />
                   Saved posts
@@ -360,16 +365,19 @@ export function Social() {
                   element={
                     <>
                       <Stories zone="home" />
+                      <SpaceBar />
                       <Feed />
                     </>
                   }
                 />
+                <Route path="open/:tool?" element={<Spaces />} />
                 <Route path="saved" element={<Feed kind="saved" />} />
                 <Route
                   path="discover"
                   element={
                     <>
                       <Stories zone="public" />
+                      <SpaceBar />
                       <Feed kind="public" />
                     </>
                   }

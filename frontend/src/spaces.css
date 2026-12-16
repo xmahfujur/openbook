@@ -1,0 +1,384 @@
+.social .spaceBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 2px 0 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px 1px;
+}
+.spaceBar a,
+.social .openSpace .row a,
+.jointBy a,
+.social .openSpace a {
+  color: var(--blue);
+  font-weight: 680;
+  font-size: 14px;
+}
+.spaceBar a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-transform: capitalize;
+  white-space: nowrap;
+  flex: 1;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  min-height: 42px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.spaceBar a:hover,
+.spaceGrid a:hover,
+.spaceCards a:hover {
+  background: var(--tint);
+  text-decoration: none;
+}
+.spaceBar .lucide {
+  width: 18px;
+  height: 18px;
+}
+.spaceBar a:nth-child(2) svg {
+  color: #db8110;
+}
+.spaceBar a:nth-child(3) svg {
+  color: #9766e9;
+}
+.spaceBar b,
+.spaceGrid em {
+  background: #dc264e;
+  border-radius: 30px;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  font-style: normal;
+}
+.social .openSpace,
+.spaceForm,
+.spaceEntry,
+.friendPick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.social .openSpace h3 {
+  font-size: 21px;
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: -0.6px;
+}
+.social .openSpace p {
+  font-size: 14px;
+  color: var(--sub);
+  line-height: 1.65;
+  margin: 0;
+  white-space: pre-wrap;
+}
+.openSpace small,
+.friendPick small {
+  display: block;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 480;
+}
+.openSpace .crumbSpace {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.crumbSpace .lucide {
+  width: 15px;
+}
+.spaceGrid,
+.spaceCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.social .spaceGrid a,
+.social .spaceCards a {
+  border-radius: 17px;
+  border: 1px solid var(--edge);
+  padding: 16px;
+  color: var(--ink);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.social .friendPick .avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.social .spaceGrid strong {
+  font-size: 16px;
+  letter-spacing: -0.4px;
+}
+.spaceIcon {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
+  flex: none;
+  color: #145de6;
+  background: #e3eeff;
+  border-radius: 15px;
+}
+.spaceGrid .spaceIcon {
+  margin-bottom: 8px;
+}
+.spaceIcon .lucide {
+  width: 24px;
+  height: 24px;
+}
+.spaceIcon.circles,
+.spaceIcon.questions {
+  color: #7431d9;
+  background: #f0e7ff;
+}
+.spaceIcon.memories,
+.spaceIcon.collab {
+  color: #087e73;
+  background: #ddf6f0;
+}
+.spaceIcon.mood {
+  color: #af5705;
+  background: #fff0cf;
+}
+.spaceIcon.vault {
+  color: #cf3154;
+  background: #ffe5ee;
+}
+.spaceRow,
+.friendPick label,
+.social .openSpace button.switchRow,
+.social .openSpace button.moodChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.spaceRow > :first-child,
+.friendPick label span:not(.avatar),
+.moodChoice > span,
+.switchRow b {
+  flex: 1;
+  min-width: 0;
+}
+.spaceRow,
+.spaceEntry {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.spaceEntry img:not(.avatar) {
+  max-width: 100%;
+  max-height: 60dvh;
+  object-fit: contain;
+  border-radius: 16px;
+  margin: auto;
+}
+.openSpace .switchRow b {
+  text-align: right;
+}
+.social .openSpace button[aria-pressed="true"],
+.social .openSpace button[aria-checked="true"] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.social .openSpace .moodChoice,
+.social .openSpace .switchRow {
+  border-radius: 16px;
+  padding: 14px;
+  border: 1px solid var(--edge);
+  color: var(--ink);
+}
+.moodChoice i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--sub);
+}
+.moodChoice[aria-pressed="true"] i {
+  background: var(--action);
+  border: 4px solid var(--paper);
+  outline: 2px solid var(--action);
+}
+.social .spaceForm label,
+.social .rangeLabel {
+  font-weight: 650;
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+}
+.social .spaceForm :is(textarea, input),
+.social .friendPick input[type="search"] {
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  background: var(--soft);
+  color: var(--ink);
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+.rangeLabel input {
+  width: 100%;
+  accent-color: var(--action);
+  height: 30px;
+}
+.social .spaceForm textarea {
+  min-height: 100px;
+}
+.social .openSpace .accent {
+  justify-self: start;
+}
+.social .openSpace .spaceTopics button {
+  font-size: 13px;
+  background: var(--soft);
+  border-radius: 22px;
+  min-height: 36px;
+  padding: 6px 13px;
+}
+.social .openSpace .spaceTopics button[aria-pressed="true"] {
+  background: var(--action);
+  color: white;
+}
+.social .spaceCards a {
+  padding: 0;
+  gap: 0;
+}
+.spaceCards img,
+.spaceCards .excerpt {
+  width: 100%;
+  aspect-ratio: 1.45;
+  object-fit: cover;
+}
+.spaceCards a > div:not(.excerpt) {
+  padding: 12px;
+}
+.spaceCards .excerpt {
+  background: linear-gradient(145deg, #144db4, #6237be);
+  color: white;
+  line-height: 1.5;
+  padding: 14px;
+  overflow: hidden;
+  font-size: 15px;
+}
+.spaceCards a:nth-child(3n + 2) .excerpt {
+  background: linear-gradient(135deg, #146e78, #1559a5);
+}
+.spaceCards a:nth-child(3n) .excerpt {
+  background: linear-gradient(145deg, #933d8f, #5b42ac);
+}
+.friendPick > div {
+  max-height: 270px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.social .friendPick label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 7px 4px;
+  gap: 10px;
+}
+.social .friendPick label:hover {
+  background: var(--soft);
+}
+.social .friendPick input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  accent-color: var(--action);
+}
+.collabPick summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px var(--pad);
+  font-weight: 700;
+  font-size: 16px;
+}
+.collabPick summary > .lucide {
+  width: 25px;
+  height: 25px;
+}
+.collabPick summary:after {
+  content: "+";
+  margin-left: auto;
+  color: var(--sub);
+}
+.collabPick[open] summary:after {
+  content: "−";
+}
+.collabPick .friendPick {
+  padding: 8px var(--pad);
+}
+.jointBy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 14px;
+  color: var(--sub);
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .social .spaceBar {
+    padding: 5px 8px;
+    margin-bottom: 6px;
+    gap: 4px;
+  }
+  .spaceBar a {
+    padding: 5px 6px;
+    font-size: 12px;
+    gap: 4px;
+    min-height: 40px;
+  }
+  .spaceBar a .lucide {
+    width: 16px;
+  }
+  .spaceGrid,
+  .spaceCards {
+    gap: 8px;
+  }
+  .social .spaceGrid a {
+    padding: 11px;
+  }
+  .social .spaceGrid strong {
+    font-size: 14px;
+  }
+  .social .spaceCards small,
+  .social .spaceGrid small {
+    font-size: 12px;
+  }
+  .social .spaceCards .excerpt {
+    padding: 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 375px) {
+  .spaceBar a {
+    flex-direction: column;
+    line-height: 1.1;
+    position: relative;
+  }
+  .spaceBar b {
+    position: absolute;
+    right: 1px;
+    top: 0;
+  }
+  .social .spaceGrid strong {
+    font-size: 13px;
+  }
+}

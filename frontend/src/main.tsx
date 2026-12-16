@@ -15,6 +15,7 @@ import "./discussion.css";
 import "./postMedia.css";
 import "./profileMedia.css";
 import "./creation.css";
+import "./spaces.css";
 setupApp();
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>

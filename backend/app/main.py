@@ -17,6 +17,7 @@ from . import (
     posts,
     push,
     realtime,
+    spaces,
     stories,
 )
 from .config import settings
@@ -84,5 +85,16 @@ def health():
 
 app.add_api_websocket_route("/api/v1/messages/ws", realtime.updates)
 
-for module in (auth, community, posts, media, admin, messages, push, stories, office):
+for module in (
+    auth,
+    community,
+    posts,
+    media,
+    admin,
+    messages,
+    push,
+    stories,
+    office,
+    spaces,
+):
     app.include_router(module.router, prefix="/api/v1", dependencies=[Depends(guard)])
