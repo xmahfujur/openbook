@@ -22,7 +22,8 @@ from .models import (
     Story,
     User,
 )
-from .security import DB, Admin, fail, now
+from .profile_media import delete_post
+from .security import DB, Admin, fail
 from .stories import available
 from .stories import remove as remove_story
 
@@ -177,7 +178,7 @@ def remove_content(kind: ContentKind, uid: UUID, db: DB, me: Admin):
         fail()
     pid = None
     if kind == "post":
-        row.deleted_at = now()
+        delete_post(db, row)
         pid = uid
     elif kind == "story":
         remove_story(db, row)
@@ -209,7 +210,7 @@ def moderate(
         if action == "remove":
             if not pid:
                 fail()
-            db.get(Post, pid).deleted_at = now()
+            delete_post(db, db.get(Post, pid))
         report.resolved = True
         subject = report.subject
     elif action in ("verify", "unverify"):

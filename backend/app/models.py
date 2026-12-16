@@ -208,6 +208,8 @@ class Post(Base):
     id = key()
     author = ref()
     body = C(String(5000), nullable=False)
+    photo_kind = C(String(10))
+    profile_only = C(Boolean, server_default="false", nullable=False)
     layout = C(String(16), server_default="collage", nullable=False)
     audience = value("friends")
     original = ref("posts")

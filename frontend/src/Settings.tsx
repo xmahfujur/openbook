@@ -1,4 +1,4 @@
-import { ProfilePhotos } from "./Photos";
+import { ProfilePhotos } from "./ProfilePhotos";
 import { Interests } from "./FeedControls";
 import { DeviceAlerts } from "./DeviceAlerts";
 import { useState, useEffect, type FormEvent } from "react";

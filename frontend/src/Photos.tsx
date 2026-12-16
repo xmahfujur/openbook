@@ -1,17 +1,15 @@
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
-  Camera,
   ChevronLeft,
   ChevronRight,
   Crop,
   ImagePlus,
   RotateCw,
   X,
-  Trash2,
 } from "lucide-react";
 import { api, cache } from "./api";
-import { Avatar, formats, media, useMe, type Person } from "./common";
+import { formats, media, useMe } from "./common";
 import {
   preparePhoto,
   decode,
@@ -73,7 +71,7 @@ function Dialog({
   );
 }
 
-function Editor({
+export function Editor({
   photo,
   mode,
   save,
@@ -81,9 +79,10 @@ function Editor({
 }: {
   photo: Photo;
   mode: Mode;
-  save: (file: File) => Promise<void> | void;
+  save: (file: File, audience?: string) => Promise<void> | void;
   close: () => void;
 }) {
+  const [audience, setAudience] = useState<string>();
   const title =
     mode === "avatar"
       ? "Profile picture"
@@ -141,7 +140,7 @@ function Editor({
     report("");
     try {
       const file = await renderPhoto(image, t, mode);
-      await save(file);
+      await save(file, audience);
       close();
     } catch (e) {
       report((e as Error).message);
@@ -250,6 +249,29 @@ function Editor({
             Reset
           </button>
         </div>
+        {mode !== "photo" && (
+          <div className="profilePublish">
+            <label>
+              Post this update to
+              <select
+                aria-label="Photo update audience"
+                value={audience ?? me.privacy.audience}
+                disabled={busy}
+                onChange={(e) => setAudience(e.target.value)}
+              >
+                <option value="public">Everyone</option>
+                <option value="friends">Friends</option>
+                <option value="private">Only me</option>
+              </select>
+            </label>
+            <p>
+              Saving creates a post on your timeline.
+              {mode === "cover"
+                ? " Your profile privacy also applies to the cover."
+                : ""}
+            </p>
+          </div>
+        )}
         {mode !== "photo" && me.imgbb && <p>{hostingNote}</p>}
         {mode === "avatar" && (
           <p>
@@ -337,8 +359,12 @@ export function Viewer({
   );
 }
 
-async function update(mode: "avatar" | "cover", image: string | null) {
-  await api("/profile/photos/" + mode, "PUT", { image });
+export async function updatePhoto(
+  mode: "avatar" | "cover",
+  image: string | null,
+  audience?: string,
+) {
+  await api("/profile/photos/" + mode, "PUT", { image, audience });
   await cache.invalidateQueries();
 }
 
@@ -479,7 +505,9 @@ export function Gallery({
           mode={chosen.mode}
           photo={chosen.photo}
           close={() => choose(undefined)}
-          save={async (file) => update(chosen.mode, await sendPhoto(file))}
+          save={async (file, audience) =>
+            updatePhoto(chosen.mode, await sendPhoto(file), audience)
+          }
         />
       )}
     </>
@@ -509,11 +537,11 @@ export function usePhotos(existing: string[] = [], max = 1) {
   const [error, report] = useState("");
   const me = useMe();
   const [preparing, prepare] = useState(false);
-  async function add(input: HTMLInputElement) {
+  async function add(input: HTMLInputElement, replaceIndex?: number) {
     const files = Array.from(input.files || []);
     report("");
     if (!files.length) return;
-    if (photos.length + files.length > max) {
+    if (replaceIndex === undefined && photos.length + files.length > max) {
       input.value = "";
       report("Select up to " + max + " photos.");
       return;
@@ -532,7 +560,13 @@ export function usePhotos(existing: string[] = [], max = 1) {
           );
         }
       }
-      set((current) => [...current, ...accepted]);
+      set((current) =>
+        replaceIndex === undefined
+          ? [...current, ...accepted]
+          : current.map((item, i) =>
+              i === replaceIndex && accepted.length ? accepted[0] : item,
+            ),
+      );
       report(errors.join(" "));
     } finally {
       input.value = "";
@@ -589,6 +623,19 @@ export function usePhotos(existing: string[] = [], max = 1) {
               {photos.map((photo, i) => (
                 <div className="tile" key={i}>
                   <Preview photo={photo} />
+                  {max > 1 && me.media && (
+                    <label className="pick replaceTile">
+                      <ImagePlus />
+                      Replace
+                      <input
+                        type="file"
+                        accept={formats}
+                        aria-label={"Replace photo " + (i + 1)}
+                        disabled={busy || preparing}
+                        onChange={(e) => void add(e.currentTarget, i)}
+                      />
+                    </label>
+                  )}
                   <div>
                     {i > 0 && (
                       <button
@@ -643,147 +690,4 @@ export function usePhotos(existing: string[] = [], max = 1) {
       </>
     ),
   };
-}
-
-export function ProfilePhotos({
-  person,
-  cover,
-  step,
-}: {
-  step?: "avatar" | "cover";
-  person: Person;
-  cover: string | null;
-}) {
-  const me = useMe();
-  const mine = person.id === me.person.id;
-  const [view, show] = useState<string>();
-  const [edit, open] = useState<{ mode: "avatar" | "cover"; photo: Photo }>();
-  const [error, report] = useState("");
-  const [busy, wait] = useState(false);
-  function actions(mode: "avatar" | "cover", id: string | null) {
-    if (!mine || (step && step !== mode)) return null;
-    const name = mode === "avatar" ? "profile picture" : "cover photo";
-    return (
-      <div className={"changePhoto " + mode + "Actions"}>
-        {me.media && (
-          <label className="pick">
-            <Camera />
-            {step
-              ? (id ? "Change " : "Add ") + name
-              : mode === "cover" && (id ? "Change cover" : "Add cover")}
-            <input
-              type="file"
-              accept={formats}
-              aria-label={"Upload " + name}
-              disabled={busy}
-              onChange={async (e) => {
-                const input = e.currentTarget;
-                const photo = input.files?.[0];
-                if (!photo) return;
-                report("");
-                wait(true);
-                try {
-                  open({ mode, photo: await preparePhoto(photo) });
-                } catch (e) {
-                  report((e as Error).message);
-                } finally {
-                  input.value = "";
-                  wait(false);
-                }
-              }}
-            />
-          </label>
-        )}
-        {id && me.media && (
-          <button
-            type="button"
-            title={"Crop " + name}
-            aria-label={"Crop " + name}
-            disabled={busy}
-            onClick={() => open({ mode, photo: id })}
-          >
-            <Crop />
-          </button>
-        )}
-        {id && (
-          <button
-            type="button"
-            title={"Remove " + name}
-            aria-label={"Remove " + name}
-            disabled={busy}
-            onClick={async () => {
-              if (!confirm("Remove your " + name + " from OpenBook?")) return;
-              wait(true);
-              report("");
-              try {
-                await update(mode, null);
-              } catch (e) {
-                report((e as Error).message);
-              } finally {
-                wait(false);
-              }
-            }}
-          >
-            <Trash2 />
-          </button>
-        )}
-      </div>
-    );
-  }
-  return (
-    <div
-      className={
-        "profilePhotos" + (step ? " setupPhotos " + step + "Step" : "")
-      }
-    >
-      <div className="coverWrap">
-        {cover ? (
-          <button
-            type="button"
-            className="openCover"
-            onClick={() => show(cover)}
-          >
-            <img
-              className="cover"
-              crossOrigin="use-credentials"
-              src={media(cover)}
-              alt="View cover photo"
-            />
-          </button>
-        ) : (
-          <div className="cover" />
-        )}
-        {actions("cover", cover)}
-      </div>
-      <div className="avatarWrap">
-        {person.avatar ? (
-          <button
-            type="button"
-            aria-label="View profile picture"
-            onClick={() => show(person.avatar!)}
-          >
-            <Avatar user={person} />
-          </button>
-        ) : (
-          <Avatar user={person} />
-        )}
-        {actions("avatar", person.avatar)}
-      </div>
-      {busy && (
-        <p role="status" className="preparingPhoto">
-          Updating photo…
-        </p>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {view && <Viewer ids={[view]} close={() => show(undefined)} />}
-      {edit && (
-        <Editor
-          mode={edit.mode}
-          photo={edit.photo}
-          close={() => open(undefined)}
-          save={async (file) => update(edit.mode, await sendPhoto(file))}
-        />
-      )}
-    </div>
-  );
 }

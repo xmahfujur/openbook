@@ -3,7 +3,7 @@ import { ArrowRight, ArrowLeft } from "lucide-react";
 import { Field, Notice } from "./Auth";
 import { useMe, type Account } from "./common";
 import { api, cache } from "./api";
-import { ProfilePhotos } from "./Photos";
+import { ProfilePhotos } from "./ProfilePhotos";
 import { Interests } from "./FeedControls";
 
 export function InterestPrompt({ done }: { done: () => void }) {

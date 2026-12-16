@@ -132,13 +132,22 @@ export function Avatar({ user }: { user: Person }) {
     </span>
   );
 }
-export function By({ user, sub }: { user: Person; sub?: string }) {
+export function By({
+  user,
+  sub,
+  activity,
+}: {
+  user: Person;
+  sub?: string;
+  activity?: string;
+}) {
   return (
     <Link className="by" to={"/u/" + user.username}>
       <Avatar user={user} />
       <span>
         {user.name}
         <Badge user={user} />
+        {activity && <span className="profileActivity"> {activity}</span>}
         <small>{sub || "@" + user.username}</small>
       </span>
     </Link>

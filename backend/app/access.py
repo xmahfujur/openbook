@@ -1,7 +1,7 @@
 from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import aliased
 
-from .models import Block, Friendship, Post, User
+from .models import Block, Friendship, Post, Privacy, User
 
 
 def pair(edge, a, b):
@@ -38,6 +38,22 @@ def allowed(me, uid, level):
 def visible(me, p=Post, check_original=True):
     rule = and_(
         active(p.author), ~blocked(me, p.author), allowed(me, p.author, p.audience)
+    )
+    # A cover update must also respect the current profile visibility, even on reshares.
+    rule = and_(
+        rule,
+        or_(
+            p.photo_kind.is_distinct_from("cover"),
+            exists(
+                select(1)
+                .select_from(Privacy)
+                .where(
+                    Privacy.user_id == p.author,
+                    allowed(me, p.author, Privacy.visibility),
+                )
+                .correlate_except(Privacy)
+            ),
+        ),
     )
     if check_original:
         original = aliased(Post)

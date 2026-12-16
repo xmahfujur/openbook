@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cache } from "./api";
 import { AccountContext, type Account } from "./common";
-import { ProfilePhotos } from "./Photos";
+import { ProfilePhotos } from "./ProfilePhotos";
 import { Feed } from "./Feed";
 import { geometry, initial, preparePhoto } from "./photoTools";
 
@@ -102,6 +102,31 @@ const file = () =>
     type: "image/png",
   });
 
+it("hides destructive profile controls and lets an owner replace a photo with an audience", async () => {
+  const user = userEvent.setup();
+  const calls = mount(
+    <ProfilePhotos
+      person={{ ...account.person, avatar: "old" }}
+      cover="cover"
+    />,
+  );
+  expect(screen.queryByText("Crop profile picture")).toBeNull();
+  await user.click(screen.getByLabelText("Profile picture options"));
+  expect(screen.getByText("Remove profile picture")).toBeTruthy();
+  await user.upload(screen.getByLabelText("Upload profile picture"), file());
+  await user.selectOptions(
+    await screen.findByLabelText("Photo update audience"),
+    "private",
+  );
+  await user.click(screen.getByText("Save photo"));
+  await waitFor(() =>
+    expect(calls).toEqual([
+      "uploaded",
+      ["/profile/photos/avatar", { image: "asset", audience: "private" }],
+    ]),
+  );
+});
+
 it("only uploads after crop confirmation and saves just the new cover", async () => {
   const calls = mount(<ProfilePhotos person={account.person} cover={null} />);
   const user = userEvent.setup();
@@ -148,6 +173,13 @@ it("previews, reorders, crops and removes images before publishing", async () =>
   const user = userEvent.setup();
   await user.upload(screen.getByLabelText("Add photo"), [file(), file()]);
   expect(await screen.findAllByAltText("Photo preview")).toHaveLength(2);
+  await user.upload(screen.getByLabelText("Replace photo 2"), file());
+  await waitFor(() =>
+    expect(
+      (screen.getByLabelText("Replace photo 2") as HTMLInputElement).disabled,
+    ).toBe(false),
+  );
+  expect(screen.getAllByAltText("Photo preview")).toHaveLength(2);
   await user.click(screen.getByLabelText("Move photo 2 left"));
   await user.click(screen.getByLabelText("Remove photo 2"));
   await user.click(screen.getByLabelText("Crop photo 1"));

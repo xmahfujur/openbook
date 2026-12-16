@@ -1,0 +1,145 @@
+.social .tile .replaceTile {
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+  padding: 5px 0;
+  min-height: 34px;
+}
+.social .photoStrip .tile > div {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  left: 4px;
+}
+.social .profilePhotos .avatarActions > button {
+  border: 3px solid var(--paper);
+  background: var(--action);
+  color: white;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  padding: 0;
+}
+.social .profilePhotos .coverActions > button {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--edge);
+  padding: 9px 13px;
+  border-radius: 12px;
+}
+.social .setupPhotos .avatarActions > button {
+  width: auto;
+  border-radius: 12px;
+  padding-inline: 12px;
+}
+.social .profilePhotos:not(.setupPhotos) .avatarActions {
+  margin-left: -32px;
+}
+.social .profilePhotos .changePhoto button:hover {
+  background: var(--tint);
+  color: var(--blue);
+}
+.social .photoChoices {
+  display: grid;
+  gap: 6px;
+}
+.social .photoChoices > button,
+.social .photoChoices > .pick {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  justify-content: flex-start;
+  gap: 13px;
+  font-size: 15px;
+  color: var(--ink);
+  padding: 12px 14px;
+  text-align: left;
+}
+.social .photoChoices > .pick:hover,
+.social .photoChoices > button:hover {
+  background: var(--soft);
+}
+.social .photoChoices > button.danger {
+  color: #cb3144;
+  background: transparent;
+}
+[data-theme="dark"] .social .photoChoices > button.danger {
+  color: #ff99a5;
+}
+.social .photoChoices .rankingReason {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.social .photoChoices .rankingReason summary {
+  color: var(--sub);
+  cursor: pointer;
+}
+.social .profileActivity {
+  color: var(--sub);
+  font-weight: 500;
+  font-size: 0.93em;
+}
+.social .postCard .postOptions {
+  width: 38px;
+  min-height: 38px;
+  flex: none;
+  padding: 6px;
+  color: var(--sub);
+  border-radius: 50%;
+}
+.social .postOptions svg.lucide {
+  width: 23px;
+  height: 23px;
+}
+.social .postCard .aud {
+  flex: none;
+}
+.social .postCard .by {
+  overflow-wrap: anywhere;
+}
+.profilePublish {
+  padding: 12px 14px;
+  margin: 12px 0;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.photoDialog .profilePublish label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 700;
+}
+.photoDialog .profilePublish select {
+  width: auto;
+  min-height: 38px;
+  padding: 6px 10px;
+  max-width: 100%;
+}
+.photoDialog .profilePublish p,
+.editPhotoNote {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 8px 0 0;
+}
+@media (max-width: 540px) {
+  .coverActions button span {
+    display: none;
+  }
+  .social .profilePhotos .coverActions > button {
+    border-radius: 50%;
+    padding: 9px;
+  }
+  .social .profilePhotos .avatarActions > button {
+    width: 38px;
+    height: 38px;
+  }
+  .social .setupPhotos .avatarActions > button {
+    width: auto;
+  }
+  .social .postCard .row:has(.postOptions) {
+    gap: 6px;
+  }
+}

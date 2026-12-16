@@ -45,7 +45,7 @@ export function Composer({
       const payload = {
         body,
         audience,
-        images,
+        images: edit?.photo_kind ? undefined : images,
         layout: images.length > 1 ? layout : undefined,
       };
       if (edit) await api("/posts/" + edit.id, "PATCH", payload);
@@ -86,7 +86,14 @@ export function Composer({
           maxLength={5000}
         />
       </div>
-      {photos.tray(busy)}
+      {edit?.photo_kind ? (
+        <p className="editPhotoNote">
+          Edit the caption and audience here. To change the photo, use the
+          camera button on your profile.
+        </p>
+      ) : (
+        photos.tray(busy)
+      )}
       {photos.photos.length > 1 && (
         <div className="layoutChoice" role="group" aria-label="Photo layout">
           <button
@@ -116,7 +123,7 @@ export function Composer({
       )}
       <Notice text={error} />
       <div className="row wrap">
-        {me.media ? (
+        {edit?.photo_kind ? null : me.media ? (
           photos.pick(busy)
         ) : (
           <button type="button" onClick={() => setError(storageNote)}>

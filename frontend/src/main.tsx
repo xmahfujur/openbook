@@ -13,6 +13,7 @@ import "./onboarding.css";
 import "./reactions.css";
 import "./discussion.css";
 import "./postMedia.css";
+import "./profileMedia.css";
 setupApp();
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>

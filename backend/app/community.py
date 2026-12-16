@@ -9,7 +9,6 @@ from .access import allowed, blocked, count, friends, pair, visible
 from .auth import Input, Names, save_unique
 from .config import settings
 from .models import (
-    Asset,
     Block,
     FeedPreferences,
     Follow,
@@ -23,6 +22,7 @@ from .models import (
     Profile,
     User,
 )
+from .profile_media import change_photo
 from .providers import send
 from .push import deliver
 from .realtime import changed
@@ -167,29 +167,27 @@ def complete_setup(data: ProfileDetails, db: DB, me: Me):
 
 @router.put("/profile")
 def edit(data: Edit, db: DB, me: Me):
-    p = db.get(Profile, me.id)
-    for aid in [data.avatar, data.cover]:
-        if aid and not db.scalar(
-            select(Asset.id).where(Asset.owner == me.id, Asset.id == aid)
-        ):
-            fail()
+    p = db.get(Profile, me.id, with_for_update=True)
+    for kind in ("avatar", "cover"):
+        if kind in data.model_fields_set:
+            change_photo(db, p, kind, getattr(data, kind))
     me.username = data.username
-    for k, v in data.model_dump(exclude={"username"}, exclude_unset=True).items():
+    for k, v in data.model_dump(
+        exclude={"username", "avatar", "cover"}, exclude_unset=True
+    ).items():
         setattr(p, k, v)
     save_unique(db)
 
 
 class Photo(Input):
     image: UUID | None
+    audience: Literal["public", "friends", "private"] | None = None
 
 
 @router.put("/profile/photos/{kind}")
 def profile_photo(kind: Literal["avatar", "cover"], data: Photo, db: DB, me: Me):
-    if data.image and not db.scalar(
-        select(Asset.id).where(Asset.owner == me.id, Asset.id == data.image)
-    ):
-        fail()
-    setattr(db.get(Profile, me.id), kind, data.image)
+    profile = db.get(Profile, me.id, with_for_update=True)
+    change_photo(db, profile, kind, data.image, data.audience)
     db.commit()
 
 
@@ -226,7 +224,9 @@ def profile(username: str, db: DB, me: Me):
             values(p, "bio location website cover"),
             joined=other.created_at,
             followers=count(db, Follow, Follow.target == uid),
-            posts=count(db, Post, Post.author == uid, visible(me.id)),
+            posts=count(
+                db, Post, Post.author == uid, ~Post.profile_only, visible(me.id)
+            ),
         )
     if can(rules.friends):
         result["friends"] = count(

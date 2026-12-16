@@ -3,6 +3,9 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   Bookmark,
+  Ellipsis,
+  Pencil,
+  Trash2,
   MessageCircle,
   Share2,
   Globe,
@@ -15,6 +18,7 @@ import type { Layout } from "./Photos";
 import { Composer } from "./Composer";
 import { PostGallery } from "./PostGallery";
 import { ShareMenu } from "./ShareMenu";
+import { Sheet } from "./Stories";
 
 import { Why, useFeedFeedback, type Choice } from "./FeedControls";
 import { api } from "./api";
@@ -30,6 +34,7 @@ import {
 
 export { Composer };
 export type Post = {
+  photo_kind?: "avatar" | "cover" | null;
   photo_likes?: Record<string, { count: number; liked: boolean }>;
   id: string;
   body: string;
@@ -52,14 +57,26 @@ type Page = { items: Post[]; cursor: string | null };
 function Content({
   post: p,
   linked = false,
+  options,
 }: {
   post: Post;
   linked?: boolean;
+  options?: () => void;
 }) {
   return (
     <>
       <div className="row">
-        <By user={p.author} sub={when(p.created_at)} />
+        <By
+          user={p.author}
+          sub={when(p.created_at)}
+          activity={
+            p.photo_kind === "avatar"
+              ? "updated their profile picture"
+              : p.photo_kind === "cover"
+                ? "updated their cover photo"
+                : undefined
+          }
+        />
         <span className="aud">
           {p.audience === "public" ? (
             <Globe />
@@ -70,6 +87,16 @@ function Content({
           )}
           {p.audience}
         </span>
+        {options && (
+          <button
+            className="postOptions"
+            aria-label="Post options"
+            aria-haspopup="dialog"
+            onClick={options}
+          >
+            <Ellipsis />
+          </button>
+        )}
       </div>
       {p.body && <p className="bodyText">{p.body}</p>}
       {p.images.length > 0 && <PostGallery posts={[p]} linked={linked} />}
@@ -98,33 +125,71 @@ function Card({
   const path = "/posts/" + p.id;
   return (
     <article className="panel postCard">
-      <Why post={p} feedback={feedback} />
+      {mode === "options" && (
+        <Sheet title="Post options" close={() => set("")}>
+          <div className="photoChoices">
+            <button
+              onClick={() => {
+                set("");
+                run(path + "/save");
+              }}
+            >
+              <Bookmark />
+              {p.saved ? "Unsave post" : "Save post"}
+            </button>
+            <button onClick={() => set("share")}>
+              <Share2 />
+              Share post
+            </button>
+            {p.author.id === me.person.id ? (
+              <>
+                <button onClick={() => set("edit")}>
+                  <Pencil />
+                  Edit post
+                </button>
+                <button
+                  className="danger"
+                  disabled={pending}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        p.photo_kind
+                          ? "Delete this update and its discussion? If this photo is still on your profile, it will be removed too."
+                          : "Delete this post?",
+                      )
+                    ) {
+                      set("");
+                      run(path, "DELETE");
+                    }
+                  }}
+                >
+                  <Trash2 />
+                  Delete post
+                </button>
+              </>
+            ) : (
+              <Report path={"post/" + p.id} />
+            )}
+            <div
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("button")) set("");
+              }}
+            >
+              <Why post={p} feedback={feedback} />
+            </div>
+          </div>
+        </Sheet>
+      )}
       {mode === "edit" ? (
         <Composer edit={p} close={() => set("")} />
       ) : (
-        <Content post={p} linked={linked} />
+        <Content post={p} linked={linked} options={() => set("options")} />
       )}
       <div className="row meta wrap">
         <Totals counts={p.counts} />
         <button onClick={() => toggle(true)}>
           {p.comments} {p.comments === 1 ? "comment" : "comments"}
         </button>
-        <div className="ml-auto">
-          {p.author.id === me.person.id ? (
-            <>
-              <button onClick={() => set("edit")}>Edit</button>
-              <button
-                onClick={() => {
-                  if (confirm("Delete this post?")) run(path, "DELETE");
-                }}
-              >
-                Delete
-              </button>
-            </>
-          ) : (
-            <Report path={"post/" + p.id} />
-          )}
-        </div>
       </div>
       <div className="actions">
         <Reactions

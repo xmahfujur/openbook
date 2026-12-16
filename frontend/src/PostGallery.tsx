@@ -47,13 +47,19 @@ export function PostGallery({
   );
 }
 
-function PostViewer({
+export function PostViewer({
+  profileOptions,
+  status,
   ids,
   index,
   posts,
   close,
   usePhoto,
-}: ViewerProps & { posts: Post[] }) {
+}: ViewerProps & {
+  posts: Post[];
+  profileOptions?: () => void;
+  status?: string;
+}) {
   const [selected, select] = useState(ids[index]);
   const [panel, setPanel] = useState<"share" | "comments" | "reuse" | null>(
     null,
@@ -94,7 +100,12 @@ function PostViewer({
     expand(false);
     setPanel(null);
   }
-  const stats = post?.photo_likes?.[selected] || { count: 0, liked: false };
+  const stats = post?.photo_kind
+    ? {
+        count: Object.values(post.counts).reduce((total, n) => total + n, 0),
+        liked: !!post.reaction,
+      }
+    : post?.photo_likes?.[selected] || { count: 0, liked: false };
   return (
     <>
       <dialog
@@ -121,7 +132,10 @@ function PostViewer({
               <button aria-label="Close photo" onClick={close}>
                 <X />
               </button>
-              <By user={post.author} sub={when(post.created_at)} />
+              <By
+                user={post.author}
+                sub={post.created_at ? when(post.created_at) : status}
+              />
               <span className="viewerIndex" aria-live="polite">
                 {at + 1} / {ids.length}
               </span>
@@ -131,6 +145,11 @@ function PostViewer({
               >
                 {zoom ? <ZoomOut /> : <ZoomIn />}
               </button>
+              {profileOptions && (
+                <button aria-label="Photo options" onClick={profileOptions}>
+                  <Ellipsis />
+                </button>
+              )}
               {usePhoto && (
                 <button
                   aria-label="Photo options"
@@ -284,36 +303,46 @@ function PostViewer({
                 </button>
               )}
               {notice}
-              <div className="viewerActions">
-                <button
-                  aria-label={stats.liked ? "Unlike photo" : "Like photo"}
-                  aria-pressed={stats.liked}
-                  disabled={pending}
-                  onClick={() =>
-                    run(
-                      "/posts/" +
-                        post.id +
-                        "/photos/" +
-                        selected +
-                        "/like?liked=" +
-                        !stats.liked,
-                      "PUT",
-                    )
-                  }
-                >
-                  <ThumbsUp fill={stats.liked ? "currentColor" : "none"} />
-                  {stats.liked ? "Liked" : "Like"}
-                  {stats.count > 0 && <span>{stats.count}</span>}
-                </button>
-                <button onClick={() => setPanel("comments")}>
-                  <MessageCircle />
-                  Comment{post.comments > 0 && <span>{post.comments}</span>}
-                </button>
-                <button onClick={() => setPanel("share")}>
-                  <Share2 />
-                  Share
-                </button>
-              </div>
+              {post.id ? (
+                <div className="viewerActions">
+                  <button
+                    aria-label={stats.liked ? "Unlike photo" : "Like photo"}
+                    aria-pressed={stats.liked}
+                    disabled={pending}
+                    onClick={() =>
+                      post.photo_kind
+                        ? run(
+                            "/posts/" +
+                              post.id +
+                              "/reaction/" +
+                              (stats.liked ? "none" : "like"),
+                            "PUT",
+                          )
+                        : run(
+                            "/posts/" +
+                              post.id +
+                              "/photos/" +
+                              selected +
+                              "/like?liked=" +
+                              !stats.liked,
+                            "PUT",
+                          )
+                    }
+                  >
+                    <ThumbsUp fill={stats.liked ? "currentColor" : "none"} />
+                    {stats.liked ? "Liked" : "Like"}
+                    {stats.count > 0 && <span>{stats.count}</span>}
+                  </button>
+                  <button onClick={() => setPanel("comments")}>
+                    <MessageCircle />
+                    Comment{post.comments > 0 && <span>{post.comments}</span>}
+                  </button>
+                  <button onClick={() => setPanel("share")}>
+                    <Share2 />
+                    Share
+                  </button>
+                </div>
+              ) : null}
             </div>
           </>
         )}

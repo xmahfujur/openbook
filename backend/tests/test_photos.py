@@ -62,6 +62,47 @@ def photo(client):
     return result.json()["id"]
 
 
+def test_profile_update_posts_and_privacy(hosted):
+    owner, viewer = member("anna"), member("bella")
+    one, two, cover = photo(owner), photo(owner), photo(owner)
+    path = "profile/photos/avatar"
+    for _ in range(2):
+        assert owner.put(path, json={"image": one, "audience": "public"}).is_success
+    posts = owner.get("feed").json()["items"]
+    assert len(posts) == 1 and posts[0]["photo_kind"] == "avatar"
+    first = posts[0]["id"]
+    assert viewer.get("feed?photo=" + one).json()["items"][0]["id"] == first
+    assert viewer.post(f"posts/{first}/comments", json={"body": "Nice!"}).is_success
+    assert viewer.put(f"posts/{first}/reaction/like").is_success
+    assert owner.put(path, json={"image": two, "audience": "private"}).is_success
+    assert viewer.get("feed?photo=" + two).json()["items"] == []
+    assert owner.delete("posts/" + first).is_success
+    assert owner.get("me").json()["person"]["avatar"] == two
+    assert owner.put(
+        "profile/photos/cover", json={"image": cover, "audience": "public"}
+    ).is_success
+    post = viewer.get("feed?photo=" + cover).json()["items"][0]
+    assert post["photo_kind"] == "cover"
+    assert (
+        owner.patch(
+            "posts/" + post["id"],
+            json={"images": [cover], "audience": "public", "body": ""},
+        ).status_code
+        == 422
+    )
+    assert owner.patch(
+        "posts/" + post["id"], json={"audience": "public", "body": "Hello"}
+    ).is_success
+    rules = owner.get("me").json()["privacy"]
+    assert owner.put("settings", json={**rules, "visibility": "private"}).is_success
+    assert viewer.get("feed?photo=" + cover).json()["items"] == []
+    assert viewer.get("media/" + cover).status_code == 404
+    assert owner.delete("posts/" + post["id"]).is_success
+    assert owner.get("me").json()["details"]["cover"] is None
+    assert owner.put(path, json={"image": None}).is_success
+    assert owner.get("feed?photo=" + two).json()["items"][0]["images"] == [two]
+
+
 def test_profile_and_remote_fetch(hosted):
     a, b = member("ana"), member("ben")
     assert a.get("me").json()["imgbb"]

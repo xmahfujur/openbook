@@ -16,6 +16,14 @@ afterEach(() => {
 
 it("keeps Home uncluttered, tunes topics in Settings, and undoes feedback without dropping the draft", async () => {
   const user = userEvent.setup();
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close(this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
   const me = {
     person: { id: "1", username: "ana", name: "Ana Park" },
     details: { first_name: "Ana" },
@@ -83,6 +91,7 @@ it("keeps Home uncluttered, tunes topics in Settings, and undoes feedback withou
   await user.click(await screen.findByText("Sports"));
   await user.click(screen.getByText("Save interests"));
   await waitFor(() => expect(topics).toEqual(["Sports"]));
+  await user.click(screen.getByLabelText("Post options"));
   await user.click(await screen.findByText("Why this post?"));
   await screen.findByText(/matches one of your selected interests/);
   await user.click(screen.getByText("Show less like this"));

@@ -27,6 +27,7 @@ from .models import (
     Saved,
     User,
 )
+from .profile_media import delete_post
 from .security import DB, Me, fail, now
 
 router = APIRouter()
@@ -69,8 +70,9 @@ def feed(
     cursor: str | None = None,
     item: UUID | None = None,
     photos: bool = False,
+    photo: UUID | None = None,
 ) -> Page:
-    return timeline(db, me.id, kind, author, cursor, item, photos, order)
+    return timeline(db, me.id, kind, author, cursor, item, photos, order, photo)
 
 
 class InterestsInput(Input):
@@ -186,6 +188,8 @@ def edit(pid: UUID, data: EditPost, db: DB, me: Me):
     p = readable(db, me, pid)
     if me.id != p.author:
         fail()
+    if p.photo_kind and data.images is not None:
+        fail("Change this photo from your profile.", 422)
     if data.images is not None:
         validate_images(db, me.id, data.images, pid)
         # Keep likes when a photo changes position, drop them on detachment.
@@ -215,7 +219,7 @@ def remove(pid: UUID, db: DB, me: Me):
     p = db.get(Post, pid)
     if not p or me.id != p.author:
         fail()
-    p.deleted_at = now()
+    delete_post(db, p)
     db.commit()
 
 

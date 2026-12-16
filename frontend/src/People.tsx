@@ -18,7 +18,7 @@ import {
   useData,
   type Person,
 } from "./common";
-import { ProfilePhotos } from "./Photos";
+import { ProfilePhotos } from "./ProfilePhotos";
 import { Feed } from "./Feed";
 
 type Profile = {

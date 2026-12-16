@@ -25,6 +25,7 @@ class Story(BaseModel):
     created_at: datetime
     audience: str
     body: str
+    photo_kind: str | None
     images: list[UUID]
     photo_likes: dict[UUID, PhotoTotal]
     layout: str
@@ -43,8 +44,17 @@ class Page(BaseModel):
     cursor: str | None
 
 
-def timeline(db, me, kind, author, cursor, item, photos=False, order="ranked"):
+def timeline(
+    db, me, kind, author, cursor, item, photos=False, order="ranked", photo=None
+):
     stmt = select(Post).where(visible(me))
+    if photo:
+        stmt = stmt.where(
+            Post.id.in_(select(Attachment.post_id).where(Attachment.asset_id == photo))
+        )
+        return hydrate(db, me, db.scalars(stmt).all(), None, {}, {})
+    if not (photos or item or kind == "saved"):
+        stmt = stmt.where(~Post.profile_only)
     if photos:
         stmt = stmt.where(
             select(Attachment.post_id).where(Attachment.post_id == Post.id).exists()
@@ -176,6 +186,7 @@ def hydrate(db, me, rows, cursor, reasons, feedback):
             created_at=r.created_at,
             audience=r.audience,
             body=r.body,
+            photo_kind=r.photo_kind,
             images=images[pid],
             photo_likes=photo_likes[pid],
             previews=previews[pid],
