@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     media_storage_access_key: str = ""
     media_storage_secret_key: str = ""
     media_storage_region: str = "auto"
+    cloudinary_url: str = Field(default="", repr=False)
     imgbb_api_key: str = Field(default="", repr=False)
     cross_site: bool = False
     admin_email: str = ""
@@ -47,6 +48,16 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_urls(self):
+        if self.cloudinary_url:
+            cloud = urlsplit(self.cloudinary_url)
+            if (
+                cloud.scheme != "cloudinary"
+                or not (cloud.hostname and cloud.username and cloud.password)
+                or cloud.path not in ("", "/")
+                or cloud.query
+                or cloud.fragment
+            ):
+                raise ValueError("Check the Cloudinary environment URL.")
         u = urlsplit(self.frontend_origin)
         if (
             not u.hostname
@@ -78,7 +89,11 @@ class Settings(BaseSettings):
 
     @property
     def media(self):
-        return bool(self.imgbb_api_key) or self.bucket_configured
+        return bool(self.imgbb_api_key) or self.remote_storage
+
+    @property
+    def remote_storage(self):
+        return bool(self.cloudinary_url) or self.bucket_configured
 
     @property
     def bucket_configured(self):

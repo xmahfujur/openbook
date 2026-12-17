@@ -22,6 +22,7 @@ if (
 def empty(monkeypatch):
     monkeypatch.setattr(settings, "email_provider_api_key", "")
     monkeypatch.setattr(settings, "media_storage_bucket", "")
+    monkeypatch.setattr(settings, "cloudinary_url", "")
     monkeypatch.setattr(settings, "imgbb_api_key", "")
     with engine.begin() as c:
         c.execute(

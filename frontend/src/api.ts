@@ -10,6 +10,8 @@ export interface Config {
   minAge: number;
   topics?: string[];
   media: boolean;
+  reels?: boolean;
+  photoFallback?: boolean;
   mail: boolean;
   session: boolean;
 }

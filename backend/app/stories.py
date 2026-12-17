@@ -3,7 +3,7 @@
 from datetime import timedelta
 from io import BytesIO
 from typing import Annotated, Literal
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Form, Request, Response, UploadFile
 from PIL import Image
@@ -12,14 +12,13 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import aliased
 
-from . import imgbb
 from .access import active, allowed, blocked, friends
 from .cache import images
 from .cleanup import clean
 from .community import people
 from .config import settings
 from .db import Session
-from .media import MAX_BYTES, sanitize, serve_image, storage
+from .media import MAX_BYTES, sanitize, serve_image, store_photo
 from .models import Circle, CircleMember, Event, Story, StoryView, User
 from .security import DB, Me, enabled, fail, limit, now
 
@@ -121,7 +120,7 @@ def expire():
             .with_for_update(skip_locked=True)
         ):
             remove(db, row)
-    if settings.bucket_configured:
+    if settings.remote_storage:
         clean()
 
 
@@ -167,20 +166,9 @@ def publish(
     )
     if photo:
         data = sanitize(photo.file.read(MAX_BYTES + 1))
-        row.object_key = "stories/" + uuid4().hex + ".webp"
-        if settings.imgbb_api_key:
-            row.provider_url, row.delete_url = imgbb.store(
-                row.object_key.split("/")[-1],
-                data,
-                expiration=None if archive else 86400,
-            )
-        else:
-            storage().put_object(
-                Bucket=settings.media_storage_bucket,
-                Key=row.object_key,
-                Body=data,
-                ContentType="image/webp",
-            )
+        row.object_key, row.provider_url, row.delete_url = store_photo(
+            data, story=True, archive=archive
+        )
     db.execute(select(User.id).where(User.id == uid).with_for_update())
     count = db.scalar(
         select(func.count())
@@ -433,7 +421,7 @@ def delete_story(sid: UUID, db: DB, me: Me, tasks: BackgroundTasks):
         fail()
     remove(db, row)
     db.commit()
-    if settings.bucket_configured:
+    if settings.remote_storage:
         tasks.add_task(clean)
 
 

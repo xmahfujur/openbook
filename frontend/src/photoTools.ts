@@ -4,7 +4,7 @@ import { media, upload } from "./common";
 export type Photo = File | string;
 export type Mode = "avatar" | "cover" | "photo";
 export const hostingNote =
-  "ImgBB hosts these photos. Anyone with a direct ImgBB link can view them. Avoid sensitive images.";
+  "Photos go to ImgBB, with Cloudinary as a backup if enabled. Anyone with a direct ImgBB link can view the photo. Avoid sensitive images.";
 
 const maxInput = 32 * 1024 ** 2;
 const tooLarge = "Choose a photo up to 32 MB.";

@@ -597,7 +597,7 @@ export function Legal({ privacy }: { privacy: boolean }) {
             </p>
             <p>
               {tr(
-                "ImgBB hosts uploaded social photos and some earlier chat photos. Anyone with a direct ImgBB link can view a photo. Removing a photo or deleting your account does not automatically remove the hosted copy.",
+                "Cloudinary stores reels and can host photos if ImgBB is unavailable. Anyone with a direct ImgBB link can view a photo. Deleting your account does not automatically remove copies from ImgBB.",
               )}
             </p>
             <p>

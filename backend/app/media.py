@@ -4,11 +4,11 @@ from uuid import UUID, uuid4
 
 import boto3
 from botocore.config import Config
-from fastapi import APIRouter, Request, Response, UploadFile
+from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from PIL import Image, ImageOps
 from sqlalchemy import and_, or_, select
 
-from . import imgbb
+from . import cloud_media, imgbb
 from .access import active, allowed, blocked, friends, visible
 from .cache import images
 from .config import settings
@@ -63,29 +63,46 @@ def upload(file: UploadFile, req: Request, db: DB, me: Me):
     return store_upload(file, req, db, me.id, me.id)
 
 
-def store_upload(file, req, db, actor, owner):
-    enabled(db, "uploads")
-    client = None if settings.imgbb_api_key else storage()
-    limit(db, req, "upload", str(actor), 90)
-    data = sanitize(file.file.read(MAX_BYTES + 1))
+def store_photo(data, *, story=False, archive=False):
+    """Return storage key and optional ImgBB URLs for a validated WebP."""
     name = uuid4().hex + ".webp"
-    if client is None:
-        url, delete = imgbb.store(name, data)
-        row = Asset(
-            owner=owner, object_key="imgbb/" + name, provider_url=url, delete_url=delete
-        )
+    key = ("stories/" if story else "uploads/") + name
+    if settings.imgbb_api_key:
+        try:
+            if story:
+                url, delete = imgbb.store(
+                    name, data, expiration=None if archive else 86400
+                )
+            else:
+                url, delete = imgbb.store(name, data)
+            return (key if story else "imgbb/" + name), url, delete
+        except HTTPException as exc:
+            if exc.status_code != 502 or not settings.cloudinary_url:
+                raise
+    if settings.cloudinary_url:
+        key = cloud_media.PREFIX + key
+        source = BytesIO(data)
+        source.name = name
+        cloud_media.upload(key, source)
     else:
-        key = "uploads/" + name
-        client.put_object(
+        storage().put_object(
             Bucket=settings.media_storage_bucket,
             Key=key,
             Body=data,
             ContentType="image/webp",
         )
-        row = Asset(owner=owner, object_key=key)
+    return key, None, None
+
+
+def store_upload(file, req, db, actor, owner):
+    enabled(db, "uploads")
+    limit(db, req, "upload", str(actor), 90)
+    data = sanitize(file.file.read(MAX_BYTES + 1))
+    key, url, delete = store_photo(data)
+    row = Asset(owner=owner, object_key=key, provider_url=url, delete_url=delete)
     db.add(row)
     db.commit()
-    if row.provider_url:
+    if row.provider_url or key.startswith(cloud_media.PREFIX):
         images.put(row.object_key, data)
     return {"id": row.id}
 
@@ -135,8 +152,8 @@ def download(aid: UUID, db: DB, me: Me):
             friends(me.id, asset.owner),
             ~blocked(me.id, asset.owner),
         )
-        from .studio import extras
         from .models import Board
+        from .studio import extras
 
         showcased = (
             any(
@@ -182,8 +199,8 @@ def serve_image(key, url):
     cached = images.get(key)
     if cached is not None:
         return Response(cached, media_type="image/webp")
-    if url:
-        data = imgbb.fetch(url, MAX_BYTES)
+    if url or key.startswith(cloud_media.PREFIX):
+        data = imgbb.fetch(url, MAX_BYTES) if url else cloud_media.photo(key, MAX_BYTES)
         images.put(key, data)
         return Response(data, media_type="image/webp")
     stream = storage().get_object(Bucket=settings.media_storage_bucket, Key=key)["Body"]

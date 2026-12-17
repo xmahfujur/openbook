@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import and_, delete, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 
-from . import video
+from . import cloud_media, video
 from .access import active, allowed, blocked
 from .cleanup import clean
 from .community import people
@@ -42,7 +42,7 @@ def get(db, uid, rid):
 @router.get("/options")
 def options(me: Me):
     return {
-        "ready": settings.bucket_configured or not settings.production,
+        "ready": settings.remote_storage or not settings.production,
         "captions": bool(settings.groq_api_key),
         "sounds": list(video.LOOPS),
         "looks": list(video.FILTERS),
@@ -75,9 +75,13 @@ def publish(
         fail("Video storage is not connected yet.", 503)
     limit(db, req, "reel", str(me.id), 8)
     key = "reels/" + uuid4().hex + ".mp4"
+    if settings.cloudinary_url:
+        key = cloud_media.PREFIX + key
 
     def save(path):
-        if settings.bucket_configured:
+        if key.startswith(cloud_media.PREFIX):
+            cloud_media.upload(key, str(path))
+        elif settings.bucket_configured:
             with path.open("rb") as body:
                 storage().put_object(
                     Bucket=settings.media_storage_bucket,
@@ -107,7 +111,11 @@ def publish(
         db.commit()
     except Exception:
         db.rollback()
-        if settings.bucket_configured:
+        if key.startswith(cloud_media.PREFIX):
+            db.add(Event(kind="storage.delete", payload={"key": key}))
+            db.commit()
+            clean()
+        elif settings.bucket_configured:
             storage().delete_object(Bucket=settings.media_storage_bucket, Key=key)
         else:
             (LOCAL / key).unlink(missing_ok=True)
@@ -155,6 +163,8 @@ def page(db: DB, me: Me, before: datetime | None = None, after_id: UUID | None =
 @router.get("/{rid}/play")
 def play(rid: UUID, db: DB, me: Me):
     key = get(db, me.id, rid).object_key
+    if key.startswith(cloud_media.PREFIX):
+        return RedirectResponse(cloud_media.temporary_url(key))
     if settings.bucket_configured:
         return RedirectResponse(
             storage().generate_presigned_url(
@@ -187,7 +197,7 @@ def remove(rid: UUID, db: DB, me: Me, tasks: BackgroundTasks):
     reel = get(db, me.id, rid)
     if reel.author != me.id:
         fail()
-    if settings.bucket_configured:
+    if reel.object_key.startswith(cloud_media.PREFIX) or settings.bucket_configured:
         db.add(Event(kind="storage.delete", payload={"key": reel.object_key}))
         tasks.add_task(clean)
     elif not settings.production:

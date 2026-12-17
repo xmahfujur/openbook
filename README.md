@@ -17,7 +17,7 @@ Home and OpenMessage show eligible stories. Stories start on Public. Close Frien
 
 Stories leave the tray after 24 hours. Saving to the private archive retains the story for the author. Highlights can feature archived public and friends-only stories for their original audience. Unarchived ImgBB photos expire after 24 hours. Archived photos and highlights use persistent hosting. Direct provider links may outlive deletion.
 
-OpenReels supports full-screen vertical videos, trimming, color filters, music and sounds, optional automatic subtitles and likes. See [video configuration](docs/DEPLOY.md#openreels).
+Cloudinary is the primary reel host and serves as a fallback for new photo uploads when ImgBB is unavailable. OpenReels supports full-screen vertical videos, trimming, color filters, music and sounds, optional automatic subtitles and likes. See [video configuration](docs/DEPLOY.md#openreels).
 
 Non-archived story rows and associated views are pruned in batches after publication. For periodic cleanup even when no one is posting, run `python -m app.stories` from the backend on a schedule. Each run prunes up to 100 expired stories and retries private bucket deletions when configured. Expired stories are inaccessible through OpenBook independently of cleanup.
 
@@ -89,7 +89,7 @@ Ensure SESSION_SECRET and FRONTEND_ORIGIN are also set. Close the test shell aft
 | auth.py, security.py, providers.py | Validation, Argon2id, HMAC token digests, rate limits, email and cookies |
 | access.py, community.py | Profile privacy, blocking, relationships and notification preferences |
 | posts.py, feed.py | Posts, discussions, reports and batched cursor-based feed reads |
-| media.py, cache.py, cleanup.py | ImgBB and private S3 object handling, authorized reads, bounded byte cache and deletion retries |
+| media.py, cache.py, cleanup.py | ImgBB, Cloudinary and private S3 object handling, authorized reads, bounded byte cache and deletion retries |
 | admin.py | Verified-account promotion and role-protected moderation |
 | frontend/src | React Router screens, fetch client, TanStack Query, Tailwind and Lucide |
 

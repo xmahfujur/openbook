@@ -90,7 +90,11 @@ For private storage leave the ImgBB key unset and create a private S3-compatible
 
 ## OpenReels
 
-Keep IMGBB_API_KEY for photos. Set these private values on the Render **API web service** and redeploy. Keep them out of the static frontend.
+Set CLOUDINARY_URL on the Render **API web service** and redeploy. Use the Cloudinary environment format `cloudinary://API_KEY:API_SECRET@CLOUD_NAME`. Keep it out of Git, logs and the static frontend. Rotate exposed credentials in Cloudinary and update the Render value. Keep IMGBB_API_KEY for primary photo hosting.
+
+New reels use Cloudinary. For photos, the API sanitizes the image before upload. It uses Cloudinary when ImgBB is unconfigured or fails to store the photo. No duplicate upload occurs on ImgBB success. Existing assets stay on their original provider. Cloudinary objects under openbook/reels, openbook/stories and openbook/uploads require authentication. Playback URLs expire after five minutes. Schedule python -m app.stories for expired stories even when nobody is posting.
+
+S3-compatible storage is optional with Cloudinary. Keep its settings for older S3 uploads or use it alone without Cloudinary.
 
 - MEDIA_STORAGE_ENDPOINT is the HTTPS endpoint of a private S3-compatible bucket.
 - MEDIA_STORAGE_BUCKET is the bucket name.
@@ -98,6 +102,6 @@ Keep IMGBB_API_KEY for photos. Set these private values on the Render **API web 
 - MEDIA_STORAGE_REGION defaults to auto. Use the region required by your provider.
 - GROQ_API_KEY enables optional captions via [Groq speech to text](https://console.groq.com/docs/speech-to-text). Only the trimmed audio is sent when a creator opts in. Provider fees may apply.
 
-Uploads allow 50 MB and 60 seconds per reel. The API runs one FFmpeg transcode per worker at a time using temporary files. Output is 540 × 960 fast-start H.264 MP4 with AAC when sound is present. After checking access, the API issues a five-minute signed playback URL. Keep bucket access private and support byte range requests. Run python -m app.cleanup periodically to retry deletions. Monitor CPU, disk, bandwidth and timeouts. Development and test fall back to backend/.private-media. Production disables video publishing without a bucket.
+Uploads allow 50 MB and 60 seconds per reel. The API runs one FFmpeg transcode per worker at a time using temporary files. Output is 540 × 960 fast-start H.264 MP4 with AAC when sound is present. After checking access, the API issues a five-minute signed playback URL. Keep bucket access private and support byte range requests. Run python -m app.cleanup periodically to retry deletions. Monitor CPU, disk, bandwidth and timeouts. Development and test fall back to backend/.private-media. Production disables video publishing until Cloudinary or a bucket is configured.
 
 Test with a short Only me clip. Check playback, audio, seeking and deletion. Verify a second account cannot view it.

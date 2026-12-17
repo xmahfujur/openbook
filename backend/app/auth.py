@@ -245,6 +245,8 @@ def bootstrap(req: Request, res: Response):
         "minAge": settings.min_age,
         "topics": list(VOCABULARY),
         "media": settings.media,
+        "reels": settings.remote_storage or not settings.production,
+        "photoFallback": bool(settings.imgbb_api_key and settings.cloudinary_url),
         "mail": settings.mail,
         "session": bool(req.cookies.get(COOKIE)),
     }
@@ -523,7 +525,7 @@ def close(
         for key in db.scalars(select(Reel.object_key).where(Reel.author == me.id)):
             db.add(Event(kind="storage.delete", payload={"key": key}))
         db.delete(me)
-        if settings.bucket_configured:
+        if settings.remote_storage:
             tasks.add_task(clean)
     db.commit()
     cookie(res, COOKIE, "", 0)
