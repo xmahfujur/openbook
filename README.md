@@ -11,11 +11,15 @@ OpenBook is a React and FastAPI social network backed by PostgreSQL. Open [regis
 
 ## Stories and mobile navigation
 
-On phones, Posts opens public Discover. The plus button opens the post and story editors. Profile includes Settings and the full account menu. Appearance follows the system by default and stores an override on the device.
+Phones have Home, Reels, requests, messages, search and profile shortcuts. The plus button opens reel, post and story editors. Profile includes Settings and the full account menu. Appearance follows the system by default and stores an override on the device.
 
-Home and the OpenMessage inbox show stories from friends and followed accounts alongside your own. Discover shows public stories and your own. Authors can share up to 20 active text or photo stories, see viewers and likes, and delete early. Each tray loads the 50 most recently active eligible authors, prioritizing the viewer. All story endpoints enforce expiry after 24 hours. The app requests 24-hour hosting via the [ImgBB expiration parameter](https://api.imgbb.com/). A direct provider link can work until that time after early deletion.
+Home and OpenMessage show eligible stories. Stories start on Public. Close Friends uses an OpenCircle and requires current friendship. Stories support polls, questions, reactions and countdowns. Public reposts require permission and expire with the original. Authors can keep up to 20 active stories.
 
-Story rows and associated views are pruned in batches after publication. For periodic cleanup even when no one is posting, run `python -m app.stories` from the backend on a schedule. Each run prunes up to 100 expired stories and retries private bucket deletions when configured. Expired stories are inaccessible through OpenBook independently of cleanup.
+Stories leave the tray after 24 hours. Saving to the private archive retains the story for the author. Highlights can feature archived public and friends-only stories for their original audience. Unarchived ImgBB photos expire after 24 hours. Archived photos and highlights use persistent hosting. Direct provider links may outlive deletion.
+
+OpenReels supports full-screen vertical videos, trimming, color filters, music and sounds, optional automatic subtitles and likes. See [video configuration](docs/DEPLOY.md#openreels).
+
+Non-archived story rows and associated views are pruned in batches after publication. For periodic cleanup even when no one is posting, run `python -m app.stories` from the backend on a schedule. Each run prunes up to 100 expired stories and retries private bucket deletions when configured. Expired stories are inaccessible through OpenBook independently of cleanup.
 
 ## Run locally with Docker Compose
 
@@ -95,7 +99,7 @@ Registration requires 3–30 lowercase ASCII letters, numbers or underscores for
 
 **Visibility.** Public means all signed-in members who are not blocked. Profiles keep a minimal identity card visible to support existing interactions. Search discoverability controls username search and suggestions. Profile visibility controls biography, location, website, cover and profile details. Friends list visibility is separate. Default audience affects new posts. Shared posts require permission to see both the share and its original. Users can change existing post audiences individually. Blocking removes friendship, follows and pending requests in both directions.
 
-**Feeds and interests.** Home ranks posts from you, friends and followed accounts by default. Discover ranks public posts. Choose topics at signup or in Settings → Interests. Accounts with no selections get a prompt when opening the app. Saved posts and profile pages stay chronological. See [How feed ranking works](docs/RANKING.md) for details.
+**Feeds and interests.** Home ranks posts from you, friends, followed accounts and other public accounts by default. Choose topics at signup or in Settings → Interests. Accounts with no selections get a prompt when opening the app. Saved posts and profile pages stay chronological. See [How feed ranking works](docs/RANKING.md) for details.
 
 **[OpenBook Spaces](docs/SPACES.md)** opens under Stories on Home. Explore local trends, set a mood, adjust recommendations, create friend circles, collaborate on posts, answer anonymous questions, revisit memories or unlock your private vault.
 
@@ -121,5 +125,5 @@ Registration requires 3–30 lowercase ASCII letters, numbers or underscores for
 
 The signed-in client listens on `/api/v1/messages/ws` for a change signal. Message contents go through the session-protected HTTP API, with CSRF checks on writes. The client catches up after reconnecting and checks every ten seconds while visible if sockets are unavailable. Allow the API's secure WebSocket origin in any custom content security policy. Use one Uvicorn worker on one instance for live delivery. Multiple workers would require a shared change broadcaster.
 
-Email notifications and recovery email use best-effort in-process delivery. There is no durable retry worker. The user can request a replacement verification or reset link. Notification reads are database-backed. Groups, trending topics and video are future features with no inactive controls in the UI. Review local age requirements, terms, privacy wording, moderation processes, backups and operational security before opening a public service.
+Email notifications and recovery email use best-effort in-process delivery. There is no durable retry worker. The user can request a replacement verification or reset link. Notification reads are database-backed. Review local age requirements, terms, privacy wording, moderation processes, backups and operational security before opening a public service.
 See [the discovery, profiles, community and security guide](docs/NEXT.md) for Feed Control, Profile studio, OpenLive, self-service promotions, two-factor authentication and console rollouts.

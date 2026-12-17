@@ -43,6 +43,7 @@ class EditPost(Input):
 
 
 class Publish(EditPost):
+    audience: Literal["public", "friends", "private"] = "public"
     circle_id: UUID | None = None
     collaborators: list[UUID] = Field(default_factory=list, max_length=5)
     comment_scope: Literal["everyone", "friends", "off"] = "everyone"

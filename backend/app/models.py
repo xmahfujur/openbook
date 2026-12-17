@@ -146,7 +146,7 @@ class Reset(Token, Base):
 class Privacy(Base):
     __tablename__ = "user_privacy_settings"
     user_id = ref(pk=True)
-    audience = value("friends")
+    audience = value("public")
     requests = value("public")
     friends = value("friends")
     discoverable = flag()
@@ -278,7 +278,7 @@ class Post(Base):
     sponsor_until = C(DateTime(timezone=True))
     sponsor_paused = C(Boolean, server_default="false", nullable=False)
     layout = C(String(16), server_default="collage", nullable=False)
-    audience = value("friends")
+    audience = value("public")
     original = ref("posts")
     original.nullable = True
     deleted_at = C(DateTime(timezone=True))
@@ -298,13 +298,41 @@ class Post(Base):
     )
 
 
+class Reel(Base):
+    __tablename__ = "reels"
+    id = key()
+    author = ref()
+    audience = value("public")
+    caption = C(String(500), nullable=False)
+    object_key = C(String(120), unique=True, nullable=False)
+    soundtrack = C(String(40), nullable=False)
+    subtitles = C(JSONB, nullable=False)
+    __table_args__ = (
+        choices("audience"),
+        Index("ix_reels_recent", "created_at", "id"),
+        Index(None, "author"),
+    )
+
+
+class ReelLike(Base):
+    __tablename__ = "reel_likes"
+    reel_id = ref("reels", pk=True)
+    viewer = ref(pk=True)
+
+
 class Story(Base):
     __tablename__ = "stories"
     id = key()
     author = ref()
-    audience = value("friends")
+    audience = value("public")
     caption = C(String(280), nullable=False)
     color = value("ocean")
+    circle_id = ref("circles", optional=True)
+    source_id = C(Uuid, FK("stories.id", ondelete="CASCADE"), index=True)
+    archive = C(Boolean, nullable=False, server_default="false")
+    allow_repost = C(Boolean, nullable=False, server_default="false")
+    sticker = C(JSONB)
+    delete_url = C(Text)
     object_key = C(String(120))
     provider_url = C(Text)
     expires = C(DateTime(timezone=True), nullable=False, index=True)
@@ -319,6 +347,7 @@ class Story(Base):
 class StoryView(Base):
     __tablename__ = "story_views"
     story_id = ref("stories", pk=True)
+    answer = C(String(180))
     viewer = ref(pk=True)
     liked = flag(False)
     __table_args__ = (Index(None, "viewer"),)

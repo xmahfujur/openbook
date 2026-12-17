@@ -40,7 +40,7 @@ router = APIRouter(prefix="/spaces")
 class Mix(Input):
     friends: int = Field(50, ge=0, le=100)
     creators: int = Field(50, ge=0, le=100)
-    recommended: int = Field(0, ge=0, le=100)
+    recommended: int = Field(50, ge=0, le=100)
 
 
 class Tuning(Input):

@@ -1,0 +1,230 @@
+.social.reelScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #090b12;
+  color: white;
+  display: grid;
+  place-items: center;
+  overscroll-behavior: none;
+  isolation: isolate;
+}
+.clipStack {
+  width: min(100vw, max(400px, 56.25dvh));
+  height: 100dvh;
+  overflow: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+}
+.clipTop,
+.clipNav,
+.clipTools,
+.clipBy,
+.clipRetry {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.clipTop {
+  width: min(100%, max(400px, 56.25dvh));
+  padding: calc(12px + env(safe-area-inset-top)) 16px 16px;
+  top: 0;
+  justify-content: space-between;
+  background: linear-gradient(#0009, transparent);
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+.reelClip,
+.clipEmpty {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  isolation: isolate;
+}
+.reelClip video,
+.social.reelScreen button.clipTap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.reelClip video {
+  background: black;
+  z-index: -1;
+}
+.social.reelScreen button.clipTap,
+.social.reelScreen button.clipTap:hover {
+  background: linear-gradient(transparent 55%, #000c);
+  display: grid;
+  place-items: center;
+  color: white;
+  border-radius: 0;
+  border: none;
+}
+.social.reelScreen
+  :is(.clipTop, .clipNav, .clipTools, .clipEmpty)
+  button:not(.accent) {
+  background: #181b2699;
+  color: white;
+  border: 1px solid #ffffff26;
+  min-height: 46px;
+  min-width: 46px;
+  display: grid;
+  justify-items: center;
+  place-content: center;
+  gap: 2px;
+  border-radius: 26px;
+  font-weight: 700;
+  padding: 9px;
+}
+.social.reelScreen :is(.clipTop, .clipNav, .clipTools) button:hover {
+  background: #303953;
+}
+.clipNav,
+.clipTools,
+.clipBy,
+.clipEmpty {
+  flex-direction: column;
+}
+.clipNav {
+  right: 4vw;
+  top: 46%;
+}
+.clipTools {
+  bottom: calc(36px + env(safe-area-inset-bottom));
+  right: 12px;
+}
+.clipTools button[aria-pressed="false"] svg.lucide-captions {
+  opacity: 0.5;
+}
+.clipBy {
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  left: 18px;
+  right: 72px;
+  align-items: flex-start;
+  gap: 9px;
+  text-shadow: 0 1px 4px black;
+  overflow-wrap: anywhere;
+}
+.social.reelScreen .clipBy p {
+  color: #fff;
+  max-height: 19dvh;
+  overflow: auto;
+  margin: 0;
+  font-size: 15px;
+}
+.clipBy a,
+.clipBy small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  text-decoration: none;
+}
+.clipBy .clipSubtitle,
+.clipBy [role="alert"] {
+  padding: 6px 10px;
+  background: #000c;
+  color: #fff;
+  border-radius: 9px;
+}
+.clipRetry {
+  bottom: 8px;
+}
+.clipEmpty {
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    #263273,
+    #121528 50%,
+    #080910
+  );
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 15px;
+  padding: 32px;
+}
+.social.reelScreen .clipEmpty h2,
+.clipEmpty p {
+  margin: 0;
+  color: white;
+  max-width: 300px;
+}
+.clipEmpty p {
+  color: #c4cdf3;
+}
+.clipForm {
+  padding: 16px;
+  max-height: calc(90dvh - 82px);
+  overflow: auto;
+}
+.clipForm fieldset,
+.clipForm label,
+.clipPair {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  border: 0;
+  min-width: 0;
+}
+.clipForm label {
+  font-size: 14px;
+  gap: 6px;
+  font-weight: 650;
+}
+.clipForm :is(input, select, audio, textarea) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.clipForm input[type="range"] {
+  accent-color: var(--blue);
+  padding: 0;
+}
+.clipPair {
+  grid-template-columns: 1fr 1fr;
+}
+.clipForm .clipCheck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.clipForm input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.clipPreview {
+  aspect-ratio: 9/16;
+  height: 33dvh;
+  background: black;
+  border-radius: 12px;
+  object-fit: cover;
+  margin: auto;
+}
+.clipPreview.Mono {
+  filter: grayscale(1);
+}
+.clipPreview.Golden {
+  filter: sepia(0.3);
+}
+.clipPreview.Vivid {
+  filter: saturate(1.4) contrast(1.08);
+}
+@media (max-width: 720px) {
+  .clipNav {
+    display: none;
+  }
+  .clipStack,
+  .clipTop {
+    width: 100vw;
+  }
+}

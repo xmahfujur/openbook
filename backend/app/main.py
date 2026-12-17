@@ -9,21 +9,22 @@ from fastapi.staticfiles import StaticFiles
 
 from . import (
     admin,
-    protection,
-    studio,
+    auth,
+    chat,
+    community,
     hub,
     insights,
-    chat,
-    auth,
-    community,
     media,
     messages,
     office,
     posts,
+    protection,
     push,
     realtime,
+    reels,
     spaces,
     stories,
+    studio,
 )
 from .config import settings
 from .security import guard
@@ -56,7 +57,14 @@ app.add_middleware(
 @app.middleware("http")
 async def headers(request, call_next):
     size = request.headers.get("content-length", "0")
-    if not size.isdigit() or len(size) > 10 or int(size) > 6 * 1024 * 1024:
+    maximum = 51 if request.url.path == "/api/v1/reels" else 6
+    if (
+        maximum == 51
+        and "content-length" not in request.headers
+        and request.method == "POST"
+    ):
+        return JSONResponse({"detail": "Video size required."}, 411)
+    if not size.isdigit() or len(size) > 10 or int(size) > maximum * 1024 * 1024:
         return JSONResponse({"detail": "Request too large."}, 413)
     try:
         response = await call_next(request)
@@ -104,6 +112,7 @@ for module in (
     messages,
     push,
     stories,
+    reels,
     office,
     spaces,
 ):

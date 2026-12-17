@@ -87,3 +87,17 @@ For private storage leave the ImgBB key unset and create a private S3-compatible
 ## Free hosting boundaries
 
 [Render's free service documentation](https://render.com/docs/free) describes spin-down after 15 idle minutes, startup delays around a minute, ephemeral local files, usage allowances and scaling limits. Free Render PostgreSQL expires after 30 days. OpenBook uses Neon instead. Free hosting is intended for evaluation and small pilots. Monitor independent provider quotas and costs. Do not promise continuous availability. The frontend allows 95 seconds for requests and exposes loading and retry states. No periodic pings are sent.
+
+## OpenReels
+
+Keep IMGBB_API_KEY for photos. Set these private values on the Render **API web service** and redeploy. Keep them out of the static frontend.
+
+- MEDIA_STORAGE_ENDPOINT is the HTTPS endpoint of a private S3-compatible bucket.
+- MEDIA_STORAGE_BUCKET is the bucket name.
+- MEDIA_STORAGE_ACCESS_KEY and MEDIA_STORAGE_SECRET_KEY need read, write and delete access to the reels/ prefix. Include other media prefixes if sharing a bucket.
+- MEDIA_STORAGE_REGION defaults to auto. Use the region required by your provider.
+- GROQ_API_KEY enables optional captions via [Groq speech to text](https://console.groq.com/docs/speech-to-text). Only the trimmed audio is sent when a creator opts in. Provider fees may apply.
+
+Uploads allow 50 MB and 60 seconds per reel. The API runs one FFmpeg transcode per worker at a time using temporary files. Output is 540 × 960 fast-start H.264 MP4 with AAC when sound is present. After checking access, the API issues a five-minute signed playback URL. Keep bucket access private and support byte range requests. Run python -m app.cleanup periodically to retry deletions. Monitor CPU, disk, bandwidth and timeouts. Development and test fall back to backend/.private-media. Production disables video publishing without a bucket.
+
+Test with a short Only me clip. Check playback, audio, seeking and deletion. Verify a second account cannot view it.

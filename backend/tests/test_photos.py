@@ -110,7 +110,9 @@ def test_profile_and_remote_fetch(hosted):
     assert b.get("media/" + avatar).status_code == 404
     assert b.put("profile/photos/avatar", json={"image": avatar}).status_code == 404
     for kind, aid in (("avatar", avatar), ("cover", cover)):
-        assert a.put("profile/photos/" + kind, json={"image": aid}).is_success
+        assert a.put(
+            "profile/photos/" + kind, json={"image": aid, "audience": "friends"}
+        ).is_success
         with Session() as db:
             row = db.scalar(select(Asset).where(Asset.id == aid))
             media.images.discard(row.object_key)

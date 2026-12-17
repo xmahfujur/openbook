@@ -32,7 +32,7 @@ def test_story_audience_likes_and_deletion():
         a.post("stories", data={"caption": "x", "color": "unsafe"}).status_code == 422
     )
     only, friends, public = post(a, "private"), post(a), post(a, "public")
-    assert not b.get("stories").json()
+    assert [s["id"] for s in b.get("stories").json()] == [public]
     assert [s["id"] for s in b.get("stories?zone=public").json()] == [public]
     assert b.post(f"connections/{who(a)}/request").is_success
     assert a.post(f"connections/{who(b)}/accept").is_success

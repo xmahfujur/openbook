@@ -193,7 +193,7 @@ function Preferences({ mood }: { mood: boolean }) {
         <>
           <p>
             {tr(
-              "Pick a mood for the next 24 hours. We’ll move matching topics higher in Home and Discover.",
+              "Pick a mood for the next 24 hours. We’ll move matching topics higher in Home.",
             )}
           </p>
           {moods.map(([id, name, desc]) => (
@@ -266,7 +266,7 @@ function Preferences({ mood }: { mood: boolean }) {
             </button>
             <button
               onClick={() => {
-                set({ friends: 50, creators: 50, recommended: 0 });
+                set({ friends: 50, creators: 50, recommended: 50 });
                 show(false);
               }}
             >

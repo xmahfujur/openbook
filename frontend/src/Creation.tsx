@@ -149,11 +149,15 @@ export function Creation({
   const [audience, choose] = useState<string>(
     draft?.audience ||
       copy.audience ||
-      (story && me.privacy.audience !== "private"
-        ? "friends"
-        : me.privacy.audience),
+      (story ? "public" : me.privacy.audience),
   );
-  const { data: circles } = useData<Circle[]>("/spaces/circles", !story);
+  const { data: circles } = useData<Circle[]>("/spaces/circles");
+  const [archive, keep] = useState(false),
+    [repost, permit] = useState(false);
+  const [kind, sticker] = useState(""),
+    [titleText, prompt] = useState(""),
+    [ends, until] = useState(""),
+    [options, choices] = useState(["Yes", "No"]);
   const [guests, invite] = useState<string[]>(copy.guests || []);
   const [picking, openPicker] = useState(false);
   const circleId = audience.startsWith("circle:")
@@ -194,7 +198,8 @@ export function Creation({
       : audience === "private"
         ? LockKeyhole
         : Globe;
-  const caption = text.trim();
+  const caption =
+    text.trim() || (story && kind && !photo ? titleText.trim() : "");
   const copyText = (ai ? aiPrefix : "") + caption;
   const canCopy = !circleId && !later && copyText.length <= 280;
   function back() {
@@ -216,12 +221,42 @@ export function Creation({
     const data = new FormData();
     data.set("color", color);
     data.set("caption", body);
-    data.set("audience", audience);
+    data.set("audience", circleId ? "private" : audience);
+    if (circleId) data.set("circle_id", circleId);
+    if (story) {
+      data.set("allow_repost", String(repost && audience === "public"));
+      data.set("archive", String(archive));
+      if (kind)
+        data.set(
+          "sticker",
+          JSON.stringify({
+            kind,
+            title: titleText,
+            options: kind === "poll" ? options : [],
+            ends:
+              kind === "countdown" && ends
+                ? new Date(ends).toISOString()
+                : null,
+          }),
+        );
+    }
     if (photos[0] instanceof File) data.set("photo", photos[0]);
     await api("/stories", "POST", data);
   }
   async function share() {
     if (busy || preparing || (!caption && !photo)) return;
+    if (
+      story &&
+      kind &&
+      (!titleText.trim() ||
+        (kind === "countdown" && !(Date.parse(ends) > Date.now())) ||
+        (kind === "poll" &&
+          (!options.every((v) => v.trim()) ||
+            options[0].trim() === options[1].trim())))
+    ) {
+      report("Add a sticker title and check the choices or countdown date.");
+      return;
+    }
     if (!review) {
       setReview(true);
       return;
@@ -298,11 +333,10 @@ export function Creation({
           {tr(label)}
         </option>
       ))}
-      {!story &&
-        Array.isArray(circles) &&
+      {Array.isArray(circles) &&
         circles.map((c) => (
           <option key={c.id} value={"circle:" + c.id}>
-            {tr("Circle ·")} {c.name}
+            {story ? tr("Close Friends") + " ·" : tr("Circle ·")} {c.name}
           </option>
         ))}
     </select>
@@ -396,11 +430,41 @@ export function Creation({
                   <ChevronRight />
                 </Setting>
                 {story ? (
-                  <p>
-                    {tr(
-                      "Visible for 24 hours. Only you can see who viewed or liked your story.",
+                  <div className="storyChoices">
+                    <p>
+                      {circleId
+                        ? "Only current friends in this circle can see this story."
+                        : "Your story disappears after 24 hours. Only you can see who responded."}
+                    </p>
+                    {!circles?.length && (
+                      <small>
+                        For Close Friends, first create a circle in OpenCircles.
+                      </small>
                     )}
-                  </p>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={archive}
+                        onChange={(e) => keep(e.target.checked)}
+                      />{" "}
+                      Save to my private story archive
+                    </label>
+                    {archive && photo && (
+                      <small>
+                        Archived photos stay on the image host after 24 hours.
+                      </small>
+                    )}
+                    {audience === "public" && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={repost}
+                          onChange={(e) => permit(e.target.checked)}
+                        />{" "}
+                        Allow reposts until this story expires
+                      </label>
+                    )}
+                  </div>
                 ) : (
                   <>
                     {circleId && (
@@ -608,15 +672,88 @@ export function Creation({
                       <textarea
                         aria-label={tr("Story text")}
                         placeholder={
-                          photo ? tr("Add a caption…") : tr("Write your story…")
+                          photo || kind
+                            ? tr("Add a caption…")
+                            : tr("Write your story…")
                         }
                         maxLength={280}
-                        rows={photo ? 2 : 4}
+                        rows={photo || kind ? 2 : 4}
                         value={text}
                         onChange={(e) => write(e.target.value)}
                       />
+                      {kind && (
+                        <div aria-hidden className="stickerCard stickerDraft">
+                          <strong>{titleText || kind}</strong>
+                          <small>
+                            {kind === "poll"
+                              ? options.join("  ·  ")
+                              : kind === "reaction"
+                                ? "🔥   ❤️   👏   😂"
+                                : kind === "question"
+                                  ? "Write a private reply…"
+                                  : ends
+                                    ? new Date(ends).toLocaleString()
+                                    : "Choose a date"}
+                          </small>
+                        </div>
+                      )}
                     </div>
                     {tools}
+                    <div className="storyChoices">
+                      <label>
+                        Interactive sticker
+                        <select
+                          value={kind}
+                          onChange={(e) => sticker(e.target.value)}
+                        >
+                          <option value="">None</option>
+                          <option value="poll">Poll</option>
+                          <option value="question">Question</option>
+                          <option value="countdown">Countdown</option>
+                          <option value="reaction">Emoji reaction</option>
+                        </select>
+                      </label>
+                      {kind && (
+                        <input
+                          aria-label="Sticker title"
+                          maxLength={80}
+                          placeholder={
+                            kind === "countdown"
+                              ? "Event name"
+                              : "Ask something…"
+                          }
+                          value={titleText}
+                          onChange={(e) => prompt(e.target.value)}
+                        />
+                      )}
+                      {kind === "countdown" && (
+                        <input
+                          aria-label="Countdown ends"
+                          type="datetime-local"
+                          value={ends}
+                          onChange={(e) => until(e.target.value)}
+                        />
+                      )}
+                      {kind === "poll" && (
+                        <div className="row">
+                          {options.map((o, i) => (
+                            <input
+                              key={i}
+                              aria-label={"Choice " + (i + 1)}
+                              maxLength={32}
+                              value={o}
+                              onChange={(e) =>
+                                choices(
+                                  options.map((v, j) =>
+                                    i === j ? e.target.value : v,
+                                  ),
+                                )
+                              }
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
                     <div className="row swatches" aria-label={tr("Background")}>
                       {colors.map((c) => (
                         <button

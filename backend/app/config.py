@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     email_from: str = ""
     email_provider_url: str = "https://api.resend.com/emails"
     media_storage_endpoint: str = ""
+    groq_api_key: str = Field(default="", repr=False)
     media_storage_bucket: str = ""
     media_storage_access_key: str = ""
     media_storage_secret_key: str = ""

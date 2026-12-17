@@ -38,7 +38,7 @@ export async function api<T>(
       headers,
       method,
       body: upload ? body : JSON.stringify(body),
-      signal: AbortSignal.timeout(95000),
+      signal: AbortSignal.timeout(path === "/reels" && upload ? 240000 : 95000),
     });
   } catch {
     throw new Error(

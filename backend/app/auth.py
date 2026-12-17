@@ -30,6 +30,7 @@ from .models import (
     Preferences,
     Privacy,
     Profile,
+    Reel,
     Reset,
     Story,
     User,
@@ -512,6 +513,14 @@ def close(
                 Story.provider_url.is_(None),
             )
         ):
+            db.add(Event(kind="storage.delete", payload={"key": key}))
+        for url in db.scalars(
+            select(Story.delete_url).where(
+                Story.author == me.id, Story.archive, Story.delete_url.is_not(None)
+            )
+        ):
+            db.add(Event(kind="imgbb.remove", payload={"url": url}))
+        for key in db.scalars(select(Reel.object_key).where(Reel.author == me.id)):
             db.add(Event(kind="storage.delete", payload={"key": key}))
         db.delete(me)
         if settings.bucket_configured:

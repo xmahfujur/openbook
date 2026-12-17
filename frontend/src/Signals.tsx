@@ -121,9 +121,7 @@ export function Order() {
         <option value="false">{tr("Personalized")}</option>
         <option value="true">{tr("Newest first")}</option>
       </select>
-      <small>
-        Newest first shows your network on Home and public posts on Discover.
-      </small>
+      <small>Newest first includes friends and public posts on Home.</small>
     </label>
   );
 }

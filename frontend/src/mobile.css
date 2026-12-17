@@ -116,7 +116,7 @@
     inset: auto 0 0;
     z-index: 7;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     height: var(--bottom);
     align-items: stretch;
     padding: 0 max(env(safe-area-inset-right), calc((100vw - 690px) / 2))
@@ -134,7 +134,7 @@
     line-height: 1.25;
     color: var(--sub);
     font-weight: 600;
-    font-size: clamp(10px, 2.8vw, 12px);
+    font-size: clamp(9px, 2.6vw, 12px);
     text-decoration: none;
   }
   .bottomBar a.active {

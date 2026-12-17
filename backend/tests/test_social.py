@@ -138,7 +138,7 @@ def test_visibility(pair):
     public = create(a, "public")
     friends = create(a)
     private = create(a, "private")
-    assert feed(b) == [] and feed(b, "?kind=public") == [public]
+    assert feed(b) == [public] and feed(b, "?kind=public") == [public]
     assert (
         b.post("posts/" + private + "/comments", json={"body": "test"}).status_code
         == 404

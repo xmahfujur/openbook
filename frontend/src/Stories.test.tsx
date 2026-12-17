@@ -105,12 +105,13 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
-it("offers five mobile destinations and creates a friends story with a selected background", async () => {
+it("offers six mobile destinations and creates a public story with a selected background", async () => {
   const user = userEvent.setup();
   const nav = within(await screen.findByLabelText("Mobile navigation"));
   expect(nav.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
     "/feed",
-    "/discover",
+    "/reels",
+    "/friends/received",
     "/messages",
     "/friends/discover",
     "/u/ana",
@@ -124,7 +125,9 @@ it("offers five mobile destinations and creates a friends story with a selected 
   await user.click(screen.getByText("Share story"));
   await screen.findByLabelText("View your story");
   expect(updates[0]).toEqual({
-    audience: "friends",
+    audience: "public",
+    archive: "false",
+    allow_repost: "false",
     caption: "A night out",
     color: "sunset",
   });
@@ -242,4 +245,32 @@ it("keeps the composer open on file picker cancel and restores an unsent post", 
   expect(
     (screen.getByLabelText("Post text") as HTMLTextAreaElement).value,
   ).toBe("");
+});
+it("keeps Close Friends poll stories limited to their circle", async () => {
+  const user = userEvent.setup();
+  await user.click(await screen.findByLabelText("Create"));
+  await user.click(screen.getByRole("button", { name: /Story Share/ }));
+  await user.selectOptions(
+    screen.getByLabelText("Interactive sticker"),
+    "poll",
+  );
+  await user.type(screen.getByLabelText("Sticker title"), "Tea?");
+  await user.click(screen.getByText("Next"));
+  await user.click(screen.getByLabelText(/Allow reposts/));
+  await user.selectOptions(
+    screen.getByLabelText("Story audience"),
+    "circle:blue",
+  );
+  expect(screen.queryByLabelText(/Allow reposts/)).toBeNull();
+  await user.click(screen.getByLabelText(/Save to my private/));
+  await user.click(screen.getByText("Share story"));
+  await waitFor(() =>
+    expect(updates[0]).toMatchObject({
+      allow_repost: "false",
+      archive: "true",
+      circle_id: "blue",
+      audience: "private",
+      sticker: expect.stringContaining("Tea?"),
+    }),
+  );
 });

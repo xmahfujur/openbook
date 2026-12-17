@@ -80,8 +80,12 @@ def test_official_publishing(monkeypatch):
         a.post("office/pages/" + own + "/posts", json={"body": "fake"}).status_code
         == 404
     )
-    assert a.post(path, json={"body": "hello"}).is_success
-    assert b.get("feed").json()["items"] == []
+    hello = a.post(path, json={"body": "hello"}).json()["id"]
+
+    def home():
+        return [i["id"] for i in b.get("feed").json()["items"]]
+
+    assert home() == [hello]
     assert a.post(
         path,
         json={
@@ -90,9 +94,10 @@ def test_official_publishing(monkeypatch):
             "days": 3,
         },
     ).is_success
-    assert not b.get("feed").json()["items"]
+    assert home() == [hello]
     pid = a.post(path, json={"body": "promoted", "days": 2}).json()["id"]
-    item = b.get("feed").json()["items"][0]
+    assert set(home()) == {pid, hello}
+    item = next(i for i in b.get("feed").json()["items"] if i["id"] == pid)
     assert (
         item["sponsored"]
         and item["author"]["name"] == "OpenBook"
@@ -102,7 +107,7 @@ def test_official_publishing(monkeypatch):
     assert a.get("office/posts?sponsored=true").json()[1]["comments"] == 1
     controls = "office/posts/" + pid + "/"
     assert a.put(controls + "pause").is_success
-    assert not b.get("feed").json()["items"]
+    assert home() == [hello]
     assert a.put(controls + "resume").is_success
     assert a.put(controls + "edit", json={"body": "news"}).is_success
     assert b.post("connections/" + uid + "/follow").is_success

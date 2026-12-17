@@ -2,6 +2,9 @@ import { locale } from "./device";
 
 // Keys are UI copy. Member content and API identifiers stay unchanged.
 const bn: Record<string, string> = {
+  Reels: "রিলস",
+  "Close Friends": "ঘনিষ্ঠ বন্ধু",
+  "Story archive": "স্টোরি আর্কাইভ",
   "Enable sound": "শব্দ চালু করুন",
   "Microphone interrupted.": "মাইক্রোফোনের সংযোগে সমস্যা হয়েছে।",
   "Microphone muted": "মাইক্রোফোন বন্ধ আছে",
@@ -790,8 +793,8 @@ const bn: Record<string, string> = {
   "Sports, fitness and travel": "খেলাধুলা, ফিটনেস ও ভ্রমণ",
   Playful: "আনন্দময়",
   "Games, movies, music and food": "গেম, সিনেমা, গান ও খাবার",
-  "Pick a mood for the next 24 hours. We’ll move matching topics higher in Home and Discover.":
-    "আগামী ২৪ ঘণ্টার জন্য মুড বাছুন। হোম ও আবিষ্কার পাতায় মিল আছে এমন বিষয় আগে দেখাব।",
+  "Pick a mood for the next 24 hours. We’ll move matching topics higher in Home.":
+    "আগামী ২৪ ঘণ্টার জন্য মুড বাছুন। হোম পাতায় মিল আছে এমন বিষয় আগে দেখাব।",
   "Returns to Balanced on": "স্বাভাবিক ফিডে ফিরবে",
   "Adjust feed sources": "ফিডের উৎস বদলান",
   "Set how much weight each source gets in Home. Zero hides that source. The sliders set priorities. Your own posts and sponsored placements are separate.":

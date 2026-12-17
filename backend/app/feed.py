@@ -11,8 +11,6 @@ from .community import Person, people
 from .discussion import CommentView, comment_rows, discussion
 from .models import (
     Attachment,
-    Portrait,
-    Limited,
     Board,
     Collaboration,
     Comment,
@@ -20,7 +18,9 @@ from .models import (
     FeedFeedback,
     FeedPreferences,
     Follow,
+    Limited,
     PhotoLike,
+    Portrait,
     Post,
     Reaction,
     Saved,
@@ -91,7 +91,7 @@ def timeline(
         mix = (
             prefs.mix
             if prefs and prefs.mix and order == "ranked"
-            else {"friends": 50, "creators": 50, "recommended": 0}
+            else {"friends": 50, "creators": 50, "recommended": 50}
         )
         friend = friends(me, Post.author)
         followed = Post.author.in_(select(Follow.target).where(Follow.source == me))
@@ -191,11 +191,7 @@ def timeline(
                             .exists()
                         )
                     )
-                    and not (
-                        db.get(FeedPreferences, me)
-                        and db.get(FeedPreferences, me).mix
-                        and db.get(FeedPreferences, me).mix.get("recommended")
-                    )
+                    and not mix["recommended"]
                 ):
                     page.items.insert(3, hydrate(db, me, [p], None, {}, {}).items[0])
                 for i in page.items:

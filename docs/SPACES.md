@@ -7,7 +7,7 @@ Open **Spaces** under Stories on Home or visit `/open` while signed in.
 - **OpenPulse** ranks visible public posts from the past week using recency and distinct participants. Browse topics and hashtags or switch to photos. Nearby matches the city in visible profile locations. Enter your location as City, Country or Neighborhood, City, Country. No GPS permission is required.
 - **OpenMemories** groups your published posts by UTC month and year. Open a collection to revisit the original posts. Browsing memories does not republish them.
 - **OpenMood** boosts topics for Calm, Curious, Energized, Creative or Playful for 24 hours. Choose Normal to stop early.
-- **Feed Control** adjusts priorities on ranked Home. Friends and followed creators start at 50. Recommendations from other public accounts start at zero. A zero disables that source. Higher values increase priority without guaranteeing percentages. Your own posts and accepted collaborations remain eligible.
+- **Feed Control** adjusts priorities on ranked Home. Friends, followed creators and other public accounts each start at 50. A zero disables that source. Higher values increase priority without guaranteeing percentages. Your own posts and accepted collaborations remain eligible.
 
 ## Share with others
 

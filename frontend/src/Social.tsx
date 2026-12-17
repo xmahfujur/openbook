@@ -1,3 +1,4 @@
+import { Reels } from "./Reels";
 import { Updates } from "./Signals";
 import { Hub } from "./Hub";
 import { Studio } from "./Studio";
@@ -28,7 +29,8 @@ import {
   Settings,
   LogOut,
   Bookmark,
-  Compass,
+  Clapperboard,
+  UserRoundPlus,
   Shield,
   Search,
   Plus,
@@ -261,9 +263,13 @@ export function Social() {
               <House />
               <span>{tr("Home")}</span>
             </NavLink>
-            <NavLink to="/discover">
-              <Layers />
-              <span>{tr("Posts")}</span>
+            <NavLink to="/reels">
+              <Clapperboard />
+              <span>{tr("Reels")}</span>
+            </NavLink>
+            <NavLink to="/friends/received" aria-label={tr("Friend requests")}>
+              <UserRoundPlus />
+              <span>{tr("Requests")}</span>
             </NavLink>
             <NavLink
               to="/messages"
@@ -295,6 +301,17 @@ export function Social() {
           {creating?.kind === "choose" && (
             <Sheet title={tr("Create")} close={() => create(undefined)}>
               <div className="createOptions">
+                <button
+                  onClick={() => {
+                    create(undefined);
+                    navigate("/reels?create=1");
+                  }}
+                >
+                  <Clapperboard />
+                  <span>
+                    Reel<small>Share a vertical video</small>
+                  </span>
+                </button>
                 <button onClick={() => launch("story")}>
                   <CirclePlus />
                   <span>
@@ -352,9 +369,9 @@ export function Social() {
                   <House />
                   {tr("Home")}
                 </NavLink>
-                <NavLink to="/discover">
-                  <Compass />
-                  {tr("Discover")}
+                <NavLink to="/reels">
+                  <Clapperboard />
+                  OpenReels
                 </NavLink>
                 <NavLink className="mobileOnly" to="/friends/friends">
                   <Users />
@@ -426,14 +443,9 @@ export function Social() {
                 <Route path="saved" element={<Feed kind="saved" />} />
                 <Route
                   path="discover"
-                  element={
-                    <>
-                      <Stories zone="public" />
-                      <SpaceBar />
-                      <Feed kind="public" />
-                    </>
-                  }
+                  element={<Navigate to="/feed" replace />}
                 />
+                <Route path="reels" element={<Reels />} />
                 <Route path="post/:id" element={<Single />} />
                 <Route path="friends/:tab?" element={<People />} />
                 <Route

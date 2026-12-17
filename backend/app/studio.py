@@ -3,39 +3,41 @@
 from datetime import date, timedelta
 from typing import Literal
 from uuid import UUID
+
 from fastapi import APIRouter, Request
 from pydantic import Field, HttpUrl
-from sqlalchemy import delete, select, func, or_
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
+
+from .access import active, allowed, blocked, friends, visible
+from .auth import Confirm, Input, confirm
+from .community import find, values
 from .models import (
-    User,
-    Post,
-    Profile,
-    Privacy,
-    Portrait,
-    Notice,
-    Daily,
+    Attachment,
     Attention,
     Board,
     Comment,
-    Story,
-    Attachment,
-    Reaction,
-    Saved,
+    Daily,
+    FeedPreferences,
     Follow,
     Friendship,
-    Limited,
-    Supervision,
-    LoginSession,
     Identity,
-    FeedPreferences,
     Letter,
+    Limited,
+    LoginSession,
     Message,
+    Notice,
+    Portrait,
+    Post,
+    Privacy,
+    Profile,
+    Reaction,
+    Saved,
+    Story,
+    Supervision,
+    User,
 )
-from .access import allowed, visible, friends, blocked, active
 from .security import DB, Me, fail, now
-from .auth import Input, Confirm, confirm
-from .community import find, values
 
 router = APIRouter()
 
@@ -191,7 +193,12 @@ def studio(db: DB, me: Me):
         stories=[
             dict(id=s.id, caption=s.caption, photo=bool(s.object_key))
             for s in db.scalars(
-                select(Story).where(Story.author == me.id, Story.expires > now())
+                select(Story).where(
+                    Story.author == me.id,
+                    Story.expires > now(),
+                    Story.source_id.is_(None),
+                    Story.circle_id.is_(None),
+                )
             )
         ],
     )
@@ -228,12 +235,20 @@ def privacy(data: Controls, db: DB, me: Me):
 
 @router.post("/studio/highlights/{sid}")
 def highlight(sid: UUID, me: Me, db: DB, req: Request):
-    from .media import store_upload, serve_image
-    from fastapi import UploadFile
     from io import BytesIO
 
+    from fastapi import UploadFile
+
+    from .media import serve_image, store_upload
+
     s = db.get(Story, sid)
-    if not s or s.author != me.id or s.expires <= now():
+    if (
+        not s
+        or s.author != me.id
+        or s.source_id
+        or s.circle_id
+        or (s.expires <= now() and not s.archive)
+    ):
         fail()
     asset = None
     if s.object_key:

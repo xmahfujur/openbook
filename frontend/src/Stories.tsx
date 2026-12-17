@@ -5,6 +5,9 @@ import { useDevice } from "./device";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  Archive,
+  Repeat2,
+  Star,
   ChevronLeft,
   ChevronRight,
   CirclePlus,
@@ -23,6 +26,11 @@ import { Avatar, Badge, type Person, useData, useMe, when } from "./common";
 import { CreateContext } from "./createContext";
 
 type Story = {
+  sticker?: { kind: string; title: string; options: string[]; ends: string };
+  votes?: Record<string, number>;
+  answer?: string;
+  original?: Person;
+  can_repost?: boolean;
   id: string;
   author: Person;
   caption: string;
@@ -93,9 +101,9 @@ export function Sheet({
 
 function Viewers({ id }: { id: string }) {
   const [offset, set] = useState(0);
-  const { data, error } = useData<{ person: Person; liked: boolean }[]>(
-    "/stories/" + id + "/viewers?offset=" + offset,
-  );
+  const { data, error } = useData<
+    { person: Person; liked: boolean; answer?: string }[]
+  >("/stories/" + id + "/viewers?offset=" + offset);
   return (
     <div className="viewList">
       <strong>{tr("Viewed by")}</strong>
@@ -105,11 +113,12 @@ function Viewers({ id }: { id: string }) {
           ? offset
             ? tr("No more views.")
             : tr("No views yet.")
-          : data.map(({ person, liked }) => (
+          : data.map(({ person, liked, answer }) => (
               <div key={person.id} className="row">
                 <Avatar user={person} />
                 {person.name}
                 <Badge user={person} />
+                {answer && <small className="replySticker">{answer}</small>}
                 {liked && (
                   <Heart
                     aria-label={tr("Liked")}
@@ -128,6 +137,114 @@ function Viewers({ id }: { id: string }) {
         )}
       </div>
     </div>
+  );
+}
+
+function Countdown({ ends }: { ends: string }) {
+  const [time, tick] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const seconds = Math.ceil((Date.parse(ends) - time) / 1000);
+  return (
+    <strong>
+      {seconds <= 0
+        ? "It’s time!"
+        : [
+            Math.floor(seconds / 3600),
+            Math.floor(seconds / 60) % 60,
+            seconds % 60,
+          ]
+            .map((n) => String(n).padStart(2, "0"))
+            .join(":")}
+    </strong>
+  );
+}
+
+function ArchiveList({ close }: { close: () => void }) {
+  const [offset, page] = useState(0),
+    [notice, report] = useState(""),
+    [busy, lock] = useState(false);
+  const client = useQueryClient();
+  const { data, error, refetch } = useData<Story[]>(
+    "/stories/archive?offset=" + offset,
+  );
+  async function act(item: Story, remove: boolean) {
+    if (
+      !confirm(
+        remove
+          ? "Delete this archived story?"
+          : "Add this story to profile highlights for its original audience?",
+      )
+    )
+      return;
+    lock(true);
+    report("");
+    try {
+      await api(
+        (remove ? "/stories/" : "/studio/highlights/") + item.id,
+        remove ? "DELETE" : "POST",
+      );
+      if (remove) await refetch();
+      else {
+        report("Added to your profile highlights.");
+        void client.invalidateQueries();
+      }
+    } catch (e) {
+      report((e as Error).message);
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <Sheet title={tr("Story archive")} close={close} busy={busy}>
+      <div className="archiveShelf">
+        <p>
+          Only you can see this archive. Choose “Save to my private story
+          archive” when sharing to keep a story after 24 hours.
+        </p>
+        <small role="status">{notice || error?.message}</small>
+        {data?.length === 0 && <p>No archived stories here yet.</p>}
+        {data?.map((item) => (
+          <article key={item.id}>
+            {item.photo && (
+              <img
+                loading="lazy"
+                src={base + "/stories/" + item.id + "/photo"}
+                alt="Archived story"
+              />
+            )}
+            <div>
+              <small>
+                {when(item.created_at)} · {item.audience}
+              </small>
+              <p>{item.caption}</p>
+              <div className="row">
+                {["public", "friends"].includes(item.audience) && (
+                  <button disabled={busy} onClick={() => act(item, false)}>
+                    <Star /> Highlight
+                  </button>
+                )}
+                <button
+                  aria-label="Delete archived story"
+                  disabled={busy}
+                  onClick={() => act(item, true)}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            </div>
+          </article>
+        ))}
+        {offset > 0 && (
+          <button onClick={() => page(offset - 30)}>Previous</button>
+        )}
+        {data?.length === 30 && (
+          <button onClick={() => page(offset + 30)}>More</button>
+        )}
+      </div>
+    </Sheet>
   );
 }
 
@@ -158,6 +275,29 @@ function Slide({
     [viewers, toggle] = useState(false),
     [busy, wait] = useState(false),
     [error, report] = useState("");
+  const [reply, write] = useState(item.answer || ""),
+    [notice, notify] = useState("");
+  const sticker = item.sticker;
+  async function interact(answer?: string) {
+    if (!answer && !confirm("Repost publicly until the original expires?"))
+      return;
+    pause(true);
+    wait(true);
+    report("");
+    try {
+      await api(
+        path + (answer ? "/view" : "/repost"),
+        answer ? "PUT" : "POST",
+        answer ? { answer } : undefined,
+      );
+      notify(answer ? "Response saved" : "Reposted");
+      await client.invalidateQueries(storyQueries);
+    } catch (e) {
+      report((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   const swipe = useSwipe(step, viewers || busy);
   const index = sequence.findIndex((s) => s.id === item.id);
   const stopped = paused || hidden || !ready || busy || viewers || !!error;
@@ -187,7 +327,7 @@ function Slide({
   }, [client, ready, hidden, mine, path, item.id, item.seen]);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (viewers) return;
+      if (viewers || e.target instanceof HTMLInputElement) return;
       if (e.key === "ArrowRight") step(1);
       if (e.key === "ArrowLeft") step(-1);
     }
@@ -256,6 +396,9 @@ function Slide({
           <span>
             {mine ? tr("Your story") : item.author.name}
             {!mine && <Badge user={item.author} />}
+            {item.original && (
+              <small>Reposted from @{item.original.username}</small>
+            )}
             <small>
               {when(item.created_at)} ·{" "}
               {item.audience === "private" ? tr("Only me") : tr(item.audience)}
@@ -274,10 +417,71 @@ function Slide({
       </div>
       {!failed && (
         <div
-          className={"storyText" + (item.photo ? " caption" : "")}
+          className={
+            "storyText" +
+            (sticker ? " withSticker" : item.photo ? " caption" : "")
+          }
           onClick={() => pause(!paused)}
         >
-          {ready ? item.caption : tr("Loading photo…")}
+          {ready
+            ? item.caption !== sticker?.title && item.caption
+            : tr("Loading photo…")}
+          {ready && sticker && (
+            <div
+              className="stickerCard"
+              onClick={(e) => {
+                e.stopPropagation();
+                pause(true);
+              }}
+            >
+              <strong>{sticker.title}</strong>
+              {sticker.kind === "countdown" ? (
+                <Countdown ends={sticker.ends} />
+              ) : sticker.kind === "question" ? (
+                mine ? (
+                  <small>See replies in Viewers</small>
+                ) : (
+                  <>
+                    <input
+                      aria-label="Your answer"
+                      placeholder="Write a private reply…"
+                      maxLength={180}
+                      value={reply}
+                      onFocus={() => pause(true)}
+                      onChange={(e) => write(e.target.value)}
+                    />
+                    <button
+                      disabled={busy || !reply.trim()}
+                      onClick={() => interact(reply.trim())}
+                    >
+                      Send to author
+                    </button>
+                  </>
+                )
+              ) : (
+                <div
+                  className={sticker.kind === "reaction" ? "stickerEmojis" : ""}
+                >
+                  {(sticker.kind === "reaction"
+                    ? ["🔥", "❤️", "👏", "😂"]
+                    : sticker.options
+                  ).map((o) => (
+                    <button
+                      key={o}
+                      disabled={mine || busy}
+                      aria-pressed={item.answer === o}
+                      onClick={() => interact(o)}
+                    >
+                      {o}
+                      {sticker.kind === "poll" && (mine || item.answer)
+                        ? " · " + (item.votes?.[o] || 0)
+                        : ""}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
       <div className="stepZones">
@@ -307,7 +511,16 @@ function Slide({
           </>
         ) : (
           <>
-            {!error && <span>{tr("Author can see your view")}</span>}
+            {!error && <span>{notice || tr("Author can see your view")}</span>}
+            {item.can_repost && notice !== "Reposted" && (
+              <button
+                disabled={busy}
+                aria-label="Repost story"
+                onClick={() => interact()}
+              >
+                <Repeat2 />
+              </button>
+            )}
             <button
               disabled={!ready || failed || busy}
               aria-label={liked ? tr("Unlike story") : tr("Like story")}
@@ -327,6 +540,7 @@ function Slide({
 }
 
 export function Stories({ zone }: { zone: "home" | "public" }) {
+  const [archived, archive] = useState(false);
   const saving = useDevice("saver") === "on";
   const user = useMe().person,
     create = useContext(CreateContext).story;
@@ -444,6 +658,11 @@ export function Stories({ zone }: { zone: "home" | "public" }) {
           </div>
         );
       })}
+      <button className="findStories" onClick={() => archive(true)}>
+        <Archive />
+        {tr("Story archive")}
+      </button>
+      {archived && <ArchiveList close={() => archive(false)} />}
       {error ? (
         <button onClick={() => refetch()}>{tr("Retry stories")}</button>
       ) : !data ? (

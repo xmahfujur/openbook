@@ -308,11 +308,6 @@ export function Feed({
                 ? tr("Saved posts")
                 : tr("Discover")}
           </h3>
-          {kind !== "saved" && (
-            <Link to={home ? "/discover" : "/feed"}>
-              {home ? tr("Explore public posts") : tr("Back to your feed")}
-            </Link>
-          )}
         </div>
       )}
       {feedback.notice}

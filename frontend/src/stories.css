@@ -629,3 +629,114 @@ body:has(dialog[open]) {
     bottom: 20%;
   }
 }
+.storyChoices,
+.archiveShelf {
+  display: grid;
+  gap: 12px;
+  padding: 14px 4px;
+  text-align: left;
+}
+.storyChoices label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+}
+.storyChoices select {
+  flex: 1;
+  min-width: 0;
+}
+.storyChoices input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--blue);
+}
+.storyChoices input:not([type="checkbox"]) {
+  min-width: 0;
+  width: 100%;
+}
+.archiveShelf {
+  padding: 16px;
+  overflow: auto;
+  max-height: 72dvh;
+}
+.archiveShelf article {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border-top: 1px solid var(--edge);
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.archiveShelf img {
+  width: 30%;
+  border-radius: 10px;
+}
+.replySticker {
+  overflow-wrap: anywhere;
+}
+.slide .storyText.withSticker {
+  max-height: 65%;
+  font-size: 18px;
+}
+.stickerCard {
+  background: #fff;
+  color: #172033;
+  border-radius: 20px;
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  margin: 12px auto;
+  font-size: 17px;
+  text-shadow: none;
+  overflow-wrap: anywhere;
+  max-width: 340px;
+}
+.social .slide .stickerCard button {
+  margin: 3px auto;
+  width: 100%;
+  height: auto;
+  min-height: 42px;
+  border-radius: 14px;
+  background: #e8f1ff;
+  color: #1355d4;
+  font-size: 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.social .slide .stickerCard button:is(:hover, [aria-pressed="true"]) {
+  background: #1764f5;
+  color: white;
+}
+.stickerCard .stickerEmojis {
+  display: flex;
+  gap: 3px;
+}
+.stickerCard input {
+  min-width: 0;
+  width: 100%;
+}
+.stickerCard strong + strong {
+  font-size: 28px;
+  color: #235ff4;
+  font-variant-numeric: tabular-nums;
+}
+.social .slide .stickerCard button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.storyPreview .stickerDraft {
+  z-index: 1;
+  margin: 8px 12px;
+  align-self: center;
+  text-align: center;
+  max-height: 140px;
+  overflow: auto;
+  max-width: 88%;
+}
+.stickerDraft small {
+  background: #e8f1ff;
+  color: #1355d4;
+  border-radius: 12px;
+  padding: 7px;
+}
