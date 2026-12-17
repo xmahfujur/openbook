@@ -1,3 +1,4 @@
+import { syncHint } from "./chatIdentity";
 import { locale } from "./device";
 import { tr } from "./translate";
 import { useCopy, draftKey, discardDraft, useDraftFiles } from "./drafts";
@@ -54,6 +55,7 @@ import {
   decrypt,
   letterContext,
   sendEncrypted,
+  previewText,
   changedKey,
   type Attachment,
   type Room,
@@ -134,9 +136,15 @@ export function useMessages(account?: string) {
           return;
         }
         try {
-          window.dispatchEvent(
-            new CustomEvent("om:signal", { detail: JSON.parse(event.data) }),
-          );
+          const detail = JSON.parse(event.data);
+          if (detail?.kind === "key-sync") {
+            void client.invalidateQueries({
+              queryKey: ["omIdentity", account],
+            });
+            update();
+            return;
+          }
+          window.dispatchEvent(new CustomEvent("om:signal", { detail }));
         } catch {}
       };
       socket.onclose = reconnect;
@@ -196,7 +204,9 @@ export function useIdentity(uid?: string) {
     queryKey: ["omIdentity", uid],
     enabled: !!uid,
     queryFn: () => identity(uid!),
-    staleTime: Infinity,
+    staleTime: 15000,
+    refetchInterval: (q) => (q.state.data?.secret ? 60000 : 5000),
+    retry: 2,
   });
 }
 export function CallLayer() {
@@ -227,6 +237,34 @@ export function OpenMessage({ live }: { live: boolean }) {
     enabled: !!keys.data,
     refetchInterval: 20000,
   });
+  const [clockNow, setNow] = useState(Date.now);
+  const previews = useMemo(() => {
+    const values = new Map<string, string | undefined>();
+    if (keys.data)
+      for (const room of rooms.data || [])
+        values.set(room.id, previewText(keys.data, room));
+    return values;
+  }, [rooms.data, keys.data]);
+  const expires = Math.min(
+    ...(rooms.data || [])
+      .map((r) =>
+        r.preview?.expires ? Date.parse(r.preview.expires) : Infinity,
+      )
+      .filter((t) => t > clockNow),
+  );
+  useEffect(() => {
+    if (!Number.isFinite(expires)) return;
+    const timer = setTimeout(
+      () => {
+        setNow(Date.now());
+        void client.invalidateQueries({
+          queryKey: ["messages", account, "rooms"],
+        });
+      },
+      Math.max(0, expires - Date.now() + 10),
+    );
+    return () => clearTimeout(timer);
+  }, [expires, client, account]);
   const map = new Map((friends.data || []).map((c) => [c.friend.id, c]));
   for (const room of rooms.data || []) {
     const friend = initial(room, account);
@@ -237,7 +275,12 @@ export function OpenMessage({ live }: { live: boolean }) {
       room,
       unread: room.unread + (other?.unread || 0),
       latest: room.latest || other?.latest,
-      preview: room.latest ? tr("Encrypted message") : other?.preview,
+      preview:
+        room.preview?.expires && Date.parse(room.preview.expires) <= Date.now()
+          ? undefined
+          : room.latest
+            ? previews.get(room.id)
+            : other?.preview,
     });
   }
   const contacts = Array.from(map.values()).sort(
@@ -288,7 +331,8 @@ export function OpenMessage({ live }: { live: boolean }) {
     update();
     nav("/messages");
   }
-  const problem = friends.error || rooms.error || keys.error;
+  const problem =
+    friends.error || rooms.error || (keys.data ? null : keys.error);
   const room = contact?.room;
   return (
     <section
@@ -322,6 +366,11 @@ export function OpenMessage({ live }: { live: boolean }) {
           </div>
         </div>
         <nav aria-label={tr("Conversations")}>
+          {keys.data && !keys.data.secret && (
+            <button className="omNotice" onClick={() => open("keys")}>
+              {tr("Syncing messages…")} {syncHint(keys.data)}
+            </button>
+          )}
           {!requests && !term && <Stories zone="home" />}
           {problem ? (
             <State error={problem} />
@@ -708,7 +757,7 @@ function Chat({
     mark();
     document.addEventListener("visibilitychange", mark);
     return () => document.removeEventListener("visibilitychange", mark);
-  }, [last?.id, room.unread, bottom, thread, !!self.secret]);
+  }, [last?.id, room.unread, bottom, thread, !!self.secret, !!last?.body]);
   useLayoutEffect(() => {
     const el = log.current;
     if (!el || query.isFetchingNextPage) return;
@@ -1108,7 +1157,9 @@ function Chat({
         </button>
       )}
       {!self.secret ? (
-        <KeyPanel self={self} onDone={() => location.reload()} />
+        <button className="omNotice" onClick={() => options(true)}>
+          {tr("Syncing messages…")} {syncHint(self)}
+        </button>
       ) : !ready ? (
         <button className="omNotice" onClick={() => options(true)}>
           {tr(readyText)}

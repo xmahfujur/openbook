@@ -4,31 +4,40 @@ The legacy Message table is deliberately separate. No plaintext preview is
 created here. Requests grant no ability to send until explicitly accepted.
 """
 
-from base64 import b64encode
-from datetime import timedelta
 import hashlib
 import hmac
 import time
+from base64 import b64encode
+from datetime import timedelta
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, BackgroundTasks, Request
 from pydantic import Field
-from sqlalchemy import select, delete, func, or_, update, and_, tuple_
-from sqlalchemy.orm import aliased, defer
+from sqlalchemy import and_, delete, func, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import aliased, defer
 
-from .access import blocked, friends, active
-from .auth import Input, confirm
+from .access import active, blocked, friends
+from .auth import ChatPublic, Input, confirm
 from .community import people
 from .config import settings
-from .models import ChatKey, Room, Participant, Letter, User, Privacy, Block
+from .models import (
+    Block,
+    ChatKey,
+    Letter,
+    LoginSession,
+    Participant,
+    Privacy,
+    Room,
+    User,
+)
 from .push import deliver
 from .realtime import changed, emit, listeners
-from .security import DB, Me, fail, limit, enabled, now
+from .security import DB, Me, enabled, fail, limit, now
 
 router = APIRouter(prefix="/chat")
-Public = Annotated[str, Field(pattern=r"^[A-Za-z0-9+/]{43}=$")]
+Public = ChatPublic
 Box = Annotated[str, Field(pattern=r"^[A-Za-z0-9+/]{96}$")]
 Payload = Annotated[
     str, Field(min_length=56, max_length=48000, pattern=r"^[A-Za-z0-9+/]+=*$")
@@ -36,6 +45,7 @@ Payload = Annotated[
 
 
 class Enroll(Input):
+    account: UUID | None = None
     public: Public
     password: str | None = Field(None, max_length=128)
 
@@ -46,12 +56,24 @@ def identity(db: DB, me: Me):
 
 
 @router.put("/identity")
-def enroll(data: Enroll, req: Request, db: DB, me: Me):
+def enroll(data: Enroll, req: Request, db: DB, me: Me, tasks: BackgroundTasks):
+    if data.account and data.account != me.id:
+        fail("Account changed.", 409)
     if data.password:
         confirm(db, me, data.password, req)
-        db.execute(
-            update(ChatKey).where(ChatKey.user_id == me.id).values(public=data.public)
-        )
+        current = db.get(ChatKey, me.id, with_for_update=True)
+        if current and current.public != data.public:
+            current.previous = list(
+                dict.fromkeys([*(current.previous or []), current.public])
+            )
+            current.public = data.public
+            current.backup = None
+            db.execute(
+                update(LoginSession)
+                .where(LoginSession.user_id == me.id)
+                .values(chat_packet=None)
+            )
+            tasks.add_task(emit, [me.id], {"kind": "key-sync"})
     else:
         db.execute(
             insert(ChatKey)
@@ -60,6 +82,80 @@ def enroll(data: Enroll, req: Request, db: DB, me: Me):
         )
     db.commit()
     return identity(db, me)
+
+
+Packet = Annotated[str, Field(pattern=r"^[A-Za-z0-9+/]{139}=$")]
+
+
+class Sync(Input):
+    account: UUID
+    public: Public
+    packets: dict[Public, Packet] = Field(default_factory=dict, max_length=32)
+    archive: dict[Public, Packet] = Field(default_factory=dict, max_length=32)
+    backup: str | None = Field(None, pattern=r"^[A-Za-z0-9+/]{80}$")
+
+
+def devices(uid):
+    return select(LoginSession).where(
+        LoginSession.user_id == uid,
+        LoginSession.expires > now(),
+        LoginSession.chat_device.is_not(None),
+    )
+
+
+@router.get("/sync")
+def sync(req: Request, db: DB, me: Me):
+    key = db.get(ChatKey, me.id)
+    sessions = db.scalars(devices(me.id)).all()
+    own = next((s for s in sessions if s.id == req.state.sid), None)
+    return dict(
+        account=me.id,
+        public=key.public if key else None,
+        previous=(key.previous or []) if key else [],
+        archive=(key.archive or {}) if key else {},
+        backup=key.backup if key else None,
+        device=own.chat_device if own else None,
+        packet=own.chat_packet if own else None,
+        pending=[s.chat_device for s in sessions if not s.chat_packet][:32],
+    )
+
+
+@router.put("/sync")
+def provision(data: Sync, req: Request, db: DB, me: Me, tasks: BackgroundTasks):
+    # A device key can only be bound during a successful login, never via this API.
+    if data.account != me.id:
+        fail("Account changed.", 409)
+    limit(db, req, "chat.sync", str(me.id), 90)
+    key = db.get(ChatKey, me.id, with_for_update=True)
+    if not key or key.public != data.public:
+        fail("Chat identity changed.", 409)
+    sessions = db.scalars(devices(me.id).with_for_update()).all()
+    if not any(s.id == req.state.sid for s in sessions) and not db.scalar(
+        select(LoginSession.id)
+        .where(
+            LoginSession.id == req.state.sid,
+            LoginSession.user_id == me.id,
+            LoginSession.expires > now(),
+        )
+        .with_for_update()
+    ):
+        fail("Sign in to continue.", 401)
+    for s in sessions:
+        if not s.chat_packet and s.chat_device in data.packets:
+            s.chat_packet = data.packets[s.chat_device]
+    if data.backup and not key.backup:
+        key.backup = data.backup
+    if data.archive:
+        if not set(data.archive).issubset(key.previous or []):
+            fail("Unknown historical key.", 409)
+        key.archive = {
+            **(key.archive or {}),
+            **{p: {"to": key.public, "packet": v} for p, v in data.archive.items()},
+        }
+    if db.is_modified(key) or any(db.is_modified(s) for s in sessions):
+        tasks.add_task(emit, [me.id], {"kind": "key-sync"})
+    db.commit()
+    return {"ok": True}
 
 
 def pair_id(a, b):
@@ -164,22 +260,33 @@ def summary(db, uid, only=None):
         return []
     members = {r.id: [] for r, _ in pairs}
     keys = {}
-    for rid, mid, public in db.execute(
-        select(Participant.room, Participant.user_id, ChatKey.public)
+    previous = {}
+    for rid, mid, public, prior in db.execute(
+        select(Participant.room, Participant.user_id, ChatKey.public, ChatKey.previous)
         .outerjoin(ChatKey, ChatKey.user_id == Participant.user_id)
         .where(Participant.room.in_(members.keys()))
     ):
         members[rid].append(mid)
         keys[mid] = public
+        previous[mid] = prior or []
     persons = people(db, keys.keys())
     totals = dict(db.execute(counts(uid)).all())
-    latest = dict(
-        db.execute(
-            select(Letter.room, func.max(Letter.created_at))
+    latest = {
+        row.room: row
+        for row in db.execute(
+            select(
+                Letter.room,
+                Letter.id,
+                Letter.source,
+                Letter.created_at,
+                Letter.expires,
+                Letter.envelope,
+            )
             .where(Letter.room.in_(members.keys()), live())
-            .group_by(Letter.room)
-        ).all()
-    )
+            .distinct(Letter.room)
+            .order_by(Letter.room, Letter.created_at.desc(), Letter.id.desc())
+        )
+    }
     result = []
     for r, m in pairs:
         if r.id not in totals or (r.direct and len(members[r.id]) != 2):
@@ -188,10 +295,12 @@ def summary(db, uid, only=None):
             dict(
                 persons[x].model_dump(),
                 public=keys[x],
+                previous=previous[x],
                 online=(r.state != "pending" and bool(listeners.get(x))),
             )
             for x in members[r.id]
         ]
+        last = latest.get(r.id) if r.state != "pending" else None
         result.append(
             dict(
                 id=r.id,
@@ -204,7 +313,24 @@ def summary(db, uid, only=None):
                 wallpaper=m.wallpaper,
                 pinned=m.pinned,
                 unread=totals[r.id],
-                latest=latest.get(r.id),
+                latest=last.created_at if last else None,
+                preview=dict(
+                    id=last.id,
+                    source=last.source,
+                    expires=last.expires,
+                    # Previews need only this reader's wrapped key and the
+                    # sender's public key. Never include an attachment here.
+                    envelope={
+                        "cipher": last.envelope["cipher"],
+                        "keys": {str(uid): last.envelope["keys"].get(str(uid))},
+                        "recipients": {
+                            str(x): last.envelope["recipients"].get(str(x))
+                            for x in {uid, last.source}
+                        },
+                    },
+                )
+                if last
+                else None,
             )
         )
     return result

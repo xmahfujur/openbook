@@ -1,25 +1,30 @@
 """Second factors and origin-bound, user-verified passkeys."""
 
-import base64, hashlib, json, secrets, time
+import base64
+import hashlib
+import json
+import secrets
+import time
 from datetime import timedelta
 from urllib.parse import urlparse
 
-from cryptography.fernet import Fernet
-from fastapi import APIRouter, Request, Response, BackgroundTasks
-from pydantic import Field
 import pyotp
-from sqlalchemy import select, delete
-from sqlalchemy.dialects.postgresql import insert
 import webauthn as wa
+from cryptography.fernet import Fernet
+from fastapi import APIRouter, BackgroundTasks, Request, Response
+from pydantic import Field
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from webauthn.helpers.structs import (
     AuthenticatorSelectionCriteria,
     ResidentKeyRequirement,
-    UserVerificationRequirement as UV,
 )
-from .auth import Input, Confirm, confirm, start_session
+from webauthn.helpers.structs import UserVerificationRequirement as UV
+
+from .auth import ChatPublic, Confirm, Input, confirm, start_session
 from .config import settings
-from .models import Protection, WebKey, Ceremony, User, LoginSession, Audit
-from .security import DB, Me, COOKIE, NONCE, fail, digest, limit, now
+from .models import Audit, Ceremony, LoginSession, Protection, User, WebKey
+from .security import COOKIE, DB, NONCE, Me, digest, fail, limit, now
 
 router = APIRouter(prefix="/auth")
 origin = settings.frontend_origin
@@ -230,6 +235,7 @@ def options(req: Request, db: DB):
 
 
 class Assertion(Input):
+    chat_device: ChatPublic | None = None
     credential: dict
     code: str = Field("", max_length=64)
 
@@ -260,4 +266,4 @@ def signin(
         fail("Account unavailable.", 403)
     factor(db, user.id, data.code)
     k.counter = v.new_sign_count
-    return start_session(db, user, req, res, tasks, False)
+    return start_session(db, user, req, res, tasks, False, data.chat_device)

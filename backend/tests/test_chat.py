@@ -1,11 +1,13 @@
 from datetime import timedelta
 from uuid import uuid4
+
 import pytest
-from conftest import member
+from conftest import PASSWORD, Client, member
+from sqlalchemy import update
+
 from app.db import Session
 from app.models import Letter
 from app.security import now
-from sqlalchemy import update
 
 
 def uid(c):
@@ -58,6 +60,11 @@ def test_requests_and_revocation(users):
     assert b.put(r + "/decision/accept").is_success
     assert a.post(r + "/letters", json=packet).status_code == 201
     assert b.get("messages/unread").json() == 1
+    preview = b.get("chat/rooms").json()[0]["preview"]
+    assert preview["id"] == packet["id"] and preview["source"] == uid(a)
+    assert set(preview["envelope"]["keys"]) == {uid(b)}
+    assert preview["envelope"]["cipher"] == packet["envelope"]["cipher"]
+    assert "attachment" not in preview and b.get("messages/unread").json() == 1
     assert b.post(r + "/signal", json={"kind": "typing"}).is_success
     assert b.put(r + "/read/" + packet["id"]).is_success
     assert b.get("messages/unread").json() == 0
@@ -119,8 +126,63 @@ def test_expiry_and_pins(users):
     with Session.begin() as db:
         db.execute(update(Letter).values(expires=now() - timedelta(seconds=1)))
     assert not b.get(r + "/letters").json()["items"]
+    assert b.get("chat/rooms").json()[0]["preview"] is None
     assert not a.get(r + "/file/" + packet["id"]).is_success
     assert b.get("messages/unread").json() == 0
     assert b.post("connections/" + uid(a) + "/remove").is_success
     assert not a.get(r + "/letters").is_success
     assert not a.post("chat/direct/" + uid(b) + "?request=true").is_success
+
+
+def test_session_sync_and_rotation(users):
+    a, b, _ = users
+    device = "D" * 43 + "="
+    packet = "Q" * 139 + "="
+    other = Client()
+    assert other.post(
+        "auth/login",
+        json={"identifier": "sami", "password": PASSWORD, "chat_device": device},
+    ).json()["account"] == uid(a)
+    assert a.get("chat/sync").json()["pending"] == [device]
+    assert not b.get("chat/sync").json()["pending"]
+    key = a.get("chat/identity").json()["public"]
+    sync = {
+        "account": uid(a),
+        "public": key,
+        "packets": {device: packet},
+        "backup": "A" * 80,
+    }
+    assert b.put("chat/sync", json=sync).status_code == 409
+    assert not a.put("chat/sync", json={**sync, "archive": {device: packet}}).is_success
+    assert a.put("chat/sync", json=sync).is_success
+    assert not a.get("chat/sync").json()["packet"]
+    assert other.get("chat/sync").json()["packet"] == packet
+    assert not b.get("chat/sync").json()["backup"]
+    sid = next(s["id"] for s in other.get("auth/sessions").json() if s["current"])
+    assert a.delete("auth/sessions/" + sid).is_success
+    assert other.get("chat/sync").status_code == 401
+    assert a.post(
+        "auth/password", json={"current": PASSWORD, "password": "UpdatedExample!123"}
+    ).is_success
+    assert a.post(
+        "auth/login", json={"identifier": "sami", "password": "UpdatedExample!123"}
+    ).is_success
+    assert not a.get("chat/sync").json()["backup"]
+    connect(a, b)
+    room = a.post("chat/direct/" + uid(b)).json()
+    original = letter(room)
+    path = "chat/" + room["id"] + "/letters"
+    assert a.post(path, json=original).is_success
+    new = "E" * 43 + "="
+    assert a.put(
+        "chat/identity", json={"public": new, "password": "UpdatedExample!123"}
+    ).is_success
+    assert a.put("chat/sync", json=sync).status_code == 409
+    assert a.get("chat/sync").json()["previous"] == [key]
+    assert b.get(path).json()["items"][0]["envelope"] == original["envelope"]
+    assert b.post(path, json=letter(room)).status_code == 409
+    assert a.put(
+        "chat/sync", json={"account": uid(a), "public": new, "archive": {key: packet}}
+    ).is_success
+    assert a.get("chat/sync").json()["archive"][key]["packet"] == packet
+    assert not b.get("chat/sync").json()["archive"]

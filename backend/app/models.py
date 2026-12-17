@@ -120,6 +120,8 @@ class Token:
 
 
 class LoginSession(Token, Base):
+    chat_device = C(String(44))
+    chat_packet = C(String(140))
     __tablename__ = "user_sessions"
     device = C(String(180), nullable=False)
     __table_args__ = (Index(None, "user_id"),)
@@ -492,6 +494,9 @@ class Event(Base):
 
 
 class ChatKey(Base):
+    previous = C(JSONB)
+    backup = C(String(80))
+    archive = C(JSONB)
     __tablename__ = "chat_keys"
     user_id = ref(pk=True)
     public = C(String(44), nullable=False)

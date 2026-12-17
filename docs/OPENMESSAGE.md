@@ -2,7 +2,11 @@
 
 ## Start a conversation
 
-Open Messages. Use the key icon to reveal your private recovery key and store it in a password manager. Keep it secret. To use another browser, sign in, open the same panel and restore the key. Resetting a lost key requires your account password and cannot recover old messages.
+Open Messages. The inbox shows the latest message or an attachment label. Previews are decrypted on your device and do not mark messages as read.
+
+Sign in on a second device normally. On the first upgrade, keep OpenBook open on a browser that can read your old chats until the new device shows them. A session from before the update may need to sign in again to receive a key. Once a password sign-in has saved the encrypted backup, later password sign-ins work with the other devices offline. A new passkey-only device needs an active device or a recovery key.
+
+Use the key icon to save your private recovery key in a password manager. Keep it secret. If a historical key is missing, use **Recover earlier messages** to import a matching saved key. Only reset a lost key as a last resort. Resetting does not delete messages or recover a key you no longer have.
 
 - Choose a friend or select New group and pick 2–15 friends. All members must open the updated app at least once to register a public key. To change the group roster, start another group. Leaving removes access. Blocking someone also removes you from groups you share with them.
 - On a non-friend's profile, choose Message request. The recipient can accept or ignore it in Messages → Requests. This follows their friend request privacy setting. Acceptance enables messages and calls.
@@ -20,9 +24,13 @@ OpenBook asks to use the microphone when you start or answer a voice call or rec
 
 ## Privacy and recovery
 
-Each browser keeps a private Curve25519 key in IndexedDB per account. Use trusted devices. Logging out leaves the chat key in browser storage so you can sign in again. Clearing site data removes it. Losing both the browser data and the recovery key loses access to the encrypted history. A compromised key puts past traffic at risk. If you suspect a compromise, reset the key on a clean browser and tell your contacts to check the new public key.
+Each browser keeps account keys in IndexedDB. Logging out leaves local chat keys for the next sign-in. Clearing site data removes them. Keep a recovery copy and enable two-factor authentication. Review active sessions in Settings and revoke unfamiliar ones. Revocation stops new API access but cannot erase keys or content already copied.
 
-The client uses [TweetNaCl.js](https://github.com/dchest/tweetnacl-js) to encrypt each new message with a random secretbox key. It wraps that key for each participant with box and a fresh nonce. The authenticated content includes the room, author and message or call context. Attachments use a separate random key inside the encrypted message. The API checks the recipient key list against registered participants. First use relies on the server's key directory. Compare public keys over a separate trusted channel under Chat settings → Members and keys, particularly after a key change. Verify each device separately.
+A successful password or passkey sign-in binds a fresh Curve25519 transport public key to that session. An unlocked browser sends an encrypted copy of the account key to each pending active session through the authenticated directory. Each packet uses an ephemeral TweetNaCl box key and nonce. The receiving browser checks that the recovered private key derives the registered account public key. Password sign-ins also create or use an AES-256-GCM backup with a random 96-bit IV. The browser derives its wrapping key with PBKDF2-HMAC-SHA256, 600,000 iterations and an account-specific salt. Changing or resetting the password clears this backup and revokes sessions. Sign in again on a browser with the key to rebuild it.
+
+This convenience trusts the login service and device directory. An attacker who controls either can add devices, and the login server receives the account password. A stolen encrypted backup permits offline password guessing. This is not independent device verification or protection against a malicious server. Choose a strong, unique password. The API does not store plaintext message previews or raw chat private keys.
+
+The client uses [TweetNaCl.js](https://github.com/dchest/tweetnacl-js) to encrypt each new message with a random secretbox key. It wraps that key for each participant with box and a fresh nonce. The authenticated content includes the room, author and message or call context. Attachments use a separate random key inside the encrypted message. The API checks the recipient key list against registered participants. Device changes keep the same account public key. Password-confirmed account key resets record prior public keys. The client accepts a rotation when the server lists its pinned key as a predecessor, and stops on an unexplained mismatch. Compare account keys over a separate trusted channel under Chat settings → Members and keys if in doubt. An unlocked client can rewrap available older keys to the current account key. No client can reconstruct a lost private key from a public key.
 
 This protocol has no forward secrecy for stored messages and has not had an independent security audit. The server sees metadata including group names, participants, timestamps, reply references, reactions, read state, presence, typing and call events. Legacy messages remain unencrypted in the earlier history section. Local drafts are unencrypted. A compromised browser or web application can expose keys and content.
 

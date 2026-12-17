@@ -22,6 +22,7 @@ from .interests import VOCABULARY
 from .models import (
     Asset,
     Audit,
+    ChatKey,
     Credential,
     Event,
     FeedPreferences,
@@ -141,7 +142,11 @@ class Delivery(BaseModel):
     preview: str | None = None
 
 
+ChatPublic = Annotated[str, Field(pattern=r"^[A-Za-z0-9+/]{43}=$")]
+
+
 class Login(Input):
+    chat_device: ChatPublic | None = None
     identifier: str = Field(min_length=1, max_length=254)
     password: str = Field(max_length=128)
     code: str = Field("", max_length=64)
@@ -352,6 +357,9 @@ def revoke_all(db, uid):
 def replace_password(db, uid, password):
     db.get(Credential, uid).password_hash = hasher.hash(password)
     revoke_all(db, uid)
+    chat = db.get(ChatKey, uid, with_for_update=True)
+    if chat:
+        chat.backup = None
     db.add(Audit(actor=uid, event="password.changed"))
     db.commit()
     return {"message": "Password updated. Log in again."}
@@ -384,10 +392,10 @@ def login(data: Login, req: Request, res: Response, db: DB, tasks: BackgroundTas
     from .protection import factor
 
     factor(db, user.id, data.code)
-    return start_session(db, user, req, res, tasks, data.remember)
+    return start_session(db, user, req, res, tasks, data.remember, data.chat_device)
 
 
-def start_session(db, user, req, res, tasks, remember):
+def start_session(db, user, req, res, tasks, remember, chat_device=None):
     device = req.headers.get("user-agent", "Unknown")[:180]
     previous = db.scalar(
         select(Audit.id).where(Audit.actor == user.id, Audit.event == "login.success")
@@ -421,6 +429,7 @@ def start_session(db, user, req, res, tasks, remember):
     )
     db.add(
         LoginSession(
+            chat_device=chat_device,
             user_id=user.id,
             digest=digest(raw),
             expires=now() + timedelta(seconds=age),
@@ -430,6 +439,11 @@ def start_session(db, user, req, res, tasks, remember):
     db.add(Audit(actor=user.id, event="login.success"))
     db.commit()
     cookie(res, COOKIE, raw, age if remember else None)
+    if chat_device:
+        from .realtime import emit
+
+        tasks.add_task(emit, [user.id], {"kind": "key-sync"})
+        return {"username": user.username, "account": user.id}
     return {"username": user.username}
 
 

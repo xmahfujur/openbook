@@ -1,3 +1,4 @@
+import { syncHint } from "./chatIdentity";
 import { capture } from "./capture";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -272,7 +273,8 @@ export function KeyPanel({
     warn("");
     lock(true);
     try {
-      await recover(self, reset ? "" : data, reset ? data : undefined);
+      const rotate = reset && !self.secret;
+      await recover(self, rotate ? "" : data, rotate ? data : undefined);
       onDone();
     } catch (e) {
       warn((e as Error).message);
@@ -285,6 +287,13 @@ export function KeyPanel({
       <h4>
         <ShieldCheck /> {tr("Chat key")}
       </h4>
+      <p>
+        {self.secret
+          ? tr(
+              "New sign-ins sync automatically. Review your devices in Settings.",
+            )
+          : syncHint(self)}
+      </p>
       <p>{tr("Compare this public key with contacts outside OpenBook.")}</p>
       <code>{self.public}</code>
       {self.secret ? (
@@ -298,6 +307,24 @@ export function KeyPanel({
             {tr(reveal ? "Hide recovery key" : "Show recovery key")}
           </button>
           {reveal && <code>{b64(self.secret)}</code>}
+          {!!self.missing?.length && (
+            <details>
+              <summary>{tr("Recover earlier messages")}</summary>
+              <label>
+                {tr("Enter your recovery key.")}
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={data}
+                  onChange={(e) => setData(e.target.value)}
+                  disabled={busy}
+                />
+              </label>
+              <button disabled={busy || !data} onClick={transfer}>
+                {tr("Restore key")}
+              </button>
+            </details>
+          )}
         </>
       ) : (
         <>

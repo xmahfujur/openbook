@@ -103,7 +103,17 @@ const bn: Record<string, string> = {
   Timer: "টাইমার",
   "The timer applies to new messages for everyone, starting when sent. Screenshots and saved copies can remain.":
     "নতুন বার্তা পাঠানোর সময় থেকেই সবার জন্য টাইমার চালু হবে। স্ক্রিনশট বা সংরক্ষিত কপি থেকে যেতে পারে।",
-  "Encrypted message": "এনক্রিপ্ট করা বার্তা",
+  "New sign-ins sync automatically. Review your devices in Settings.":
+    "নতুন ডিভাইসে লগ ইন করলে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে। সেটিংসে আপনার ডিভাইসগুলো দেখুন।",
+  "Sign in again on this device to start automatic sync.":
+    "স্বয়ংক্রিয় সিঙ্ক শুরু করতে এই ডিভাইসে আবার লগ ইন করুন।",
+  "Recover earlier messages": "আগের বার্তাগুলো ফিরিয়ে আনুন",
+  "Syncing messages…": "বার্তা সিঙ্ক হচ্ছে…",
+  "Open OpenBook on a device with your chats, or restore a recovery key.":
+    "যে ডিভাইসে আপনার চ্যাট আছে সেখানে OpenBook খুলুন অথবা রিকভারি কী দিয়ে ফিরিয়ে আনুন।",
+  "Account changed.": "অ্যাকাউন্ট পরিবর্তিত হয়েছে।",
+  You: "আপনি",
+  Document: "নথি",
   "Search conversations": "চ্যাট খুঁজুন",
   Chats: "চ্যাট",
   "No message requests.": "কোনো বার্তার অনুরোধ নেই।",

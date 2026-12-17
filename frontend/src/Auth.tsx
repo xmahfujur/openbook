@@ -24,6 +24,7 @@ import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, cache, Failure, type Config } from "./api";
 
+import { signIn } from "./chatIdentity";
 import { TopicPicker } from "./TopicPicker";
 
 export function Brand() {
@@ -203,7 +204,7 @@ export function Auth() {
         Parameters<typeof startAuthentication>[0]["optionsJSON"]
       >("/auth/passkey/options", "POST");
       const credential = await startAuthentication({ optionsJSON });
-      await api("/auth/passkey/login", "POST", { credential, code });
+      await signIn("/auth/passkey/login", { credential, code });
       cache.clear();
       nav(postPath(new URLSearchParams(route.search).get("next")) || "/feed", {
         replace: true,
@@ -280,7 +281,9 @@ export function Auth() {
           : values;
     wait(true);
     try {
-      const response = await api<Delivery>("/auth/" + path, "POST", payload);
+      const response = login
+        ? await signIn<Delivery>("/auth/login", payload, values.password)
+        : await api<Delivery>("/auth/" + path, "POST", payload);
       if (login) {
         cache.clear();
         nav(
