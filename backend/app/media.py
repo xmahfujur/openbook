@@ -96,6 +96,8 @@ def store_photo(data, *, story=False, archive=False):
 
 def store_upload(file, req, db, actor, owner):
     enabled(db, "uploads")
+    if not settings.media:
+        fail("Media storage is not configured. Text posts are available.", 503)
     limit(db, req, "upload", str(actor), 90)
     data = sanitize(file.file.read(MAX_BYTES + 1))
     key, url, delete = store_photo(data)
