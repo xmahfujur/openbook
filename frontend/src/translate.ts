@@ -2,6 +2,20 @@ import { locale } from "./device";
 
 // Keys are UI copy. Member content and API identifiers stay unchanged.
 const bn: Record<string, string> = {
+  Explore: "অন্বেষণ",
+  "Search people and photos": "মানুষ ও ছবি খুঁজুন",
+  "Clear search": "অনুসন্ধান মুছুন",
+  "Clear all": "সব মুছুন",
+  "Recent searches": "সাম্প্রতিক অনুসন্ধান",
+  "Remove search": "অনুসন্ধান সরান",
+  "Suggested for you": "আপনার জন্য প্রস্তাবিত",
+  Accounts: "অ্যাকাউন্ট",
+  "No results found": "কোনো ফলাফল পাওয়া যায়নি",
+  "Try a name, @username or hashtag.":
+    "নাম, @ব্যবহারকারীর নাম বা হ্যাশট্যাগ দিয়ে খুঁজুন।",
+  "Photo by": "ছবি প্রকাশ করেছেন",
+  "More accounts": "আরও অ্যাকাউন্ট",
+  "Search is unavailable.": "অনুসন্ধান করা যাচ্ছে না।",
   Reels: "রিলস",
   "Close Friends": "ঘনিষ্ঠ বন্ধু",
   "Story archive": "স্টোরি আর্কাইভ",

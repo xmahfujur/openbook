@@ -1,0 +1,221 @@
+.obExplore {
+  background: var(--paper);
+  color: var(--ink);
+  min-width: 0;
+  padding-bottom: 16px;
+  container-type: inline-size;
+}
+.exploreBar {
+  display: flex;
+  position: sticky;
+  top: 76px;
+  z-index: 4;
+  gap: 6px;
+  align-items: center;
+  background: var(--paper);
+  padding: 10px 14px;
+}
+.exploreInput {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--soft);
+  color: var(--sub);
+  padding: 0 10px 0 15px;
+  border-radius: 14px;
+  height: 44px;
+}
+.exploreInput:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+.social .exploreInput input[type="search"] {
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  border: 0;
+  padding: 0;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+.exploreInput input::-webkit-search-cancel-button {
+  display: none;
+}
+.social .obExplore button {
+  background: transparent;
+  color: var(--ink);
+  padding: 8px;
+  min-height: 40px;
+}
+.social .obExplore .exploreInput button {
+  color: var(--sub);
+  margin-right: -6px;
+  width: 38px;
+}
+.exploreBar > button {
+  margin-left: -10px;
+}
+.exploreTitle,
+.exploreHistory,
+.exploreAccount {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 7px 16px;
+  min-width: 0;
+}
+.exploreTitle,
+.exploreHistory {
+  justify-content: space-between;
+}
+.exploreTitle {
+  font-size: 16px;
+  padding-block: 14px 9px;
+}
+.social .exploreTitle button,
+.social .obExplore .exploreMore,
+.social .exploreEmpty button {
+  color: var(--blue);
+  font-weight: 700;
+  font-size: 14px;
+}
+.social .obExplore .exploreMore {
+  width: 100%;
+  margin-top: 8px;
+}
+.exploreHistory {
+  padding-block: 1px;
+}
+.social .exploreHistory button:first-child {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
+}
+.exploreHistory svg {
+  color: var(--sub);
+  flex: none;
+}
+.exploreHistory span,
+.exploreAccount strong,
+.exploreAccount small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.social .exploreAccount {
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.exploreAccount > span:last-child {
+  min-width: 0;
+}
+.exploreAccount .avatar {
+  height: 52px;
+  width: 52px;
+  flex: none;
+}
+.exploreAccount small {
+  color: var(--sub);
+  font-size: 14px;
+}
+.exploreAccount:active,
+.exploreAccount:hover {
+  background: var(--soft);
+}
+.exploreGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 40cqw;
+  gap: 2px;
+  grid-auto-flow: dense;
+}
+.exploreGrid a {
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  background: var(--soft);
+  color: var(--sub);
+}
+.exploreGrid a:nth-child(10n + 1):has(+ a + a + a + a) {
+  grid-column: 3;
+  grid-row: span 2;
+}
+.exploreGrid a:nth-child(10n + 6):has(+ a + a + a + a) {
+  grid-column: 1;
+  grid-row: span 2;
+}
+.exploreGrid img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.exploreGrid .stackedPhoto {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  color: white;
+  filter: drop-shadow(0 1px 3px #0008);
+}
+.exploreGrid a:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+.exploreEmpty {
+  display: grid;
+  justify-items: center;
+  color: var(--sub);
+  padding: 50px 20px;
+  gap: 12px;
+  text-align: center;
+}
+.exploreEmpty strong {
+  color: var(--ink);
+}
+.exploreLoading {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--edge);
+  border-top-color: var(--blue);
+  margin: 24px auto;
+  animation: exploreSpin 1s linear infinite;
+}
+@keyframes exploreSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .exploreLoading {
+    animation: none;
+  }
+}
+@media (max-width: 830px), (pointer: coarse) and (max-width: 1024px) {
+  .social:has(.obExplore) > header {
+    display: none;
+  }
+  .social .columns:has(.obExplore) {
+    padding: 0 env(safe-area-inset-right) var(--bottom)
+      env(safe-area-inset-left);
+  }
+  .obExplore {
+    min-height: calc(100dvh - var(--bottom));
+  }
+  .exploreBar {
+    top: 0;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+  }
+}

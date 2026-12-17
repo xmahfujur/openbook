@@ -110,7 +110,7 @@ def store_upload(file, req, db, actor, owner):
 
 
 @router.get("/media/{aid}")
-def download(aid: UUID, db: DB, me: Me):
+def download(aid: UUID, db: DB, me: Me, preview: bool = False):
     asset = db.get(Asset, aid)
     if not asset:
         fail()
@@ -194,6 +194,17 @@ def download(aid: UUID, db: DB, me: Me):
                 fail()
     key, url = asset.object_key, asset.provider_url
     db.close()
+    if preview:
+        thumb_key = "search/" + key
+        data = images.get(thumb_key)
+        if data is None:
+            with Image.open(BytesIO(serve_image(key, url).body)) as source:
+                source.thumbnail((440, 640))
+                output = BytesIO()
+                source.save(output, "WEBP", quality=74)
+                data = output.getvalue()
+            images.put(thumb_key, data)
+        return Response(data, media_type="image/webp")
     return serve_image(key, url)
 
 

@@ -1,3 +1,4 @@
+import { SearchPage, FindPeople } from "./SearchPage";
 import { Reels } from "./Reels";
 import { Updates } from "./Signals";
 import { Hub } from "./Hub";
@@ -289,7 +290,7 @@ export function Social() {
               </span>
               <span>{tr("Messages")}</span>
             </NavLink>
-            <NavLink to="/friends/discover">
+            <NavLink to="/search">
               <Search />
               <span>{tr("Search")}</span>
             </NavLink>
@@ -421,7 +422,14 @@ export function Social() {
                 </button>
               </nav>
             </aside>
-            <div className="center" key={location.pathname + location.search}>
+            <div
+              className="center"
+              key={
+                location.pathname === "/search"
+                  ? "/search"
+                  : location.pathname + location.search
+              }
+            >
               {["/feed", "/discover", "/saved"].includes(location.pathname) && (
                 <PullRefresh />
               )}
@@ -447,6 +455,8 @@ export function Social() {
                 />
                 <Route path="reels" element={<Reels />} />
                 <Route path="post/:id" element={<Single />} />
+                <Route path="search" element={<SearchPage />} />
+                <Route path="friends/discover" element={<FindPeople />} />
                 <Route path="friends/:tab?" element={<People />} />
                 <Route
                   path="notifications"

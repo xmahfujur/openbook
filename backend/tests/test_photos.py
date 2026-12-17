@@ -228,3 +228,31 @@ def test_provider_error_and_link_validation(monkeypatch):
     ):
         with pytest.raises(HTTPException):
             imgbb.fetch(addr, 100)
+
+
+def test_photo_explore_and_search(hosted):
+    a, b = member("alice"), member("bobby")
+    one, two, hidden = photo(a), photo(a), photo(a)
+    pid = a.post(
+        "posts",
+        json={"images": [one, two], "body": "#Travel to Dhaka", "audience": "public"},
+    ).json()["id"]
+    a.post(
+        "posts", json={"images": [hidden], "body": "Secret", "audience": "friends"}
+    ).raise_for_status()
+    expected = [{"id": pid, "image": one, "username": "alice", "multiple": True}]
+    assert b.get("search/photos").json() == expected
+    assert b.get("search/photos", params={"q": "#travel"}).json() == expected
+    assert b.get("search/photos?q=@ALICE").json() == expected
+    assert b.get("search/photos?q=secret").json() == []
+    assert b.get("people/discover?q=test%20person").json()[0]["username"] == "alice"
+    assert b.get("people/discover?q=@Alice").json()[0]["username"] == "alice"
+    assert not b.get("people/discover?q=%25").json()
+    assert b.get(f"media/{one}?preview=true").content.startswith(b"RIFF")
+    assert b.get(f"media/{hidden}?preview=true").status_code == 404
+    assert b.post(
+        "connections/" + a.get("me").json()["person"]["id"] + "/block"
+    ).is_success
+    assert not b.get("search/photos").json()
+    assert not b.get("people/discover?q=alice").json()
+    assert b.get(f"media/{one}?preview=true").status_code == 404

@@ -9,7 +9,7 @@ import {
 import { ArrowDown, LoaderCircle } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
-const feeds = new Set(["/feed", "/discover", "/saved"]);
+const feeds = new Set(["/feed", "/discover", "/saved", "/search"]);
 type Position = { y: number; post?: string; offset?: number };
 export function useFeedPosition(path: string) {
   const saved = useRef(new Map<string, Position>());

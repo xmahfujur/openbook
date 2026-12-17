@@ -1,7 +1,7 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Query
 from pydantic import BaseModel, Field, HttpUrl, TypeAdapter, field_validator
 from sqlalchemy import delete, or_, select, update
 
@@ -9,22 +9,25 @@ from .access import allowed, blocked, count, friends, joint, pair, visible
 from .auth import Input, Names, save_unique
 from .config import settings
 from .models import (
+    Attachment,
     Block,
     Circle,
     CircleMember,
-    Participant,
-    Room,
     Collaboration,
+    FeedFeedback,
     FeedPreferences,
     Follow,
     Friendship,
     Identity,
     Invitation,
+    Limited,
     Notification,
+    Participant,
     Post,
     Preferences,
     Privacy,
     Profile,
+    Room,
     User,
 )
 from .profile_media import change_photo
@@ -267,6 +270,60 @@ def profile(username: str, db: DB, me: Me):
     return result
 
 
+def account_match(term):
+    handle = User.username.contains(term.removeprefix("@").lower(), autoescape=True)
+    if term.startswith("@"):
+        return handle
+    full_name = Profile.first_name + " " + Profile.last_name
+    return or_(handle, full_name.icontains(term, autoescape=True))
+
+
+@router.get("/search/photos")
+def photo_search(db: DB, me: Me, q: str = Query("", max_length=100), offset: int = 0):
+    """One thumbnail per discoverable public post, using the post's read rules."""
+    more = Attachment.__table__.alias("more_photos")
+    multiple = (
+        select(more.c.asset_id)
+        .where(more.c.post_id == Post.id, more.c.position != "0")
+        .exists()
+    )
+    stmt = (
+        select(Post.id, Attachment.asset_id, User.username, multiple)
+        .select_from(Post)
+        .join(Attachment, Attachment.post_id == Post.id)
+        .join(User, User.id == Post.author)
+        .join(Privacy, Privacy.user_id == Post.author)
+        .join(Profile, Profile.user_id == Post.author)
+        .where(
+            Attachment.position == "0",
+            Post.audience == "public",
+            ~Post.profile_only,
+            visible(me.id),
+            Privacy.discoverable,
+            ~Post.author.in_(select(Limited.target).where(Limited.source == me.id)),
+            ~Post.id.in_(
+                select(FeedFeedback.post_id).where(
+                    FeedFeedback.user_id == me.id, FeedFeedback.choice == "less"
+                )
+            ),
+        )
+    )
+    term = q.strip()
+    if term:
+        stmt = stmt.where(
+            or_(Post.body.icontains(term, autoescape=True), account_match(term))
+        )
+    rows = db.execute(
+        stmt.order_by(Post.created_at.desc(), Post.id.desc())
+        .offset(max(0, offset))
+        .limit(24)
+    )
+    return [
+        {"id": pid, "image": aid, "username": username, "multiple": multi}
+        for pid, aid, username, multi in rows
+    ]
+
+
 @router.get("/people/{kind}")
 def directory(
     kind: Literal["discover", "friends", "received", "sent", "blocked", "following"],
@@ -292,8 +349,13 @@ def directory(
             stmt = stmt.where(friends(other.id, User.id))
         elif kind == "discover":
             stmt = stmt.join(Privacy).where(User.id != me.id, Privacy.discoverable)
-            if q:
-                stmt = stmt.where(User.username.contains(q.lower(), autoescape=True))
+            term = q.strip()[:100]
+            if term:
+                handle = term.removeprefix("@").lower()
+                stmt = stmt.where(account_match(term)).order_by(
+                    (User.username == handle).desc(),
+                    User.username.startswith(handle, autoescape=True).desc(),
+                )
             else:
                 stmt = stmt.where(
                     ~friends(me.id, User.id),

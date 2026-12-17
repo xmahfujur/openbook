@@ -64,6 +64,16 @@ beforeEach(() => {
       });
     if (path === "/auth/bootstrap") return Response.json({ csrf: "test" });
     if (path === "/feed") return Response.json({ items: [], cursor: null });
+    if (path === "/search/photos")
+      return Response.json(
+        new URL(url).searchParams.get("q")
+          ? []
+          : [{ id: "p", image: "a", username: "jay", multiple: true }],
+      );
+    if (path === "/people/discover")
+      return Response.json(
+        new URL(url).searchParams.get("q") === "Jay" ? [friend] : [],
+      );
     if (path === "/spaces/circles")
       return Response.json([
         { id: "blue", name: "Family", members: [friend.id] },
@@ -113,7 +123,7 @@ it("offers six mobile destinations and creates a public story with a selected ba
     "/reels",
     "/friends/received",
     "/messages",
-    "/friends/discover",
+    "/search",
     "/u/ana",
   ]);
   await nav.findByLabelText("Messages, 3 unread");
@@ -273,4 +283,27 @@ it("keeps Close Friends poll stories limited to their circle", async () => {
       sticker: expect.stringContaining("Tea?"),
     }),
   );
+});
+it("opens photo search separately from mobile friend tools", async () => {
+  const user = userEvent.setup();
+  const nav = within(await screen.findByLabelText("Mobile navigation"));
+  await user.click(nav.getByText("Search"));
+  const area = within(await screen.findByLabelText("Explore"));
+  expect(
+    (await area.findByRole("link", { name: /@jay/ })).getAttribute("href"),
+  ).toBe("/post/p?photo=a");
+  expect(screen.queryByText("My friends")).toBeNull();
+  expect(screen.queryByText("Blocked")).toBeNull();
+  const input = area.getByRole("searchbox");
+  await user.type(input, "Jay");
+  expect(
+    (await area.findByRole("link", { name: /Jay Bell/ })).getAttribute("href"),
+  ).toBe("/u/jay");
+  await user.keyboard("{Enter}");
+  await user.click(area.getByLabelText("Clear search"));
+  expect(area.getByText("Jay")).toBeTruthy();
+  await user.click(area.getByText("Clear all"));
+  expect(area.queryByText("Jay")).toBeNull();
+  await user.click(nav.getByLabelText("Friend requests"));
+  expect(await screen.findByText("Blocked")).toBeTruthy();
 });
